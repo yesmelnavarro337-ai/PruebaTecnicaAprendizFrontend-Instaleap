@@ -53,7 +53,7 @@ body {
   width: 55vw;
   height: 55vw;
   border-radius: 50%;
-  filter: blur(100px);
+  filter: blur(80px);
   opacity: 0.12;
   animation: drift 24s ease-in-out infinite alternate;
 }
