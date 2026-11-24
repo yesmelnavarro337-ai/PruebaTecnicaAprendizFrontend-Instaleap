@@ -41,7 +41,7 @@ module.exports = {
           '--ui-danger': '220 38 38',
           '--ui-danger-hover': '185 28 28',
           '--ui-on-danger': '255 255 255',
-          '--ui-danger-fg': '185 28 28',
+          '--ui-danger-fg': '153 27 27',
           '--ui-accent': '8 145 178',
           '--ui-ring': '37 99 235',
         },

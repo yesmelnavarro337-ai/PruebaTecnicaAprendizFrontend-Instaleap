@@ -306,7 +306,7 @@ Esta convención permite aprovechar nativamente la sintaxis de opacidad de Tailw
 4. **`border-strong`**: Bordes de controles interactivos (selects, botones secundarios), medido en 4.76:1 (claro sobre surface), 4.34:1 (claro sobre surface-muted), 3.41:1 (oscuro sobre surface) y 3.06:1 (oscuro sobre surface-muted), cumpliendo el requisito WCAG de $\ge 3:1$ para componentes de interfaz.
 5. **`primary` / `primary-hover` / `on-primary`**: Color de acción primaria e interactiva con su texto medido en 7.68:1 (claro sobre primary), 9.75:1 (claro sobre primary-hover), 5.97:1 (oscuro sobre primary) y 7.88:1 (oscuro sobre primary-hover #34D399 con #022C22), superando el requisito WCAG de $\ge 4.5:1$.
 6. **`danger` / `danger-hover` / `on-danger`**: Fondo y acciones destructivas con su texto medido en 4.83:1 (#FFFFFF sobre #DC2626) en reposo y 6.47:1 (#FFFFFF sobre #B91C1C) en hover.
-7. **`danger-fg`**: Texto e iconos de alerta de error sobre fondos oscuros o sobre contenedores con opacidad reducida (`bg-danger/10`), medido en 6.47:1 (claro sobre surface #FFFFFF), 5.54:1 (claro sobre danger/10 #FCE9E9), 6.92:1 (oscuro sobre surface #0B0F19), 6.56:1 (oscuro sobre danger/10 #20111A) y 5.43:1 (oscuro sobre danger/20 en hover #3B1D2C), superando el requisito WCAG de $\ge 4.5:1$.
+7. **`danger-fg`**: Texto e iconos de alerta de error sobre fondos oscuros o sobre contenedores con opacidad reducida (`bg-danger/10`), medido en 8.31:1 (claro sobre surface #FFFFFF), 7.59:1 (claro sobre surface-muted #F1F5F9), 7.11:1 (claro sobre danger/10 #FCE9E9), 6.04:1 (claro sobre hover fila #EED6D9), 6.92:1 (oscuro sobre surface #0B0F19), 6.56:1 (oscuro sobre danger/10 #20111A) y 5.65:1 (oscuro sobre hover fila #311D2D), superando el requisito WCAG de $\ge 4.5:1$.
 8. **`accent` / `ring`**: Color de acento e interdimensional, y anillo de foco accesible para navegación por teclado, medido en 5.17:1 (claro) y 7.89:1 (oscuro) sobre sus respectivas superficies (requisito WCAG $\ge 3:1$).
 
 ---
@@ -328,7 +328,7 @@ Esta convención permite aprovechar nativamente la sintaxis de opacidad de Tailw
 | `danger` | `--ui-danger` | `220 38 38` | `#DC2626` | `220 38 38` | `#DC2626` |
 | `danger-hover` | `--ui-danger-hover` | `185 28 28` | `#B91C1C` | `185 28 28` | `#B91C1C` |
 | `on-danger` | `--ui-on-danger` | `255 255 255` | `#FFFFFF` | `255 255 255` | `#FFFFFF` |
-| `danger-fg` | `--ui-danger-fg` | `185 28 28` | `#B91C1C` | `248 113 113` | `#F87171` |
+| `danger-fg` | `--ui-danger-fg` | `153 27 27` | `#991B1B` | `248 113 113` | `#F87171` |
 | `accent` | `--ui-accent` | `8 145 178` | `#0891B2` | `6 182 212` | `#06B6D4` |
 | `ring` | `--ui-ring` | `37 99 235` | `#2563EB` | `6 182 212` | `#06B6D4` |
 
@@ -353,7 +353,7 @@ El script de auditoría lee directamente los archivos de componentes (`button.ts
 | UiButton | secondary: hover borde | #64748B | #F1F5F9 | 4.34:1 | 3:1 | ✅ |
 | UiButton | danger: reposo | #FFFFFF | #DC2626 | 4.83:1 | 4.5:1 | ✅ |
 | UiButton | danger: hover | #FFFFFF | #B91C1C | 6.47:1 | 4.5:1 | ✅ |
-| UiButton | disabled (opacity 50%) | #878B95 | #FFFFFF | 3.41:1 | 1.5:1 | ✅ (exento) |
+| UiButton | disabled (opacity 50%) | #878B95 | #FFFFFF | 3.41:1 | Exento | ✅ (exento) |
 | UiCard | título: reposo | #0F172A | #FFFFFF | 17.85:1 | 4.5:1 | ✅ |
 | UiCard | título: hover cabecera | #0F172A | #F1F5F9 | 16.30:1 | 4.5:1 | ✅ |
 | UiCard | subtítulo: reposo | #475569 | #FFFFFF | 7.58:1 | 4.5:1 | ✅ |
@@ -365,15 +365,15 @@ El script de auditoría lee directamente los archivos de componentes (`button.ts
 | UiSelect | control: borde reposo | #64748B | #FFFFFF | 4.76:1 | 3:1 | ✅ |
 | UiSelect | control: borde hover | #475569 | #FFFFFF | 7.58:1 | 3:1 | ✅ |
 | UiSelect | control: borde focus ring | #2563EB | #FFFFFF | 5.17:1 | 3:1 | ✅ |
-| UiSelect | control: disabled texto | #475569 | #F1F5F9 | 6.92:1 | 3:1 | ✅ (exento) |
+| UiSelect | control: disabled texto | #475569 | #F1F5F9 | 6.92:1 | Exento | ✅ (exento) |
 | UiTable | thead cabeceras | #475569 | #F1F5F9 | 6.92:1 | 4.5:1 | ✅ |
 | UiTable | celda datos: reposo | #0F172A | #FFFFFF | 17.85:1 | 4.5:1 | ✅ |
 | UiTable | celda datos: hover fila | #0F172A | #F1F5F9 | 16.30:1 | 4.5:1 | ✅ |
 | UiTable | acción Ver: reposo | #065F46 | #E6EFED | 6.56:1 | 4.5:1 | ✅ |
-| UiTable | acción Ver: hover fila | #065F46 | #C2D7D5 | 5.11:1 | 4.5:1 | ✅ |
-| UiTable | acción Eliminar: reposo | #B91C1C | #FCE9E9 | 5.54:1 | 4.5:1 | ✅ |
-| UiTable | acción Eliminar: hover fila | #B91C1C | #EDCCCF | 4.36:1 | 4.5:1 | ⚠️ (hover fila claro) |
-| UiTable | banner error: texto | #B91C1C | #FFFFFF | 6.47:1 | 4.5:1 | ✅ |
+| UiTable | acción Ver: hover fila | #065F46 | #CEDFDE | 5.57:1 | 4.5:1 | ✅ |
+| UiTable | acción Eliminar: reposo | #991B1B | #FCE9E9 | 7.11:1 | 4.5:1 | ✅ |
+| UiTable | acción Eliminar: hover fila | #991B1B | #EED6D9 | 6.04:1 | 4.5:1 | ✅ |
+| UiTable | banner error: texto | #991B1B | #FFFFFF | 8.31:1 | 4.5:1 | ✅ |
 | UiTable | empty state: texto | #475569 | #FFFFFF | 7.58:1 | 4.5:1 | ✅ |
 
 ===============================================================
@@ -390,7 +390,7 @@ El script de auditoría lee directamente los archivos de componentes (`button.ts
 | UiButton | secondary: hover borde | #56688A | #131B2E | 3.06:1 | 3:1 | ✅ |
 | UiButton | danger: reposo | #FFFFFF | #DC2626 | 4.83:1 | 4.5:1 | ✅ |
 | UiButton | danger: hover | #FFFFFF | #B91C1C | 6.47:1 | 4.5:1 | ✅ |
-| UiButton | disabled (opacity 50%) | #82858B | #0B0F19 | 5.18:1 | 1.5:1 | ✅ (exento) |
+| UiButton | disabled (opacity 50%) | #82858B | #0B0F19 | 5.18:1 | Exento | ✅ (exento) |
 | UiCard | título: reposo | #F8FAFC | #0B0F19 | 18.30:1 | 4.5:1 | ✅ |
 | UiCard | título: hover cabecera | #F8FAFC | #131B2E | 16.40:1 | 4.5:1 | ✅ |
 | UiCard | subtítulo: reposo | #94A3B8 | #0B0F19 | 7.47:1 | 4.5:1 | ✅ |
@@ -402,14 +402,14 @@ El script de auditoría lee directamente los archivos de componentes (`button.ts
 | UiSelect | control: borde reposo | #56688A | #0B0F19 | 3.41:1 | 3:1 | ✅ |
 | UiSelect | control: borde hover | #94A3B8 | #0B0F19 | 7.47:1 | 3:1 | ✅ |
 | UiSelect | control: borde focus ring | #06B6D4 | #0B0F19 | 7.89:1 | 3:1 | ✅ |
-| UiSelect | control: disabled texto | #94A3B8 | #131B2E | 6.69:1 | 3:1 | ✅ (exento) |
+| UiSelect | control: disabled texto | #94A3B8 | #131B2E | 6.69:1 | Exento | ✅ (exento) |
 | UiTable | thead cabeceras | #94A3B8 | #131B2E | 6.69:1 | 4.5:1 | ✅ |
 | UiTable | celda datos: reposo | #F8FAFC | #0B0F19 | 18.30:1 | 4.5:1 | ✅ |
 | UiTable | celda datos: hover fila | #F8FAFC | #131B2E | 16.40:1 | 4.5:1 | ✅ |
 | UiTable | acción Ver: reposo | #10B981 | #0C2023 | 6.64:1 | 4.5:1 | ✅ |
-| UiTable | acción Ver: hover fila | #10B981 | #123B3F | 4.80:1 | 4.5:1 | ✅ |
+| UiTable | acción Ver: hover fila | #10B981 | #13333A | 5.30:1 | 4.5:1 | ✅ |
 | UiTable | acción Eliminar: reposo | #F87171 | #20111A | 6.56:1 | 4.5:1 | ✅ |
-| UiTable | acción Eliminar: hover fila | #F87171 | #3B1D2C | 5.43:1 | 4.5:1 | ✅ |
+| UiTable | acción Eliminar: hover fila | #F87171 | #311D2D | 5.65:1 | 4.5:1 | ✅ |
 | UiTable | banner error: texto | #F87171 | #0B0F19 | 6.92:1 | 4.5:1 | ✅ |
 | UiTable | empty state: texto | #94A3B8 | #0B0F19 | 7.47:1 | 4.5:1 | ✅ |
 ```
@@ -437,7 +437,7 @@ El script de auditoría lee directamente los archivos de componentes (`button.ts
 4. **Commit d (`8a2320a`): `feat: add explorer layout and visual polish`**
    - Rediseño de cabecera con logotipo SVG original (portal atómico con anillos concéntricos giratorios y `motion-reduce:animate-none`).
    - Maquetación responsive (375px sin scroll horizontal general).
-   - Medición de tamaño tras pulido de layout y modal: JS: 196.65 kB raw (55.84 kB transfer), CSS: 23.24 kB raw (4.47 kB transfer), Total: 219.89 kB raw (60.31 kB transfer).
+   - Medición de tamaño tras pulido de layout y modal: JS: 196.65 kB raw (55.84 kB transfer), CSS: 23.24 kB raw (4.44 kB transfer), Total: 219.89 kB raw (60.28 kB transfer).
 
 5. **Commit fix (`fix: improve primary hover contrast in dark theme`)**
    - Corrección de `--ui-primary-hover` en tema oscuro a `#34D399` (`52 211 153`), elevando el contraste contra `on-primary` (`#022C22`) de 4.02:1 a 7.88:1 ($\ge 4.5:1$).
@@ -451,8 +451,8 @@ El script de auditoría lee directamente los archivos de componentes (`button.ts
 |---|---|---|---|---|
 | **Línea base (Commit b)** | 194.63 kB / 55.48 kB | 15.74 kB / 3.34 kB | 210.37 kB / 58.82 kB | 0 KB (sin fuentes locales) |
 | **Commit c (Dark theme + fuentes)** | 194.63 kB / 55.48 kB | 20.99 kB / 4.12 kB | 215.62 kB / 59.60 kB | 99.42 KB (11 archivos) |
-| **Commit d (Layout polish + modales)** | 196.65 kB / 55.84 kB | 23.24 kB / 4.47 kB | 219.89 kB / 60.31 kB | 99.42 KB (11 archivos) |
-| **Delta neto acumulado** | +2.02 kB (+0.36 kB) | +7.50 kB (+1.13 kB) | +9.52 kB (+1.49 kB) | +99.42 KB |
+| **Commit d (Layout polish + modales)** | 196.65 kB / 55.84 kB | 23.24 kB / 4.44 kB | 219.89 kB / 60.28 kB | 99.42 KB (11 archivos) |
+| **Delta neto acumulado** | +2.02 kB (+0.36 kB) | +7.50 kB (+1.10 kB) | +9.52 kB (+1.46 kB) | +99.42 KB |
 
 #### Detalle de Archivos de Fuentes Emitidos en `dist/demo-app/browser/`
 
@@ -470,6 +470,10 @@ El script de auditoría lee directamente los archivos de componentes (`button.ts
 | `space-grotesk-vietnamese-500-normal-BJV4DSHS.woff2` | Space Grotesk 500 | vietnamese | 4.22 KB (4,324 B) |
 | `space-grotesk-vietnamese-700-normal-PU32LQ5W.woff2` | Space Grotesk 700 | vietnamese | 4.11 KB (4,204 B) |
 | **Total fuentes Woff2** | | | **99.42 KB (101,808 bytes)** |
+| **Subconjunto latin únicamente** | | | **51.23 KB (52,464 bytes)** |
+
+> [!NOTE]
+> `[documentado]`: Aunque el compilador emite los 11 archivos de fuentes (101,808 bytes) en el directorio de distribución estática para soportar caracteres extendidos si fueran requeridos, los navegadores modernos mediante directivas `@font-face { unicode-range: ... }` descargan bajo demanda **únicamente el subconjunto `latin`** (52,464 bytes / 5 archivos) al visualizar contenido en español o inglés, sin penalización por subconjuntos no referenciados.
 
 ---
 
@@ -494,24 +498,28 @@ Se ejecutó la prueba de integración con PostCSS y Tailwind CSS verificando que
 
 ### 5.8 Revisión Externa (Claude chat) — 2026-11-24
 
-Durante el proceso de revisión y auditoría independiente con Claude, se detectaron los siguientes hallazgos de accesibilidad y contraste, procediendo a su resolución técnica:
+Durante el proceso de auditoría y revisión técnica independiente con Claude, se identificaron y solventaron los siguientes cinco hallazgos de accesibilidad, contraste y documentación:
 
 1. **Fallo de contraste de `danger` en propuesta 5a (3.97:1 < 4.5:1):**
-   - *Detección:* La propuesta inicial empleaba `#EF4444` (red-500) con texto `#FFFFFF`, arrojando un contraste insuficiente de 3.97:1.
+   - *Detección:* La propuesta preliminar 5a consideró `#EF4444` (red-500) con texto `#FFFFFF`, arrojando un contraste insuficiente de 3.97:1.
    - *Solución:* Se ajustó el token `danger` a `#DC2626` (red-600, rgb 220 38 38), elevando el contraste a 4.83:1 ($\ge 4.5:1$).
-   - *Adición de `danger-fg`:* Para textos e iconos de error sobre superficies oscuras o transparentes (`bg-danger/10`), se definió el rol independiente `danger-fg` (#F87171 en tema oscuro y #B91C1C en tema claro), logrando mediciones entre 5.43:1 y 6.92:1.
+   - *Adición de `danger-fg`:* Para textos e iconos de alerta sobre fondos oscuros o con opacidad reducida (`bg-danger/10`), se definió el rol semántico independiente `danger-fg`, garantizando legibilidad sin depender de fondos sólidos.
 
-2. **Fallo de contraste de divisores `border` (1.46:1):**
-   - *Detección:* El color de borde divisor `#23304B` contra el fondo espacial `#0B0F19` arrojaba un ratio de 1.46:1, inadmisible para componentes de control que requieren $\ge 3:1$.
-   - *Solución:* Se mantuvo `border` / `border-muted` exclusivamente para líneas pasivas de separación y se introdujo el rol `border-strong` (#56688A en oscuro y #64748B en claro) para bordes de `<select>`, inputs y botones secundarios, superando el estándar con 3.41:1 y 4.76:1 respectivamente.
+2. **Fallo de contraste de bordes de controles con `border` (1.46:1 < 3:1):**
+   - *Detección:* El color de borde divisor `#23304B` contra el fondo espacial `#0B0F19` arrojaba un ratio de 1.46:1, inadmisible para componentes interactivos de control de interfaz (requisito WCAG $\ge 3:1$).
+   - *Solución:* Se restringió `border` / `border-muted` a líneas estructurales pasivas (no interactivas) y se creó el rol `border-strong` (#56688A en oscuro y #64748B en claro) para bordes de `<select>`, inputs y botones secundarios, alcanzando 3.41:1 y 4.76:1 respectivamente.
 
-3. **Fallo de contraste en `primary-hover` en tema oscuro (4.02:1 < 4.5:1):**
-   - *Detección:* En tema oscuro, el texto de acción primaria es verde muy oscuro (`on-primary`: `#022C22`, luminancia 0.0210). Al usar `#059669` (emerald-600) en `primary-hover`, la reducción de luminosidad del fondo disminuyó el contraste a 4.02:1.
-   - *Solución:* En interfaces con tema oscuro y texto oscuro sobre botones de acción, el estado hover debe incrementar la luminosidad (efecto resplandor/glow) en lugar de oscurecerse. Se actualizó `--ui-primary-hover` a `#34D399` (`52 211 153`, emerald-400), alcanzando un contraste medido de **7.88:1** ($\ge 4.5:1$) que cumple con creces el estándar WCAG AA y AAA.
+3. **Fallo de contraste de `primary-hover` en tema oscuro (4.02:1 < 4.5:1):**
+   - *Detección:* En tema oscuro, el texto del botón primario es verde muy oscuro (`on-primary`: `#022C22`, luminancia 0.0210). Al usar `#059669` (emerald-600) en `primary-hover`, la menor luminancia del fondo redujo el contraste a 4.02:1.
+   - *Solución:* En esquemas oscuros con texto oscuro sobre botón de acción, el estado hover debe incrementar su luminosidad (efecto resplandor/glow) en lugar de oscurecerse. Se corrigió `--ui-primary-hover` a `#34D399` (`52 211 153`, emerald-400), alcanzando un contraste medido de **7.88:1** ($\ge 4.5:1$).
 
-4. **Uso de `accent` como texto en tema claro (3.68:1):**
-   - *Detección:* Se analizó si el rol `accent` (`#0891B2` en tema claro) se emplea como texto.
-   - *Diagnóstico:* En la librería `@instaleap/ui-lib`, `accent` no se emplea en ningún texto (solo en el preset). En `demo-app`, su uso está restringido al botón de aviso en tema oscuro (donde `#06B6D4` sobre `#131B2E` da 7.32:1). Se documenta que en tema claro `#0891B2` arroja ~3.68:1 contra fondos blancos, por lo que no debe utilizarse como color de texto sin fondo contrastante.
+4. **Fallo de contraste de `danger-fg` en hover de fila de UiTable en tema claro (4.36:1 < 4.5:1):**
+   - *Detección:* En el tema claro por defecto del preset, la acción "Eliminar" en `UiTable` con `--ui-danger-fg: 185 28 28` (`#B91C1C`) sobre el fondo con tinte de hover de fila (`#EDCCCF`) arrojaba 4.36:1, por debajo del umbral de 4.5:1.
+   - *Solución:* Se ajustó `--ui-danger-fg` del tema claro en `tailwind-preset.cjs` a `153 27 27` (`#991B1B`), elevando el contraste a **6.04:1** en hover de fila y **7.11:1** en reposo, garantizando el cumplimiento pleno de WCAG AA sin ninguna advertencia en la tabla de auditoría.
+
+5. **Aclaración de ratio de `accent` y limpieza de duplicados en bitácora:**
+   - *Ratio de `accent`:* Se corrigió la discrepancia en la medición de `accent` (#06B6D4): sobre `surface-muted` (#131B2E) el contraste medido exacto es **7.07:1** (la cifra previa de 7.32:1 correspondía a un cálculo aproximado; sobre `surface` #0B0F19 es 7.89:1). En tema claro, `#0891B2` arroja 3.68:1 sobre fondo blanco, documentándose que no debe emplearse como color de texto sin fondo que contraste.
+   - *Limpieza de duplicados:* Se depuró la Sección 5 en `DEVELOPMENT_LOG.md`, unificando en una sola versión canónica las especificaciones de roles, tablas de tokens, tablas de contraste (con texto deshabilitado clasificado como `Exento`) y detalle de bundles por commit.
 
 ---
 
