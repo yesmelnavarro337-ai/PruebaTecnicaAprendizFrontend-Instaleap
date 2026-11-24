@@ -8,7 +8,18 @@ module.exports = {
     path.join(__dirname, '..', 'ui-lib', 'src', '**/*.{html,ts}'),
   ],
   theme: {
-    extend: {},
+    extend: {
+      fontFamily: {
+        display: ['Orbitron', 'sans-serif'],
+        sans: ['"Space Grotesk"', 'sans-serif'],
+      },
+      colors: {
+        'demo-purple': 'rgb(var(--demo-purple-accent) / <alpha-value>)',
+      },
+      boxShadow: {
+        'portal-glow': 'var(--demo-portal-glow)',
+      },
+    },
   },
   plugins: [],
 };
