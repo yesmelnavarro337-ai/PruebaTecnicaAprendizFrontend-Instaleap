@@ -15,7 +15,14 @@
         "build": {
           "builder": "@angular/build:library",
           "options": {
-            "tsConfig": "projects/ui-lib/tsconfig.lib.json"
+            "tsConfig": "projects/ui-lib/tsconfig.lib.json",
+            "assets": [
+              {
+                "glob": "tailwind-preset.cjs",
+                "input": "projects/ui-lib",
+                "output": "."
+              }
+            ]
           },
           "configurations": {
             "production": {},
