@@ -21,11 +21,11 @@ import {
     <dialog
       #dlg
       [attr.aria-label]="label()"
-      class="w-full max-w-lg rounded-xl border border-surface-200 bg-surface p-0 shadow-2xl backdrop:bg-surface-900/50 backdrop:backdrop-blur-sm fixed inset-0 m-auto focus-visible:outline-none"
+      class="w-full max-w-lg rounded-xl border border-border-strong bg-surface p-0 shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm fixed inset-0 m-auto focus-visible:outline-none"
       (click)="onBackdropClick($event)"
       (cancel)="onCancel($event)"
     >
-      <div class="relative w-full p-6 text-surface-900">
+      <div class="relative w-full p-6 text-on-surface">
         <ng-content />
       </div>
     </dialog>
