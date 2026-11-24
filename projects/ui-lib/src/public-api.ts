@@ -1,4 +1,6 @@
 /*
- * Public API Surface of ui-lib
+ * Public API Surface of @instaleap/ui-lib
  */
-export {};
+
+export * from './lib/components/button/button';
+export * from './lib/components/button/button.models';
