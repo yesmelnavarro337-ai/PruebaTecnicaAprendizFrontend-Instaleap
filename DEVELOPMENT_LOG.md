@@ -128,3 +128,38 @@ Se ejecutaron pruebas directas mediante `curl.exe` contra los endpoints de la AP
 - **Copia de Asset:** Se configuró en `angular.json` la propiedad `assets` bajo `@angular/build:library` para copiar `tailwind-preset.cjs` a la raíz de `dist/ui-lib`.
 - **Rutas Relativas al CWD en Tailwind:** En Tailwind v3, las rutas relativas en la directiva `content` se resuelven contra `process.cwd()` (la raíz del workspace donde se ejecuta el comando de build) y no respecto a la ubicación del archivo `tailwind.config.js`. Por tanto, se utilizó `path.join(__dirname, ...)` en `projects/demo-app/tailwind.config.js` para asegurar una resolución absoluta e inmune a variaciones de contexto de ejecución.
 - **Prueba de Distribución (Dist Verification):** Se verificó mediante un switch temporal del alias a `["./dist/ui-lib"]` y de `content` hacia `dist/ui-lib/**/*.mjs` que `demo-app` compila y genera adecuadamente las utilidades CSS de Tailwind en el bundle final, tras lo cual se restauraron los paths a `src` para desarrollo.
+
+
+---
+
+## 3. Fase 2: Implementación de UiButton y Verificación de Distribución con Control Negativo
+
+### Implementación del Componente UiButton
+- **Ubicación:** `projects/ui-lib/src/lib/components/button/button.ts` y `button.models.ts`.
+- **Arquitectura de Componente:**
+  - Selector: `ui-button`, estrategia `ChangeDetectionStrategy.OnPush`, host con clase `inline-block`.
+  - Tipos exportados: `ButtonVariant` (`'primary' | 'secondary' | 'danger'`) y `ButtonSize` (`'sm' | 'md' | 'lg'`).
+  - Inputs con signals de Angular: `label = input.required<string>()`, `variant = input<ButtonVariant>('primary')`, `size = input<ButtonSize>('md')`, `disabled` y `loading` con transformación `booleanAttribute` para habilitar sintaxis declarativa (`<ui-button disabled>`).
+  - Output: `clicked = output<void>()`.
+  - Bloqueo unificado: `blocked = computed(() => this.disabled() || this.loading())`. El botón nativo enlaza `[disabled]="blocked()"` y `[attr.aria-busy]="loading()"`. Las interacciones de clic son ignoradas cuando `blocked()` es verdadero.
+  - Mapeo de estilos Tailwind: Clases estáticas y completas mapeadas mediante `Record<ButtonVariant, string>` y `Record<ButtonSize, string>`, garantizando que Tailwind CSS extraiga los tokens semánticos del preset (`primary`, `surface`, `danger`) sin interpolación dinámica.
+  - Spinner inline con `svg.animate-spin` renderizado condicionalmente bajo `@if (loading())` con `aria-hidden="true"`.
+- **Commit atómico:** `feat: add ui-button component with variant support`.
+
+### Pruebas Unitarias con Vitest
+- **Archivo:** `projects/ui-lib/src/lib/components/button/button.spec.ts`.
+- **Resultados:** 5 pruebas pasadas exitosamente (5/5) verificando:
+  1. Emisión de evento `clicked` en estado activo.
+  2. Supresión de emisión cuando `disabled` es `true`.
+  3. Supresión de emisión y presencia de `aria-busy="true"` cuando `loading` es `true`.
+  4. Renderizado del spinner SVG única y exclusivamente cuando `loading` es `true`.
+  5. Actualización reactiva de clases Tailwind al mutar la señal de `variant`.
+
+### Hallazgo: Insuficiencia de la Prueba de Dist en Fase 1
+- **Diagnóstico:** En la prueba de distribución de la Fase 1, `public-api.ts` contenía `export {}` y no se importaba ningún componente en `demo-app`. Aunque el build compiló, la presencia de clases semánticas en el CSS final (`bg-surface`, `text-primary`, `text-danger`) provenía exclusivamente de clases que se habían escrito en el HTML de la propia demo, no de la librería en `dist/`. No existía certeza de que Tailwind estuviera extrayendo utilidades desde los bundles `.mjs` de `dist/`.
+
+### Nueva Prueba de Dist con Control Negativo y Positivo
+- **Metodología:** Se utilizó la clase `animate-spin`, presente únicamente en el template de `UiButton` dentro del bundle empaquetado `dist/ui-lib/fesm2022/instaleap-ui-lib.mjs` y ausente en `demo-app`.
+- **Control Negativo (a):** Se configuró el alias a `["./dist/ui-lib"]` y el `content` de Tailwind apuntando únicamente a `demo-app/src` (excluyendo `dist/` y `ui-lib/src`). Resultado: El bundle CSS final (`styles-GKWZJZI2.css`, 6.75 kB) **NO** contuvo la clase `animate-spin` ni la animación `@keyframes spin`.
+- **Control Positivo (b):** Se mantuvo el alias a `["./dist/ui-lib"]` y se agregó `dist/ui-lib/**/*.mjs` al `content` de Tailwind. Resultado: El bundle CSS final (`styles-UMJXKR3T.css`, 9.61 kB) **SÍ** incorporó `animate-spin` y la regla `@keyframes spin{to{transform:rotate(360deg)}}`.
+- **Conclusión:** Se confirmó con rigor empírico que Tailwind escanea e inyecta las utilidades contenidas dentro de los bundles precompilados de la librería. Se restauraron los paths a `src` para continuar el desarrollo.
