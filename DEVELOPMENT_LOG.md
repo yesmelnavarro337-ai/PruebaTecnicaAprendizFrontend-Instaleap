@@ -336,7 +336,9 @@ Esta convención permite aprovechar nativamente la sintaxis de opacidad de Tailw
 
 ### 5.3 Tabla de Contraste WCAG por Componente y Estado (Extraída del Código Fuente)
 
-El script de auditoría lee directamente los archivos de componentes (`button.ts`, `card.ts`, `select.ts`, `table.ts`) y los archivos de tokens (`tailwind-preset.cjs`, `styles.css`) para evaluar todas las combinaciones reales de reposo, hover, activo y deshabilitado:
+El script de auditoría lee directamente los archivos de componentes (`button.ts`, `card.ts`, `select.ts`, `table.ts`) y los archivos de tokens (`tailwind-preset.cjs`, `styles.css`) para evaluar todas las combinaciones reales de reposo, hover y deshabilitado.
+
+Clases de hover relevantes de `UiTable`: la fila entera usa `hover:bg-surface-muted`; el botón "Ver" usa `bg-primary/10 hover:bg-primary/20`; el botón "Eliminar" usa `bg-danger/10 hover:bg-danger/20`. El peor caso medido en tema claro es `danger-fg #991B1B sobre bg-danger/20 (#EED6D9) = 6.04:1` (aprobado).
 
 ```
 ===============================================================
@@ -439,9 +441,13 @@ El script de auditoría lee directamente los archivos de componentes (`button.ts
    - Maquetación responsive (375px sin scroll horizontal general).
    - Medición de tamaño tras pulido de layout y modal: JS: 196.65 kB raw (55.84 kB transfer), CSS: 23.24 kB raw (4.44 kB transfer), Total: 219.89 kB raw (60.28 kB transfer).
 
-5. **Commit fix (`fix: improve primary hover contrast in dark theme`)**
+5. **Commit fix-1 (`34c993a`): `fix: improve primary hover contrast in dark theme`**
    - Corrección de `--ui-primary-hover` en tema oscuro a `#34D399` (`52 211 153`), elevando el contraste contra `on-primary` (`#022C22`) de 4.02:1 a 7.88:1 ($\ge 4.5:1$).
    - Actualización y precisión de bitácora técnica con mediciones empíricas por commit.
+
+6. **Commit fix-2 (`0f9c824`): `fix: improve danger-fg contrast in light theme and clean log`**
+   - Corrección de `--ui-danger-fg` del tema claro en `tailwind-preset.cjs` de `#B91C1C` a `#991B1B` (`153 27 27`), elevando el peor caso de contraste de 4.36:1 a **6.04:1** (hover fila, `bg-danger/20`).
+   - Deduplicación y limpieza de la Sección 5 del log; tablas actualizadas; texto deshabilitado reclasificado como `Exento`.
 
 ---
 
@@ -469,11 +475,11 @@ El script de auditoría lee directamente los archivos de componentes (`button.ts
 | `space-grotesk-vietnamese-400-normal-VYALUVHJ.woff2` | Space Grotesk 400 | vietnamese | 4.20 KB (4,296 B) |
 | `space-grotesk-vietnamese-500-normal-BJV4DSHS.woff2` | Space Grotesk 500 | vietnamese | 4.22 KB (4,324 B) |
 | `space-grotesk-vietnamese-700-normal-PU32LQ5W.woff2` | Space Grotesk 700 | vietnamese | 4.11 KB (4,204 B) |
-| **Total fuentes Woff2** | | | **99.42 KB (101,808 bytes)** |
-| **Subconjunto latin únicamente** | | | **51.23 KB (52,464 bytes)** |
+| **Total fuentes Woff2** | | | **101.81 kB (101,808 bytes / 99.42 KiB)** |
+| **Subconjunto latin únicamente** | | | **52.46 kB (52,464 bytes / 51.23 KiB)** |
 
 > [!NOTE]
-> `[documentado]`: Aunque el compilador emite los 11 archivos de fuentes (101,808 bytes) en el directorio de distribución estática para soportar caracteres extendidos si fueran requeridos, los navegadores modernos mediante directivas `@font-face { unicode-range: ... }` descargan bajo demanda **únicamente el subconjunto `latin`** (52,464 bytes / 5 archivos) al visualizar contenido en español o inglés, sin penalización por subconjuntos no referenciados.
+> `[documentado]`: Los tamaños de JS y CSS en la tabla anterior se expresan en **kB (1000 bytes)** tal como los reporta el compilador Angular. Los tamaños de `.woff2` se expresan en **kB (1000 bytes)** y **KiB (1024 bytes)** para facilitar la comparación con otras herramientas. Aunque el compilador emite los 11 archivos de fuentes, los navegadores modernos descargan bajo demanda **únicamente el subconjunto `latin`** (52,464 B / 51.23 KiB / 5 archivos) al visualizar contenido en español o inglés, mediante directivas `@font-face { unicode-range: ... }`, sin penalización por subconjuntos no referenciados.
 
 ---
 
@@ -500,10 +506,15 @@ Se ejecutó la prueba de integración con PostCSS y Tailwind CSS verificando que
 
 Durante el proceso de auditoría y revisión técnica independiente con Claude, se identificaron y solventaron los siguientes cinco hallazgos de accesibilidad, contraste y documentación:
 
-1. **Fallo de contraste de `danger` en propuesta 5a (3.97:1 < 4.5:1):**
-   - *Detección:* La propuesta preliminar 5a consideró `#EF4444` (red-500) con texto `#FFFFFF`, arrojando un contraste insuficiente de 3.97:1.
-   - *Solución:* Se ajustó el token `danger` a `#DC2626` (red-600, rgb 220 38 38), elevando el contraste a 4.83:1 ($\ge 4.5:1$).
-   - *Adición de `danger-fg`:* Para textos e iconos de alerta sobre fondos oscuros o con opacidad reducida (`bg-danger/10`), se definió el rol semántico independiente `danger-fg`, garantizando legibilidad sin depender de fondos sólidos.
+1. **Fallos de contraste relacionados con `danger` en propuesta 5a:**
+
+   **1a. Blanco sobre fondo `#EF4444` (3.76:1 < 4.5:1):**
+   - *Detección:* La propuesta preliminar 5a usaba `#EF4444` (red-500) como fondo del botón de peligro con texto `#FFFFFF`, arrojando 3.76:1.
+   - *Solución:* Se reemplazó el fondo por `#DC2626` (red-600, rgb 220 38 38), con `#FFFFFF` sobre él da **4.83:1** ($\ge 4.5:1$). Éste es el valor del token `danger` como **fondo** en botones (`bg-danger` + `text-on-danger`).
+
+   **1b. `danger #DC2626` usado como TEXTO sobre superficie oscura `#0B0F19` (3.97:1 < 4.5:1):**
+   - *Detección:* La propuesta 5a anotaba 4.83:1 para el rol `danger-fg`, copiando el ratio del botón (que mide el fondo, no el texto); el valor real de `#DC2626` como texto sobre `#0B0F19` es **3.97:1**, insuficiente para texto de error en paneles.
+   - *Solución:* Se definió el rol semántico independiente `danger-fg` (#F87171 en tema oscuro y #991B1B en tema claro) específicamente para texto e iconos de alerta sobre fondos neutros o semitransparentes (`bg-danger/10`, `bg-danger/20`), con mediciones entre 5.65:1 y 8.31:1 en todos los estados. El token `danger` queda reservado únicamente como **fondo** con `on-danger` como texto.
 
 2. **Fallo de contraste de bordes de controles con `border` (1.46:1 < 3:1):**
    - *Detección:* El color de borde divisor `#23304B` contra el fondo espacial `#0B0F19` arrojaba un ratio de 1.46:1, inadmisible para componentes interactivos de control de interfaz (requisito WCAG $\ge 3:1$).
@@ -518,7 +529,7 @@ Durante el proceso de auditoría y revisión técnica independiente con Claude, 
    - *Solución:* Se ajustó `--ui-danger-fg` del tema claro en `tailwind-preset.cjs` a `153 27 27` (`#991B1B`), elevando el contraste a **6.04:1** en hover de fila y **7.11:1** en reposo, garantizando el cumplimiento pleno de WCAG AA sin ninguna advertencia en la tabla de auditoría.
 
 5. **Aclaración de ratio de `accent` y limpieza de duplicados en bitácora:**
-   - *Ratio de `accent`:* Se corrigió la discrepancia en la medición de `accent` (#06B6D4): sobre `surface-muted` (#131B2E) el contraste medido exacto es **7.07:1** (la cifra previa de 7.32:1 correspondía a un cálculo aproximado; sobre `surface` #0B0F19 es 7.89:1). En tema claro, `#0891B2` arroja 3.68:1 sobre fondo blanco, documentándose que no debe emplearse como color de texto sin fondo que contraste.
+   - *Ratio de `accent`:* Se corrigió la discrepancia en la medición de `accent` (#06B6D4): sobre `surface-muted` (#131B2E) el contraste medido exacto es **7.07:1** (la cifra previa de 7.32:1 es no reproducible; el cálculo exacto es 7.07:1; sobre `surface` #0B0F19 es 7.89:1). En tema claro, `#0891B2` arroja 3.68:1 sobre fondo blanco, documentándose que no debe emplearse como color de texto sin fondo que contraste.
    - *Limpieza de duplicados:* Se depuró la Sección 5 en `DEVELOPMENT_LOG.md`, unificando en una sola versión canónica las especificaciones de roles, tablas de tokens, tablas de contraste (con texto deshabilitado clasificado como `Exento`) y detalle de bundles por commit.
 
 ---
@@ -528,13 +539,16 @@ Durante el proceso de auditoría y revisión técnica independiente con Claude, 
 - [ ] **Carga Inicial:** Al abrir `http://localhost:4200`, se observa brevemente el skeleton animado con efecto pulso, y luego la tabla de personajes con 6 columnas sobre fondo negro espacial con gradiente elíptico.
 - [ ] **Tipografía:** Los títulos principales se renderizan con la fuente futurista *Orbitron* y el cuerpo/datos con la fuente técnica *Space Grotesk*.
 - [ ] **Logotipo SVG Original:** En la cabecera se visualiza el icono de portal interdimensional con rotación lenta y anillos concéntricos turquesa y verde portal, sin figuras de personajes de la serie.
-- [ ] **Cambio a Episodes:** Al seleccionar "Episodes" en el selector de recursos, las cabeceras cambian a (ID, Nombre, Código, Fecha de emisión, Acciones) y el selector de estado queda deshabilitado con su texto explicativo visible.
-- [ ] **Filtro de Estado (Alive):** Al seleccionar "Alive", la tabla se actualiza mostrando únicamente personajes con estado vivo.
-- [ ] **Respuesta Vacía (404):** Al simular una combinación sin datos, se presenta el mensaje contextual "No hay resultados..." con icono ilustrativo y sin banner rojo de error.
-- [ ] **Error HTTP 500:** En caso de fallo de servidor, se presenta el banner de error con texto e icono en color rojo coral (`danger-fg`), claramente legible contra el fondo oscuro.
+- [ ] **Cambio a Episodes:** Al seleccionar "Episodes" en el selector de recursos, las cabeceras cambian a (ID, Nombre, Código, Fecha de emisión, Acciones) y el selector de estado queda visualmente deshabilitado con su texto explicativo visible (no solo `disabled`).
+- [ ] **Filtro de Estado (Alive):** Al seleccionar "Alive" (solo con Characters activo), la tabla se actualiza mostrando únicamente personajes con estado vivo.
+- [ ] **Respuesta Vacía (404):** Simular en DevTools (pestaña Network → Block request URL con el patrón de la API, o forzar respuesta 404): se presenta el mensaje contextual "No hay resultados..." con icono ilustrativo y sin banner rojo de error.
+- [ ] **Error de red (DevTools Offline):** Activar throttling "Offline" en DevTools; la tabla debe mostrar el banner de error en `danger-fg` (#F87171 en tema oscuro), legible sobre el fondo; al volver a conectar y cambiar recurso o filtro, el store recupera y emite una nueva petición.
+- [ ] **Error HTTP 500:** Simular respuesta 500 en DevTools (Override response status): el banner de error aparece con texto e icono en color rojo coral (`danger-fg`), claramente legible contra el fondo oscuro. Al cambiar de recurso tras el error, se lanza una nueva petición y el estado se recupera correctamente.
 - [ ] **Hover de Botón Primario:** Al pasar el cursor sobre el botón primario, el fondo se ilumina a verde esmeralda brillante `#34D399` manteniendo el texto perfectamente legible (7.88:1 de contraste).
-- [ ] **Modal de Detalle:** Al hacer clic en "Ver", se abre el diálogo nativo `<dialog>` con sombra envolvente, fondo oscurecido (`backdrop-blur`), imagen del personaje y lista descriptiva estructurada. El botón "Cerrar" cierra el modal fluidamente.
+- [ ] **Modal de Detalle ("Ver"):** Al hacer clic en "Ver", se abre el diálogo nativo `<dialog>` con `showModal()`, trampa de foco activa (Tab/Shift+Tab ciclan solo dentro del modal), fondo oscurecido (`backdrop`), imagen del personaje con `alt` descriptivo y lista descriptiva `<dl>` estructurada. Escape cierra el modal.
+- [ ] **Foco con Tab en botones de fila:** Con teclado (Tab), el foco alcanza los botones "Ver" y "Eliminar" de cada fila; se muestra el anillo de foco turquesa (`--ui-ring`) sobre los botones.
+- [ ] **Foco dentro del modal:** Tras abrir el modal con Enter/Espacio o clic, Tab cicla únicamente entre los elementos interactivos del modal (incluido el botón "Cerrar"); al cerrar, el foco regresa al botón "Ver" que lo abrió.
 - [ ] **Confirmación de Eliminación:** Al hacer clic en "Eliminar", se abre el modal de confirmación con el nombre del elemento en verde neón y el título en rojo coral. Al confirmar, el elemento desaparece de la vista y se despliega el aviso de auditoría superior.
-- [ ] **Navegación por Teclado y Foco Visible:** Al tabular por controles y botones, se aprecia un anillo de foco brillante en color turquesa cian (`--ui-ring`) de alto contraste.
-- [ ] **Diseño Responsive (375px):** En viewport móvil de 375px de ancho, la página no presenta scroll horizontal; los selectores se apilan verticalmente y la tabla permite scroll horizontal fluido dentro de su contenedor redondeado.
+- [ ] **`prefers-reduced-motion`:** Con la preferencia de sistema activada (`@media (prefers-reduced-motion: reduce)`), el logotipo de portal no gira y el skeleton no pulsa; el resto de transiciones de color permanecen (no son animaciones de movimiento).
+- [ ] **Diseño Responsive (375px):** En viewport móvil de 375px de ancho, la página no presenta scroll horizontal general; los selectores se apilan verticalmente y la tabla permite scroll horizontal fluido dentro de su contenedor redondeado con `overflow-x: auto`.
 
