@@ -10,11 +10,11 @@ import { ButtonSize, ButtonVariant } from './button.models';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-primary text-surface hover:bg-primary-600 focus-visible:ring-primary-500 focus-visible:ring-offset-surface',
+    'bg-primary text-on-primary hover:bg-primary-hover focus-visible:ring-ring focus-visible:ring-offset-surface',
   secondary:
-    'bg-surface-100 text-surface-800 hover:bg-surface-200 border border-surface-300 focus-visible:ring-surface-400 focus-visible:ring-offset-surface',
+    'bg-surface text-on-surface border border-border-strong hover:bg-surface-muted focus-visible:ring-ring focus-visible:ring-offset-surface',
   danger:
-    'bg-danger text-surface hover:bg-danger-600 focus-visible:ring-danger-500 focus-visible:ring-offset-surface',
+    'bg-danger text-on-danger hover:bg-danger-hover focus-visible:ring-ring focus-visible:ring-offset-surface',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -53,7 +53,7 @@ const BASE_CLASSES =
     >
       @if (loading()) {
         <svg
-          class="animate-spin"
+          class="motion-reduce:animate-none animate-spin"
           [class]="spinnerClasses()"
           xmlns="http://www.w3.org/2000/svg"
           fill="none"

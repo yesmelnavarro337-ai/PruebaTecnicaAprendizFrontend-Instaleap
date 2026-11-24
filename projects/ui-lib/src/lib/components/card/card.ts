@@ -4,7 +4,7 @@ import { CardElevation } from './card.models';
 const ELEVATION_CLASSES: Record<CardElevation, string> = {
   flat: 'bg-surface',
   raised: 'bg-surface shadow-md',
-  outlined: 'bg-surface border border-surface-300',
+  outlined: 'bg-surface border border-border-strong',
 };
 
 const BASE_CARD_CLASSES = 'rounded-lg overflow-hidden transition-shadow duration-200';
@@ -25,16 +25,16 @@ const BASE_CARD_CLASSES = 'rounded-lg overflow-hidden transition-shadow duration
       <h3 class="m-0 p-0 text-base font-semibold leading-normal">
         <button
           type="button"
-          class="w-full text-left p-4 transition-colors duration-150 hover:bg-surface-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset"
+          class="w-full text-left p-4 transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           (click)="headerClicked.emit()"
         >
-          <span class="block text-base font-bold text-surface-900">{{ title() }}</span>
+          <span class="block text-base font-bold text-on-surface">{{ title() }}</span>
           @if (subtitle()) {
-            <span class="block text-xs text-surface-500 mt-1">{{ subtitle() }}</span>
+            <span class="block text-xs text-on-surface-muted mt-1">{{ subtitle() }}</span>
           }
         </button>
       </h3>
-      <div class="p-4 pt-0 text-surface-700">
+      <div class="p-4 pt-0 text-on-surface">
         <ng-content />
       </div>
     </section>

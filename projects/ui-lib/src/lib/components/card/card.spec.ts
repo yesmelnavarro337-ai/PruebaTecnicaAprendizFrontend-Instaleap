@@ -96,12 +96,12 @@ describe('UiCard', () => {
 
     // Default: 'raised'
     expect(section.className).toContain('shadow-md');
-    expect(section.className).not.toContain('border-surface-300');
+    expect(section.className).not.toContain('border-border-strong');
 
     // Change to 'outlined'
     host.elevation.set('outlined');
     fixture.detectChanges();
-    expect(section.className).toContain('border-surface-300');
+    expect(section.className).toContain('border-border-strong');
     expect(section.className).not.toContain('shadow-md');
 
     // Change to 'flat'
@@ -109,6 +109,6 @@ describe('UiCard', () => {
     fixture.detectChanges();
     expect(section.className).toContain('bg-surface');
     expect(section.className).not.toContain('shadow-md');
-    expect(section.className).not.toContain('border-surface-300');
+    expect(section.className).not.toContain('border-border-strong');
   });
 });

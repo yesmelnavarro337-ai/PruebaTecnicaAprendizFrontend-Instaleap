@@ -91,12 +91,13 @@ describe('UiButton', () => {
 
     host.variant.set('secondary');
     fixture.detectChanges();
-    expect(nativeButton.className).toContain('bg-surface-100');
+    expect(nativeButton.className).toContain('bg-surface');
+    expect(nativeButton.className).toContain('border-border-strong');
     expect(nativeButton.className).not.toContain('bg-primary');
 
     host.variant.set('danger');
     fixture.detectChanges();
     expect(nativeButton.className).toContain('bg-danger');
-    expect(nativeButton.className).not.toContain('bg-surface-100');
+    expect(nativeButton.className).not.toContain('bg-surface');
   });
 });

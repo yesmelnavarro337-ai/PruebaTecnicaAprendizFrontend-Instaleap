@@ -50,9 +50,9 @@ interface RenderedRow<T> {
     class: 'block w-full',
   },
   template: `
-    <div class="w-full overflow-x-auto rounded-lg border border-surface-200 bg-surface shadow-sm">
-      <table class="min-w-full divide-y divide-surface-200 text-left text-sm text-surface-700">
-        <thead class="bg-surface-50 text-xs font-semibold uppercase tracking-wider text-surface-600">
+    <div class="w-full overflow-x-auto rounded-lg border border-border bg-surface shadow-sm">
+      <table class="min-w-full divide-y divide-border text-left text-sm text-on-surface">
+        <thead class="bg-surface-muted text-xs font-semibold uppercase tracking-wider text-on-surface-muted">
           <tr>
             @for (col of columns(); track col.key) {
               <th scope="col" class="px-4 py-3">
@@ -65,14 +65,14 @@ interface RenderedRow<T> {
           </tr>
         </thead>
 
-        <tbody class="divide-y divide-surface-200 bg-surface" [attr.aria-busy]="loading()">
+        <tbody class="divide-y divide-border-muted bg-surface" [attr.aria-busy]="loading()">
           @if (loading()) {
             <!-- 5 Skeleton loading rows -->
             @for (dummy of skeletonRows; track $index) {
-              <tr class="animate-pulse">
+              <tr class="motion-reduce:animate-none animate-pulse">
                 @for (col of columns(); track col.key; let firstCol = $first) {
                   <td class="px-4 py-3.5">
-                    <div class="h-4 w-3/4 rounded bg-surface-200">
+                    <div class="h-4 w-3/4 rounded bg-surface-muted">
                       @if (firstCol && $index === 0) {
                         <span class="sr-only">Cargando</span>
                       }
@@ -81,8 +81,8 @@ interface RenderedRow<T> {
                 }
                 <td class="px-4 py-3.5 text-right">
                   <div class="inline-flex items-center justify-end gap-2">
-                    <div class="h-6 w-10 rounded bg-surface-200"></div>
-                    <div class="h-6 w-14 rounded bg-surface-200"></div>
+                    <div class="h-6 w-10 rounded bg-surface-muted"></div>
+                    <div class="h-6 w-14 rounded bg-surface-muted"></div>
                   </div>
                 </td>
               </tr>
@@ -93,7 +93,7 @@ interface RenderedRow<T> {
               <td [attr.colspan]="totalColspan()" class="px-6 py-12 text-center">
                 <div class="flex flex-col items-center justify-center gap-2" role="alert">
                   <svg
-                    class="h-8 w-8 text-danger-500"
+                    class="h-8 w-8 text-danger-fg"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke-width="1.5"
@@ -106,7 +106,7 @@ interface RenderedRow<T> {
                       d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
                     />
                   </svg>
-                  <p class="text-sm font-medium text-danger-700">
+                  <p class="text-sm font-medium text-danger-fg">
                     {{ errorMessage() }}
                   </p>
                 </div>
@@ -118,7 +118,7 @@ interface RenderedRow<T> {
               <td [attr.colspan]="totalColspan()" class="px-6 py-12 text-center">
                 <div class="flex flex-col items-center justify-center gap-2">
                   <svg
-                    class="h-8 w-8 text-surface-400"
+                    class="h-8 w-8 text-on-surface-muted"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke-width="1.5"
@@ -131,7 +131,7 @@ interface RenderedRow<T> {
                       d="M20.25 7.5l-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0-3-3m3 3 3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z"
                     />
                   </svg>
-                  <p class="text-sm font-medium text-surface-500">
+                  <p class="text-sm font-medium text-on-surface-muted">
                     {{ emptyMessage() }}
                   </p>
                 </div>
@@ -140,7 +140,7 @@ interface RenderedRow<T> {
           } @else {
             <!-- Data rows -->
             @for (r of renderedRows(); track r.row) {
-              <tr class="transition-colors duration-150 hover:bg-surface-50">
+              <tr class="transition-colors duration-150 hover:bg-surface-muted">
                 @for (cell of r.cells; track $index) {
                   <td class="px-4 py-3 whitespace-nowrap">
                     {{ cell }}
@@ -152,7 +152,7 @@ interface RenderedRow<T> {
                       type="button"
                       [attr.aria-label]="'Ver fila ' + (r.index + 1)"
                       (click)="onAction('view', r.row)"
-                      class="rounded px-2.5 py-1 text-xs font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 transition-colors duration-150"
+                      class="rounded px-2.5 py-1 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors duration-150"
                     >
                       Ver
                     </button>
@@ -160,7 +160,7 @@ interface RenderedRow<T> {
                       type="button"
                       [attr.aria-label]="'Eliminar fila ' + (r.index + 1)"
                       (click)="onAction('delete', r.row)"
-                      class="rounded px-2.5 py-1 text-xs font-semibold text-danger-700 bg-danger-50 hover:bg-danger-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-500 transition-colors duration-150"
+                      class="rounded px-2.5 py-1 text-xs font-semibold text-danger-fg bg-danger/10 hover:bg-danger/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors duration-150"
                     >
                       Eliminar
                     </button>

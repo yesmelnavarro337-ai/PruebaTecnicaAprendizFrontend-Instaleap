@@ -24,7 +24,7 @@ let nextSelectId = 0;
   },
   template: `
     <div class="flex flex-col gap-1.5 w-full">
-      <label [for]="id" class="text-xs font-semibold text-surface-700 tracking-wide">
+      <label [for]="id" class="text-xs font-semibold text-on-surface tracking-wide">
         {{ label() }}
       </label>
 
@@ -34,7 +34,7 @@ let nextSelectId = 0;
           [id]="id"
           [disabled]="isDisabled()"
           [attr.aria-busy]="loading()"
-          class="w-full appearance-none rounded-md border border-surface-300 bg-surface px-3 py-2 pr-10 text-sm text-surface-900 shadow-sm transition-colors duration-150 hover:border-surface-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:border-primary-500 disabled:cursor-not-allowed disabled:bg-surface-100 disabled:text-surface-400 disabled:border-surface-200"
+          class="w-full appearance-none rounded-md border border-border-strong bg-surface px-3 py-2 pr-10 text-sm text-on-surface shadow-sm transition-colors duration-150 hover:border-on-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-primary disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-on-surface-muted disabled:border-border"
           (change)="onSelect(sel.value)"
         >
           <option value="" disabled hidden [selected]="value() === null">
@@ -52,7 +52,7 @@ let nextSelectId = 0;
         <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
           @if (loading()) {
             <svg
-              class="animate-spin h-4 w-4 text-surface-400"
+              class="motion-reduce:animate-none animate-spin h-4 w-4 text-on-surface-muted"
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
               viewBox="0 0 24 24"
@@ -74,7 +74,7 @@ let nextSelectId = 0;
             </svg>
           } @else {
             <svg
-              class="h-4 w-4 text-surface-500"
+              class="h-4 w-4 text-on-surface-muted"
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
               viewBox="0 0 24 24"
