@@ -289,4 +289,24 @@ describe('ExplorerStore', () => {
     expect(emptyStore.characters().length).toBe(0);
     expect(emptyStore.isEmpty()).toBe(true);
   });
+
+  it('removeLocally hides item and restoreLocally restores it immutably', () => {
+    const localStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+    TestBed.flushEffects();
+
+    const before = localStore.characters();
+    expect(before.length).toBe(1);
+
+    localStore.removeLocally(1);
+    const afterRemove = localStore.characters();
+    expect(afterRemove.length).toBe(0);
+    expect(afterRemove).not.toBe(before);
+    expect(localStore.isEmpty()).toBe(true);
+
+    localStore.restoreLocally('character', 1);
+    const afterRestore = localStore.characters();
+    expect(afterRestore.length).toBe(1);
+    expect(afterRestore[0].name).toBe('Rick Sanchez');
+    expect(localStore.isEmpty()).toBe(false);
+  });
 });

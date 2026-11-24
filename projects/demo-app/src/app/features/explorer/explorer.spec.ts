@@ -357,4 +357,78 @@ describe('AppExplorer Component', () => {
     expect(component.eventLog().length).toBe(0);
     expect(rootEl.textContent).toContain('Aún no se han registrado acciones sobre la tabla.');
   });
+
+  it('toast has role="status" pre-mounted, auto-dismisses after 8s, pauses on hover/focus, and supports Deshacer', () => {
+    vi.useFakeTimers();
+    try {
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      const statusRegion = rootEl.querySelector('[role="status"]') as HTMLElement;
+      expect(statusRegion).not.toBeNull();
+      expect(statusRegion.textContent?.trim()).toBe('');
+
+      // Delete row 1
+      (rootEl.querySelector('button[aria-label="Eliminar fila 1"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      const confirmDialog = rootEl.querySelectorAll('dialog')[1];
+      const confirmBtn = Array.from(confirmDialog.querySelectorAll('button')).find(
+        (b) => b.textContent?.trim() === 'Eliminar',
+      );
+      confirmBtn!.click();
+      fixture.detectChanges();
+
+      expect(component.store.characters().length).toBe(0);
+      expect(statusRegion.textContent).toContain('Deshacer');
+
+      // Advance 4s (halfway): still visible
+      vi.advanceTimersByTime(4000);
+      fixture.detectChanges();
+      expect(component.activeToast()).not.toBeNull();
+
+      // Hover pauses timer
+      statusRegion.dispatchEvent(new Event('mouseenter'));
+      vi.advanceTimersByTime(10000);
+      fixture.detectChanges();
+      expect(component.activeToast()).not.toBeNull();
+
+      // Mouseleave resumes remaining ~4s
+      statusRegion.dispatchEvent(new Event('mouseleave'));
+      vi.advanceTimersByTime(3000);
+      fixture.detectChanges();
+      expect(component.activeToast()).not.toBeNull();
+
+      // Focus pauses timer
+      statusRegion.dispatchEvent(new Event('focusin'));
+      vi.advanceTimersByTime(5000);
+      fixture.detectChanges();
+      expect(component.activeToast()).not.toBeNull();
+
+      // Click Deshacer restores item and closes toast
+      const undoBtn = Array.from(statusRegion.querySelectorAll('button')).find(
+        (b) => b.textContent?.trim() === 'Deshacer',
+      );
+      undoBtn!.click();
+      fixture.detectChanges();
+
+      expect(component.store.characters().length).toBe(1);
+      expect(component.activeToast()).toBeNull();
+
+      // Delete again and verify auto-dismiss after full 8s
+      (rootEl.querySelector('button[aria-label="Eliminar fila 1"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      const confirmBtn2 = Array.from(
+        rootEl.querySelectorAll('dialog')[1].querySelectorAll('button'),
+      ).find((b) => b.textContent?.trim() === 'Eliminar');
+      confirmBtn2!.click();
+      fixture.detectChanges();
+
+      vi.advanceTimersByTime(8000);
+      fixture.detectChanges();
+      expect(component.activeToast()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

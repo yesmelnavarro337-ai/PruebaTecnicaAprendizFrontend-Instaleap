@@ -76,6 +76,11 @@ export class ExplorerStore {
   });
   private readonly _loading = signal<boolean>(true);
   private readonly _error = signal<string | null>(null);
+  private readonly _deletedByResource = signal<Record<ResourceType, ReadonlySet<number>>>({
+    character: new Set<number>(),
+    episode: new Set<number>(),
+    location: new Set<number>(),
+  });
 
   // Public readonly signals
   readonly resource = this._resource.asReadonly();
@@ -84,29 +89,44 @@ export class ExplorerStore {
   readonly loading = this._loading.asReadonly();
   readonly error = this._error.asReadonly();
 
-  // Computed views
+  // Computed views (filtering out locally deleted IDs per resource)
   readonly characters = computed<readonly Character[]>(() => {
     const d = this._data();
-    return d.resource === 'character' ? d.items : [];
+    const deleted = this._deletedByResource().character;
+    return d.resource === 'character'
+      ? d.items.filter((item) => !deleted.has(item.id))
+      : [];
   });
 
   readonly episodes = computed<readonly Episode[]>(() => {
     const d = this._data();
-    return d.resource === 'episode' ? d.items : [];
+    const deleted = this._deletedByResource().episode;
+    return d.resource === 'episode'
+      ? d.items.filter((item) => !deleted.has(item.id))
+      : [];
   });
 
   readonly locations = computed<readonly Location[]>(() => {
     const d = this._data();
-    return d.resource === 'location' ? d.items : [];
+    const deleted = this._deletedByResource().location;
+    return d.resource === 'location'
+      ? d.items.filter((item) => !deleted.has(item.id))
+      : [];
   });
 
   readonly statusFilterEnabled = computed<boolean>(
     () => this._resource() === 'character',
   );
 
-  readonly isEmpty = computed<boolean>(
-    () => !this._loading() && this._error() === null && this._data().items.length === 0,
-  );
+  readonly isEmpty = computed<boolean>(() => {
+    if (this._loading() || this._error() !== null) {
+      return false;
+    }
+    const res = this._resource();
+    if (res === 'character') return this.characters().length === 0;
+    if (res === 'episode') return this.episodes().length === 0;
+    return this.locations().length === 0;
+  });
 
   private readonly query = computed<QueryState>(() => ({
     resource: this._resource(),
@@ -171,27 +191,34 @@ export class ExplorerStore {
 
   /**
    * Removes an item locally from in-memory state without performing API mutation.
+   * Tracks the ID per resource so it can be restored via restoreLocally().
    *
    * @param id The entity ID to remove.
    */
   removeLocally(id: number): void {
-    const current = this._data();
-    if (current.resource === 'character') {
-      this._data.set({
-        resource: 'character',
-        items: current.items.filter((item) => item.id !== id),
-      });
-    } else if (current.resource === 'episode') {
-      this._data.set({
-        resource: 'episode',
-        items: current.items.filter((item) => item.id !== id),
-      });
-    } else {
-      this._data.set({
-        resource: 'location',
-        items: current.items.filter((item) => item.id !== id),
-      });
-    }
+    const res = this._resource();
+    this._deletedByResource.update((prev) => {
+      const nextSet = new Set(prev[res]);
+      nextSet.add(id);
+      return { ...prev, [res]: nextSet };
+    });
+  }
+
+  /**
+   * Restores a previously locally-removed item for the given resource.
+   *
+   * @param resource Resource type to restore the item in.
+   * @param id The entity ID to restore.
+   */
+  restoreLocally(resource: ResourceType, id: number): void {
+    this._deletedByResource.update((prev) => {
+      if (!prev[resource].has(id)) {
+        return prev;
+      }
+      const nextSet = new Set(prev[resource]);
+      nextSet.delete(id);
+      return { ...prev, [resource]: nextSet };
+    });
   }
 
   private resetDataForResource(res: ResourceType): void {

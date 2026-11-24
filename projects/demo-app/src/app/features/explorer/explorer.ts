@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   signal,
 } from '@angular/core';
@@ -50,6 +51,18 @@ export interface ExplorerEventLogEntry {
 }
 
 /**
+ * State for the undoable local-deletion toast notification.
+ */
+export interface DeleteToastState {
+  readonly resource: ResourceType;
+  readonly recordId: number;
+  readonly recordName: string;
+  readonly message: string;
+}
+
+const TOAST_DURATION_MS = 8000;
+
+/**
  * Functional Rick and Morty Explorer component.
  * Integrates UiSelect, UiTable, UiCard and UiButton from @instaleap/ui-lib,
  * powered strictly by ExplorerStore with OnPush change detection.
@@ -96,22 +109,42 @@ export interface ExplorerEventLogEntry {
         </div>
       </section>
 
-      <!-- Deletion audit log banner -->
-      @if (lastDeletedSummary(); as summary) {
-        <div class="flex items-center justify-between rounded-xl border border-border-strong bg-surface-muted/[0.92] p-4 text-xs font-medium text-on-surface shadow-lg backdrop-blur-md">
-          <div class="flex items-center gap-2">
-            <span class="h-2 w-2 rounded-full bg-danger-fg"></span>
-            <span>{{ summary }}</span>
+      <!-- Accessible Toast Region: role="status" always mounted in DOM before content -->
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        class="fixed bottom-4 right-4 z-40 max-w-md"
+        (mouseenter)="onToastMouseEnter()"
+        (mouseleave)="onToastMouseLeave()"
+        (focusin)="onToastFocusIn()"
+        (focusout)="onToastFocusOut($event)"
+      >
+        @if (activeToast(); as toast) {
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-strong bg-surface-muted/95 p-4 text-xs font-medium text-on-surface shadow-2xl backdrop-blur-xl">
+            <div class="flex items-center gap-2">
+              <span class="h-2 w-2 shrink-0 rounded-full bg-danger-fg" aria-hidden="true"></span>
+              <span>{{ toast.message }}</span>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <button
+                type="button"
+                class="rounded bg-primary/15 px-2.5 py-1 font-semibold text-primary hover:bg-primary/25 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                (click)="undoDelete()"
+              >
+                Deshacer
+              </button>
+              <button
+                type="button"
+                class="text-accent underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
+                (click)="dismissToast()"
+              >
+                Cerrar
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            class="text-accent underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            (click)="lastDeletedSummary.set(null)"
-          >
-            Cerrar aviso
-          </button>
-        </div>
-      }
+        }
+      </div>
 
       <!-- Resource Table Container: Glass card with alpha >= 0.92 and section header -->
       <section class="w-full max-w-full rounded-2xl border border-border bg-surface-muted/[0.92] p-5 sm:p-6 shadow-2xl backdrop-blur-xl space-y-4">
@@ -355,6 +388,7 @@ export interface ExplorerEventLogEntry {
 })
 export class AppExplorer {
   readonly store = inject(ExplorerStore);
+  private readonly destroyRef = inject(DestroyRef);
 
   // Configuration options
   protected readonly resourceOptions = RESOURCE_OPTIONS;
@@ -366,9 +400,18 @@ export class AppExplorer {
   // Active interaction modals
   readonly activeDetail = signal<ActiveDetail | null>(null);
   readonly recordToDelete = signal<ActiveDetail | null>(null);
-  readonly lastDeletedSummary = signal<string | null>(null);
+  readonly activeToast = signal<DeleteToastState | null>(null);
   readonly eventLog = signal<readonly ExplorerEventLogEntry[]>([]);
   private nextLogId = 1;
+  private toastTimerId: ReturnType<typeof setTimeout> | null = null;
+  private toastDeadline = 0;
+  private toastRemainingMs = TOAST_DURATION_MS;
+  private isToastHovered = false;
+  private isToastFocused = false;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.clearToastTimer());
+  }
 
   /**
    * Title for the active resource section.
@@ -476,11 +519,96 @@ export class AppExplorer {
   protected confirmDelete(): void {
     const target = this.recordToDelete();
     if (target) {
-      this.lastDeletedSummary.set(
-        `Registro eliminado localmente: [${target.resource}] ${target.record.name} (ID: ${target.record.id})`,
-      );
       this.store.removeLocally(target.record.id);
       this.recordToDelete.set(null);
+      this.showDeleteToast(target.resource, target.record.id, target.record.name);
+    }
+  }
+
+  protected undoDelete(): void {
+    const toast = this.activeToast();
+    if (toast) {
+      this.store.restoreLocally(toast.resource, toast.recordId);
+      this.dismissToast();
+    }
+  }
+
+  protected dismissToast(): void {
+    this.clearToastTimer();
+    this.activeToast.set(null);
+  }
+
+  protected onToastMouseEnter(): void {
+    this.isToastHovered = true;
+    this.pauseToastTimer();
+  }
+
+  protected onToastMouseLeave(): void {
+    this.isToastHovered = false;
+    this.startToastTimer();
+  }
+
+  protected onToastFocusIn(): void {
+    this.isToastFocused = true;
+    this.pauseToastTimer();
+  }
+
+  protected onToastFocusOut(event: FocusEvent): void {
+    const container = event.currentTarget;
+    const related = event.relatedTarget;
+    if (
+      container instanceof HTMLElement &&
+      related instanceof Node &&
+      container.contains(related)
+    ) {
+      return;
+    }
+    this.isToastFocused = false;
+    this.startToastTimer();
+  }
+
+  private showDeleteToast(
+    resource: ResourceType,
+    recordId: number,
+    recordName: string,
+  ): void {
+    this.clearToastTimer();
+    this.toastRemainingMs = TOAST_DURATION_MS;
+    this.isToastHovered = false;
+    this.isToastFocused = false;
+    this.activeToast.set({
+      resource,
+      recordId,
+      recordName,
+      message: `Registro eliminado localmente: [${resource}] ${recordName} (ID: ${recordId})`,
+    });
+    this.startToastTimer();
+  }
+
+  private startToastTimer(): void {
+    if (this.isToastHovered || this.isToastFocused || this.activeToast() === null) {
+      return;
+    }
+    this.clearToastTimer();
+    this.toastDeadline = Date.now() + this.toastRemainingMs;
+    this.toastTimerId = setTimeout(() => {
+      this.toastTimerId = null;
+      this.activeToast.set(null);
+    }, this.toastRemainingMs);
+  }
+
+  private pauseToastTimer(): void {
+    if (this.toastTimerId !== null) {
+      clearTimeout(this.toastTimerId);
+      this.toastTimerId = null;
+      this.toastRemainingMs = Math.max(0, this.toastDeadline - Date.now());
+    }
+  }
+
+  private clearToastTimer(): void {
+    if (this.toastTimerId !== null) {
+      clearTimeout(this.toastTimerId);
+      this.toastTimerId = null;
     }
   }
 
