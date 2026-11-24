@@ -104,96 +104,55 @@ Se ejecutaron pruebas directas mediante `curl.exe` contra los endpoints de la AP
    - Si la API responde 404 con `"There is nothing here"`, se interpreta como lista vacía (`emptyMessage`).
    - Si la API responde 500, error de conexión, o cualquier otro fallo, se establece `errorMessage` y la tabla renderiza su banner de error.
 
-
 ---
 
-## 2. Fase 1: Limpieza, Configuración de TypeScript y Tailwind CSS v3
+## 2. Fase 1: Librería de Componentes UI (@instaleap/ui-lib) y Configuración Base
 
-### Limpieza de Placeholders Generados
-- Se eliminaron los artefactos autogenerados por el CLI: `projects/ui-lib/src/lib/ui-lib.ts` y `projects/ui-lib/src/lib/ui-lib.spec.ts`.
-- `projects/ui-lib/src/public-api.ts` quedó limpio como superficie de exportación pública (`export {};`).
-- La plantilla `projects/demo-app/src/app/app.html` fue reemplazada por un contenedor semántico limpio, y `projects/demo-app/src/app/app.spec.ts` se desacopló del placeholder generado.
-- Commit atómico realizado: `chore: remove generated placeholders`.
+### 2.1 Limpieza de Placeholders, Configuración de TypeScript y Tailwind CSS v3
+- **Limpieza de Artefactos:** Eliminados `ui-lib.ts` y `ui-lib.spec.ts`. `public-api.ts` quedó limpio como superficie de exportación pública.
+- **Configuración del Test Runner:** Verificado que Angular 22 usa el builder `@angular/build:unit-test` con **Vitest** (v5.1.1) y entorno `jsdom` por defecto.
+- **TypeScript Estricto:** Configurado `"strict": true` explícito y `"strictTemplates": true` en `angularCompilerOptions`. Path alias configurado a `"@instaleap/ui-lib": ["./projects/ui-lib/src/public-api.ts"]` con prefijo `./` para prevenir el error TS5090.
+- **Tailwind v3 y Preset Semántico:** Creado `projects/ui-lib/tailwind-preset.cjs` con tokens `primary`, `surface`, `danger` y `accent`. Declarado como asset en `angular.json` y expuesto mediante subpath export `"./preset": "./tailwind-preset.cjs"` en `projects/ui-lib/package.json`. Configurado `projects/demo-app/tailwind.config.js` mediante `path.join(__dirname, ...)` para resolver rutas de forma absoluta respecto al archivo y evitar discrepancias de `process.cwd()`.
 
-### Configuración del Test Runner
-- **Runner por defecto:** En Angular 22, el builder `@angular/build:unit-test` utiliza **Vitest** (v5.1.1) por defecto como test runner con entorno `jsdom`, eliminando Karma/Jasmine de la configuración base.
+### 2.2 Componente UiButton
+- **Implementación:** `projects/ui-lib/src/lib/components/button/button.ts` y `button.models.ts`.
+- **Características:** Inputs basados en Signals (`label` required, `variant`, `size`, `disabled` y `loading` con `booleanAttribute`), output `clicked = output<void>()`, OnPush, host `inline-block`, botón nativo único con `[disabled]="blocked()"`, `[attr.aria-busy]="loading()"` y spinner SVG visible solo en estado `loading()`. Mapeo completo en diccionarios estáticos `Record<ButtonVariant, string>` y `Record<ButtonSize, string>`.
 
-### Configuración de TypeScript Estricto y Resolución de Path Alias
-- **TypeScript Estricto:** Se agregó explícitamente `"strict": true` en `compilerOptions` y `"strictTemplates": true` en `angularCompilerOptions` dentro del `tsconfig.json` raíz para garantizar chequeos de tipos rigurosos y tipado estricto en templates.
-- **Resolución de TS5090:** Se corrigió el path alias de la librería en `tsconfig.json` a `"@instaleap/ui-lib": ["./projects/ui-lib/src/public-api.ts"]`. En TypeScript moderno, omitir el prefijo `./` en rutas relativas de `paths` detona el error TS5090.
-- **Renombrado de Paquete:** El paquete `projects/ui-lib/package.json` fue nombrado oficialmente `@instaleap/ui-lib`, añadiendo `tailwindcss: "^3.4.0"` a `peerDependencies` y definiendo el subpath export `"./preset": "./tailwind-preset.cjs"` sin alterar la compilación raíz.
+### 2.3 Componente UiCard y Accesibilidad en Encabezados
+- **Implementación:** `projects/ui-lib/src/lib/components/card/card.ts` y `card.models.ts`.
+- **Estructura Semántica y Accesibilidad:** Implementado `<h3><button type="button" (click)="headerClicked.emit()">...</button></h3>`. Un encabezado envolviendo un botón es HTML5 válido, permitiendo que lectores de pantalla reconozcan la jerarquía del heading y su capacidad interactiva sin recurrir al antipatrón `<div (click)>` ni anidar bloques `<p>` o `<h3>` dentro de botones.
+- **Compromiso Documentado (Trade-off):** El encabezado siempre formará parte de la navegación por tabulación (`Tab`), incluso si el consumidor no escucha `headerClicked`.
+- **Proyección de Contenido:** Ranura única mediante `<ng-content />` sin selectores de slot. Subtítulo condicional evaluado con `@if (subtitle())`.
 
-### Integración de Tailwind CSS v3 y Tokens Semánticos
-- **Preset de la Librería:** Se implementó `projects/ui-lib/tailwind-preset.cjs` con una paleta de tokens puramente semánticos (`primary`, `surface`, `danger`, `accent`), sin acoplamiento a marcas externas.
-- **Copia de Asset:** Se configuró en `angular.json` la propiedad `assets` bajo `@angular/build:library` para copiar `tailwind-preset.cjs` a la raíz de `dist/ui-lib`.
-- **Rutas Relativas al CWD en Tailwind:** En Tailwind v3, las rutas relativas en la directiva `content` se resuelven contra `process.cwd()` (la raíz del workspace donde se ejecuta el comando de build) y no respecto a la ubicación del archivo `tailwind.config.js`. Por tanto, se utilizó `path.join(__dirname, ...)` en `projects/demo-app/tailwind.config.js` para asegurar una resolución absoluta e inmune a variaciones de contexto de ejecución.
-- **Prueba de Distribución (Dist Verification):** Se verificó mediante un switch temporal del alias a `["./dist/ui-lib"]` y de `content` hacia `dist/ui-lib/**/*.mjs` que `demo-app` compila y genera adecuadamente las utilidades CSS de Tailwind en el bundle final, tras lo cual se restauraron los paths a `src` para desarrollo.
+### 2.4 Experimentos de Mutación Reales en UiButton y UiCard
+Se ejecutaron mutaciones deliberadas de código para corroborar la sensibilidad y efectividad real de los tests unitarios:
+1. **`button.ts`: Comentar guarda `if (!this.blocked())` en el manejador de click:**
+   - *Resultado Real:* Ningún test falló (10/10 pasaron).
+   - *Causa Técnica:* En el motor DOM (jsdom y navegadores estándar), cuando un elemento `<button>` posee el atributo nativo `disabled`, invocar `button.click()` no dispara el evento `click` del DOM. Por tanto, `handleClick()` nunca es invocado por el motor. Esto documenta que la guarda `if (!this.blocked())` constituye **defensa en profundidad** redundante a nivel de lógica TypeScript (útil si se dispara el método programáticamente o se evade el atributo nativo).
+2. **`button.ts`: Quitar `[disabled]="blocked()"` dejando la guarda:**
+   - *Resultado Real:* 2 tests fallaron:
+     - `should NOT emit clicked when disabled` (falló aserción `expect(nativeButton.disabled).toBe(true)` recibiendo `false`).
+     - `should NOT emit clicked when loading` (falló aserción `expect(nativeButton.disabled).toBe(true)` recibiendo `false`).
+3. **`card.ts`: Quitar `(click)="headerClicked.emit()"`:**
+   - *Resultado Real:* 1 test falló:
+     - `emits headerClicked when header button is clicked` (`AssertionError: expected +0 to be 1`).
+4. **`card.ts`: Quitar `<ng-content />`:**
+   - *Resultado Real:* 1 test falló:
+     - `renders projected content correctly via ng-content` (`AssertionError: expected null not to be null`).
 
-
----
-
-## 3. Fase 2: Implementación de UiButton y Verificación de Distribución con Control Negativo
-
-### Implementación del Componente UiButton
-- **Ubicación:** `projects/ui-lib/src/lib/components/button/button.ts` y `button.models.ts`.
-- **Arquitectura de Componente:**
-  - Selector: `ui-button`, estrategia `ChangeDetectionStrategy.OnPush`, host con clase `inline-block`.
-  - Tipos exportados: `ButtonVariant` (`'primary' | 'secondary' | 'danger'`) y `ButtonSize` (`'sm' | 'md' | 'lg'`).
-  - Inputs con signals de Angular: `label = input.required<string>()`, `variant = input<ButtonVariant>('primary')`, `size = input<ButtonSize>('md')`, `disabled` y `loading` con transformación `booleanAttribute` para habilitar sintaxis declarativa (`<ui-button disabled>`).
-  - Output: `clicked = output<void>()`.
-  - Bloqueo unificado: `blocked = computed(() => this.disabled() || this.loading())`. El botón nativo enlaza `[disabled]="blocked()"` y `[attr.aria-busy]="loading()"`. Las interacciones de clic son ignoradas cuando `blocked()` es verdadero.
-  - Mapeo de estilos Tailwind: Clases estáticas y completas mapeadas mediante `Record<ButtonVariant, string>` y `Record<ButtonSize, string>`, garantizando que Tailwind CSS extraiga los tokens semánticos del preset (`primary`, `surface`, `danger`) sin interpolación dinámica.
-  - Spinner inline con `svg.animate-spin` renderizado condicionalmente bajo `@if (loading())` con `aria-hidden="true"`.
-- **Commit atómico:** `feat: add ui-button component with variant support`.
-
-### Pruebas Unitarias con Vitest
-- **Archivo:** `projects/ui-lib/src/lib/components/button/button.spec.ts`.
-- **Resultados:** 5 pruebas pasadas exitosamente (5/5) verificando:
-  1. Emisión de evento `clicked` en estado activo.
-  2. Supresión de emisión cuando `disabled` es `true`.
-  3. Supresión de emisión y presencia de `aria-busy="true"` cuando `loading` es `true`.
-  4. Renderizado del spinner SVG única y exclusivamente cuando `loading` es `true`.
-  5. Actualización reactiva de clases Tailwind al mutar la señal de `variant`.
-
-### Hallazgo: Insuficiencia de la Prueba de Dist en Fase 1
-- **Diagnóstico:** En la prueba de distribución de la Fase 1, `public-api.ts` contenía `export {}` y no se importaba ningún componente en `demo-app`. Aunque el build compiló, la presencia de clases semánticas en el CSS final (`bg-surface`, `text-primary`, `text-danger`) provenía exclusivamente de clases que se habían escrito en el HTML de la propia demo, no de la librería en `dist/`. No existía certeza de que Tailwind estuviera extrayendo utilidades desde los bundles `.mjs` de `dist/`.
-
-### Nueva Prueba de Dist con Control Negativo y Positivo
-- **Metodología:** Se utilizó la clase `animate-spin`, presente únicamente en el template de `UiButton` dentro del bundle empaquetado `dist/ui-lib/fesm2022/instaleap-ui-lib.mjs` y ausente en `demo-app`.
-- **Control Negativo (a):** Se configuró el alias a `["./dist/ui-lib"]` y el `content` de Tailwind apuntando únicamente a `demo-app/src` (excluyendo `dist/` y `ui-lib/src`). Resultado: El bundle CSS final (`styles-GKWZJZI2.css`, 6.75 kB) **NO** contuvo la clase `animate-spin` ni la animación `@keyframes spin`.
-- **Control Positivo (b):** Se mantuvo el alias a `["./dist/ui-lib"]` y se agregó `dist/ui-lib/**/*.mjs` al `content` de Tailwind. Resultado: El bundle CSS final (`styles-UMJXKR3T.css`, 9.61 kB) **SÍ** incorporó `animate-spin` y la regla `@keyframes spin{to{transform:rotate(360deg)}}`.
-- **Conclusión:** Se confirmó con rigor empírico que Tailwind escanea e inyecta las utilidades contenidas dentro de los bundles precompilados de la librería. Se restauraron los paths a `src` para continuar el desarrollo.
-
-
----
-
-## 4. Fase 3: Implementación de UiCard y Decisión de Accesibilidad en Encabezados
-
-### Implementación del Componente UiCard
-- **Ubicación:** `projects/ui-lib/src/lib/components/card/card.ts` y `card.models.ts`.
-- **Arquitectura del Componente:**
-  - Selector: `ui-card`, estrategia `ChangeDetectionStrategy.OnPush`, host con clase `block`.
-  - Tipo exportado: `CardElevation` (`'flat' | 'raised' | 'outlined'`).
-  - Inputs con signals: `title = input.required<string>()`, `subtitle = input<string | null>(null)`, `elevation = input<CardElevation>('raised')`.
-  - Output: `headerClicked = output<void>()`.
-  - Proyección de contenido: Única ranura mediante `<ng-content />` para cuerpo de tarjeta sin slots nombrados.
-  - Mapeo de elevación: `Record<CardElevation, string>` aplicando tokens semánticos:
-    - `flat`: Sin sombra ni borde perimetral (`bg-surface`).
-    - `raised`: Con sombra de elevación (`bg-surface shadow-md`).
-    - `outlined`: Con borde semántico (`bg-surface border border-surface-300`).
-- **Commit atómico:** `feat: add ui-card component with content projection`.
-
-### Decisión de Accesibilidad y Compromiso de Diseño (Trade-off)
-- **Estructura Semántica:** Se implementó `<h3><button type="button" (click)="headerClicked.emit()">...</button></h3>`.
-  - En la especificación HTML, un elemento de encabezado (`<h1>`-`<h6>`) que contiene contenido interactivo como un `<button>` es completamente válido. Esto asegura que los lectores de pantalla anuncien el título como un encabezado de nivel 3 dentro del esquema de navegación del documento, y al mismo tiempo identifiquen el elemento como accionable.
-  - Se descartó explícitamente el antipatrón `<div (click)>` (que carece de semántica y accesibilidad por teclado por defecto) y la anidación inválida de encabezados `<p>`/`<h3>` dentro de un `<button>`.
-- **Compromiso Documentado (Trade-off):** Dado que el encabezado encapsula un elemento nativo `<button type="button">`, este siempre será un objetivo enfocable en la secuencia de tabulación del teclado (`focus-visible` con anillo `ring-primary-500`), independientemente de si el consumidor de la librería adjunta o no un listener al evento `(headerClicked)`.
-
-### Pruebas Unitarias con Vitest (5/5 pasadas)
-- **Archivo:** `projects/ui-lib/src/lib/components/card/card.spec.ts`.
-- **Análisis de Resistencia a Fallas (Mutation Analysis):**
-  1. *Muestra el título:* Si la interpolación `{{ title() }}` se elimina o muta, la aserción de texto en el `span` falla.
-  2. *Subtítulo condicional:* Si se elimina la directiva `@if (subtitle())` o no discrimina cadenas vacías o valores nulos, el conteo de elementos `span` en el botón del encabezado falla.
-  3. *Emisión de `headerClicked`:* Si no se enlaza el evento `(click)` o no se invoca `.emit()`, el contador del host no se incrementa y la prueba falla.
-  4. *Proyección de contenido:* Si `<ng-content />` es omitido de la plantilla, el selector del elemento proyectado devuelve `null` y la prueba falla.
-  5. *Actualización reactiva de elevación:* Si `cardClasses()` no lee `this.elevation()` reactivamente o el diccionario de clases se desincroniza, las aserciones de `shadow-md`, `border-surface-300` o `bg-surface` fallan.
+### 2.5 Componente UiSelect
+- **Implementación:** `projects/ui-lib/src/lib/components/select/select.ts` y `select.models.ts`.
+- **Arquitectura de Estado:**
+  - **Única Fuente de Verdad:** `value = model<string | null>(null)`. No existen señales internas redundantes que puedan desincronizarse con el padre.
+  - **Identificador Único Accesible:** Generado mediante contador incremental a nivel de módulo (`let nextSelectId = 0`, `id = 'ui-select-' + ++nextSelectId`), garantizando que cada elemento `<label [for]="id">` quede estrictamente asociado a su control `<select [id]="id">` en el DOM sin colisiones.
+  - **Manejo de Placeholder:** Opción declarada con `<option value="" disabled hidden [selected]="value() === null">{{ placeholder() }}</option>`. El valor por defecto de `placeholder` es `'Seleccione una opción'`.
+  - **Sincronización de Opciones Dinámicas:** Se utilizó enlace directo de selección en cada opción `[selected]="value() === opt.value"` en lugar de `[value]` en el elemento `<select>`, asegurando reflejo consistente del estado incluso tras inicializaciones o mutaciones asíncronas.
+  - **Manejador de Cambio:** `(change)="onSelect(sel.value)"` mediante referencia local de plantilla `#sel` (sin conversiones inseguras de tipos en eventos). Al detectar la opción, actualiza `value.set(found.value)` y emite el objeto completo `SelectOption` mediante `selectionChange.emit(found)`.
+  - **Estado Inactivo y Carga:** `isDisabled = computed(() => this.disabled() || this.loading())`. En estado `loading`, el chevron SVG es reemplazado por un spinner SVG con clase `animate-spin`.
+- **Resultados de Experimentos de Mutación en UiSelect (6/6 verificados):**
+  1. *Test: renders all options plus the placeholder option:* Al comentar `@for`, falló: `AssertionError: expected 1 to be 4`.
+  2. *Test: shows placeholder as selected when value is null:* Al forzar `[selected]="false"` en el placeholder, falló: `AssertionError: expected false to be true`.
+  3. *Test: reflects an initial value from host signal:* Al forzar `[selected]="false"` en las opciones dinámicas, falló: `AssertionError: expected false to be true`.
+  4. *Test: emits selectionChange with full object AND updates parent model on change:* Al comentar `this.selectionChange.emit(found)`, falló: `AssertionError: expected null to deeply equal { label: 'Vivo', value: 'alive' }`.
+  5. *Test: disables native select when disabled or loading:* Al forzar `[disabled]="false"` en el select, falló: `AssertionError: expected false to be true`.
+  6. *Test: resets to placeholder when value is set back to null:* Al cambiar la condición del placeholder a `value() === 'dummy'`, falló: `AssertionError: expected false to be true`.
