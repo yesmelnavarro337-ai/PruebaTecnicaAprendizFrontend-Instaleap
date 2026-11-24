@@ -17,7 +17,7 @@ function isRecord(val: unknown): val is Record<string, unknown> {
 /**
  * Type guard to safely identify the exact Rick and Morty 404 empty response:
  * { "error": "There is nothing here" }
- * Guarantees zero type-casts and zero any usage.
+ * Guarantees zero type-casts and zero unsafe type conversions.
  */
 function isNothingHereError(
   errorBody: unknown,

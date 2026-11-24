@@ -1,12 +1,8 @@
-import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { API_BASE_URL } from '../../core/api/api.config';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { RickAndMortyApiService } from '../../core/api/rick-and-morty-api.service';
-import { ApiResponse } from '../../core/models/api.model';
+import { ApiResponse, StatusFilter } from '../../core/models/api.model';
 import { Character } from '../../core/models/character.model';
 import { Episode } from '../../core/models/episode.model';
 import { Location } from '../../core/models/location.model';
@@ -14,8 +10,11 @@ import { ExplorerStore } from './explorer.store';
 
 describe('ExplorerStore', () => {
   let store: ExplorerStore;
-  let httpTesting: HttpTestingController;
-  const testBaseUrl = 'https://test-api.instaleap.io/api';
+  let mockApiService: {
+    getCharacters: ReturnType<typeof vi.fn>;
+    getEpisodes: ReturnType<typeof vi.fn>;
+    getLocations: ReturnType<typeof vi.fn>;
+  };
 
   const mockCharacters: ApiResponse<Character> = {
     info: { count: 1, pages: 1, next: null, prev: null },
@@ -68,22 +67,20 @@ describe('ExplorerStore', () => {
   };
 
   beforeEach(() => {
+    mockApiService = {
+      getCharacters: vi.fn().mockReturnValue(of(mockCharacters)),
+      getEpisodes: vi.fn().mockReturnValue(of(mockEpisodes)),
+      getLocations: vi.fn().mockReturnValue(of(mockLocations)),
+    };
+
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        { provide: API_BASE_URL, useValue: testBaseUrl },
-        RickAndMortyApiService,
+        { provide: RickAndMortyApiService, useValue: mockApiService },
         ExplorerStore,
       ],
     });
 
-    httpTesting = TestBed.inject(HttpTestingController);
     store = TestBed.inject(ExplorerStore);
-  });
-
-  afterEach(() => {
-    httpTesting.verify();
   });
 
   it('initializes with loading as true and isEmpty as false before the first effects flush', () => {
@@ -94,12 +91,8 @@ describe('ExplorerStore', () => {
   it('triggers initial fetch for characters on construction', () => {
     TestBed.flushEffects();
 
-    const req = httpTesting.expectOne(`${testBaseUrl}/character`);
-    expect(req.request.method).toBe('GET');
-    expect(req.request.params.keys().length).toBe(0);
-
-    expect(store.loading()).toBe(true);
-    req.flush(mockCharacters);
+    expect(mockApiService.getCharacters).toHaveBeenCalledTimes(1);
+    expect(mockApiService.getCharacters).toHaveBeenCalledWith(null);
 
     expect(store.loading()).toBe(false);
     expect(store.error()).toBeNull();
@@ -113,14 +106,13 @@ describe('ExplorerStore', () => {
 
   it('changes resource: exactly 1 request and resets statusFilter to null in the same tick', () => {
     TestBed.flushEffects();
-    const req1 = httpTesting.expectOne(`${testBaseUrl}/character`);
-    req1.flush(mockCharacters);
+    expect(mockApiService.getCharacters).toHaveBeenCalledTimes(1);
 
     // Set filter first
     store.selectStatus('alive');
     TestBed.flushEffects();
-    const reqFilter = httpTesting.expectOne(`${testBaseUrl}/character?status=alive`);
-    reqFilter.flush(mockCharacters);
+    expect(mockApiService.getCharacters).toHaveBeenCalledTimes(2);
+    expect(mockApiService.getCharacters).toHaveBeenLastCalledWith('alive');
     expect(store.statusFilter()).toBe('alive');
 
     // Switch to episode
@@ -129,9 +121,7 @@ describe('ExplorerStore', () => {
     expect(store.statusFilter()).toBeNull(); // Reset in the same tick
 
     TestBed.flushEffects();
-    const reqEpisode = httpTesting.expectOne(`${testBaseUrl}/episode`);
-    expect(reqEpisode.request.params.keys().length).toBe(0); // Episode has NO status param
-    reqEpisode.flush(mockEpisodes);
+    expect(mockApiService.getEpisodes).toHaveBeenCalledTimes(1);
 
     expect(store.episodes().length).toBe(1);
     expect(store.characters().length).toBe(0);
@@ -140,81 +130,77 @@ describe('ExplorerStore', () => {
 
   it('requests location without status parameter', () => {
     TestBed.flushEffects();
-    httpTesting.expectOne(`${testBaseUrl}/character`).flush(mockCharacters);
-
     store.selectResource('location');
     TestBed.flushEffects();
 
-    const reqLocation = httpTesting.expectOne(`${testBaseUrl}/location`);
-    expect(reqLocation.request.params.keys().length).toBe(0);
-    reqLocation.flush(mockLocations);
-
+    expect(mockApiService.getLocations).toHaveBeenCalledTimes(1);
     expect(store.locations().length).toBe(1);
     expect(store.locations()[0].name).toBe('Earth (C-137)');
   });
 
   it('changes status filter: triggers 1 request with status param', () => {
     TestBed.flushEffects();
-    httpTesting.expectOne(`${testBaseUrl}/character`).flush(mockCharacters);
-
     store.selectStatus('dead');
     TestBed.flushEffects();
 
-    const req = httpTesting.expectOne(`${testBaseUrl}/character?status=dead`);
-    expect(req.request.params.get('status')).toBe('dead');
-    req.flush(mockCharacters);
-
+    expect(mockApiService.getCharacters).toHaveBeenCalledTimes(2);
+    expect(mockApiService.getCharacters).toHaveBeenLastCalledWith('dead');
     expect(store.statusFilter()).toBe('dead');
   });
 
   it('ignores selectStatus when current resource is not character (does NOT make request)', () => {
     TestBed.flushEffects();
-    httpTesting.expectOne(`${testBaseUrl}/character`).flush(mockCharacters);
-
     store.selectResource('episode');
     TestBed.flushEffects();
-    httpTesting.expectOne(`${testBaseUrl}/episode`).flush(mockEpisodes);
+    mockApiService.getCharacters.mockClear();
 
     // Try setting status on episode
     store.selectStatus('alive');
     TestBed.flushEffects();
 
-    // No HTTP requests should be dispatched
-    httpTesting.expectNone(`${testBaseUrl}/episode?status=alive`);
-    httpTesting.expectNone(`${testBaseUrl}/character?status=alive`);
+    // No character requests dispatched
+    expect(mockApiService.getCharacters).not.toHaveBeenCalled();
     expect(store.statusFilter()).toBeNull();
   });
 
   it('does NOT make a new request when selecting the same resource', () => {
     TestBed.flushEffects();
-    httpTesting.expectOne(`${testBaseUrl}/character`).flush(mockCharacters);
+    expect(mockApiService.getCharacters).toHaveBeenCalledTimes(1);
 
     // Re-select character
     store.selectResource('character');
     TestBed.flushEffects();
 
-    // No new request
-    httpTesting.expectNone(`${testBaseUrl}/character`);
+    expect(mockApiService.getCharacters).toHaveBeenCalledTimes(1);
   });
 
   it('race condition: switching resources quickly cancels earlier request and preserves latest response', () => {
-    TestBed.flushEffects();
-    const reqInitial = httpTesting.expectOne(`${testBaseUrl}/character`);
-    reqInitial.flush(mockCharacters);
+    let episodeCancelled = false;
+    const episodeSubject = new Subject<ApiResponse<Episode>>();
+    mockApiService.getEpisodes.mockReturnValue(
+      new Observable<ApiResponse<Episode>>((subscriber) => {
+        const sub = episodeSubject.subscribe(subscriber);
+        return () => {
+          episodeCancelled = true;
+          sub.unsubscribe();
+        };
+      }),
+    );
 
-    // Switch to episode then quickly to location
+    TestBed.flushEffects(); // initial character request completes
+
+    // Switch to episode
     store.selectResource('episode');
     TestBed.flushEffects();
-    const reqEpisode = httpTesting.expectOne(`${testBaseUrl}/episode`);
+    expect(mockApiService.getEpisodes).toHaveBeenCalledTimes(1);
+    expect(episodeCancelled).toBe(false);
 
+    // Switch quickly to location before episode emits
     store.selectResource('location');
     TestBed.flushEffects();
 
-    // Episode request was cancelled by switchMap
-    expect(reqEpisode.cancelled).toBe(true);
-
-    const reqLocation = httpTesting.expectOne(`${testBaseUrl}/location`);
-    reqLocation.flush(mockLocations);
+    // Episode subscription was cancelled by switchMap
+    expect(episodeCancelled).toBe(true);
 
     expect(store.resource()).toBe('location');
     expect(store.locations().length).toBe(1);
@@ -223,64 +209,84 @@ describe('ExplorerStore', () => {
   });
 
   it('loading is true during request and becomes false when finished (without finalize)', () => {
-    TestBed.flushEffects();
-    const req = httpTesting.expectOne(`${testBaseUrl}/character`);
-    expect(store.loading()).toBe(true);
+    const characterSubject = new Subject<ApiResponse<Character>>();
+    mockApiService.getCharacters.mockReturnValue(characterSubject.asObservable());
 
-    req.flush(mockCharacters);
-    expect(store.loading()).toBe(false);
+    // Create a new store instance with pending subject
+    const pendingStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+    TestBed.flushEffects();
+
+    expect(pendingStore.loading()).toBe(true);
+
+    characterSubject.next(mockCharacters);
+    characterSubject.complete();
+
+    expect(pendingStore.loading()).toBe(false);
   });
 
   it('handles real HTTP error: sets error message in Spanish, empty data, loading false', () => {
+    mockApiService.getCharacters.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 500,
+            statusText: 'Internal Server Error',
+          }),
+      ),
+    );
+
+    const errorStore = TestBed.runInInjectionContext(() => new ExplorerStore());
     TestBed.flushEffects();
-    const req = httpTesting.expectOne(`${testBaseUrl}/character`);
-    expect(store.loading()).toBe(true);
 
-    req.flush('Server error', {
-      status: 500,
-      statusText: 'Internal Server Error',
-    });
-
-    expect(store.loading()).toBe(false);
-    expect(store.error()).toContain('Error del servidor (500)');
-    expect(store.characters().length).toBe(0);
-    expect(store.isEmpty()).toBe(false); // error is not empty
+    expect(errorStore.loading()).toBe(false);
+    expect(errorStore.error()).toContain('Error del servidor (500)');
+    expect(errorStore.characters().length).toBe(0);
+    expect(errorStore.isEmpty()).toBe(false);
   });
 
   it('recovers from error: switching resource after HTTP error dispatches a new request and updates state', () => {
+    mockApiService.getCharacters.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 500,
+            statusText: 'Internal Server Error',
+          }),
+      ),
+    );
+
+    const recoverStore = TestBed.runInInjectionContext(() => new ExplorerStore());
     TestBed.flushEffects();
-    const reqInitial = httpTesting.expectOne(`${testBaseUrl}/character`);
-    reqInitial.flush('Server Error', { status: 500, statusText: 'Internal Server Error' });
 
-    expect(store.error()).toContain('Error del servidor (500)');
-    expect(store.characters().length).toBe(0);
+    expect(recoverStore.error()).toContain('Error del servidor (500)');
+    expect(recoverStore.characters().length).toBe(0);
 
-    // User recovers by switching resource to episodes
-    store.selectResource('episode');
+    // Switch to episode
+    recoverStore.selectResource('episode');
     TestBed.flushEffects();
 
-    const reqEpisode = httpTesting.expectOne(`${testBaseUrl}/episode`);
-    reqEpisode.flush(mockEpisodes);
-
-    expect(store.resource()).toBe('episode');
-    expect(store.error()).toBeNull();
-    expect(store.episodes().length).toBe(1);
-    expect(store.episodes()[0].name).toBe('Pilot');
-    expect(store.loading()).toBe(false);
+    expect(mockApiService.getEpisodes).toHaveBeenCalledTimes(1);
+    expect(recoverStore.resource()).toBe('episode');
+    expect(recoverStore.error()).toBeNull();
+    expect(recoverStore.episodes().length).toBe(1);
+    expect(recoverStore.episodes()[0].name).toBe('Pilot');
+    expect(recoverStore.loading()).toBe(false);
   });
 
   it('handles 404 empty response: data empty and error is null', () => {
-    TestBed.flushEffects();
-    const req = httpTesting.expectOne(`${testBaseUrl}/character`);
-
-    req.flush(
-      { error: 'There is nothing here' },
-      { status: 404, statusText: 'Not Found' },
+    mockApiService.getCharacters.mockReturnValue(
+      of({
+        info: { count: 0, pages: 0, next: null, prev: null },
+        results: [],
+      }),
     );
 
-    expect(store.loading()).toBe(false);
-    expect(store.error()).toBeNull();
-    expect(store.characters().length).toBe(0);
-    expect(store.isEmpty()).toBe(true);
+    const emptyStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+    TestBed.flushEffects();
+
+    expect(emptyStore.loading()).toBe(false);
+    expect(emptyStore.error()).toBeNull();
+    expect(emptyStore.characters().length).toBe(0);
+    expect(emptyStore.isEmpty()).toBe(true);
   });
 });

@@ -169,6 +169,31 @@ export class ExplorerStore {
     }
   }
 
+  /**
+   * Removes an item locally from in-memory state without performing API mutation.
+   *
+   * @param id The entity ID to remove.
+   */
+  removeLocally(id: number): void {
+    const current = this._data();
+    if (current.resource === 'character') {
+      this._data.set({
+        resource: 'character',
+        items: current.items.filter((item) => item.id !== id),
+      });
+    } else if (current.resource === 'episode') {
+      this._data.set({
+        resource: 'episode',
+        items: current.items.filter((item) => item.id !== id),
+      });
+    } else {
+      this._data.set({
+        resource: 'location',
+        items: current.items.filter((item) => item.id !== id),
+      });
+    }
+  }
+
   private resetDataForResource(res: ResourceType): void {
     if (res === 'character') {
       this._data.set({ resource: 'character', items: [] });
