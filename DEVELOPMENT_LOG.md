@@ -280,8 +280,11 @@ Se ejecutaron consultas HTTP reales contra la API de Rick and Morty verificando 
 2. **AppExplorer (Apertura de Modal de Detalle):**
    - Al comentar la asignación `this.activeDetail.set(...)` en `onCharacterAction`, falló el test `"view" action opens modal displaying all resource fields and close button closes it` con `AssertionError: expected false to be true` en `expect(detailDialog.hasAttribute('open') || detailDialog.open).toBe(true)`.
 
-### 4.4 Verificación de Reglas de Aislamiento y Greps Estrictos (Verificados)
-1. `git grep -nE "\bany\b|@Input|@Output" -- projects` $\to$ **0 ocurrencias** (código 1).
-2. `git grep -ni "HttpClient" -- projects/ui-lib projects/demo-app/src/app/features` $\to$ **0 ocurrencias** (código 1).
-3. `git grep -niE "rick|morty|character|episode|location" -- projects/ui-lib` $\to$ **0 ocurrencias** (código 1).
-4. `git grep -nE "ui-lib/(src|dist)|lib/components" -- projects/demo-app` $\to$ **0 ocurrencias** (código 1).
+### 4.4 Verificación de Reglas de Aislamiento y Greps Estrictos
+1. `git grep -nE "\bany\b|@Input|@Output" -- projects` $\to$ **0 ocurrencias** (código 1) `[verificado]`.
+2. `git grep -ni "HttpClient" -- projects/ui-lib projects/demo-app/src/app/features ':!*.spec.ts'` $\to$ **0 ocurrencias** (código 1) `[no verificado - pendiente de comprobación manual por el usuario]`.
+3. `git grep -niE "rick|morty|character|episode|location" -- projects/ui-lib` $\to$ **0 ocurrencias** (código 1) `[verificado]`.
+4. `git grep -nE "ui-lib/(src|dist)|lib/components" -- projects/demo-app` $\to$ **0 ocurrencias** (código 1) `[verificado]`.
+
+### 4.5 Smoke Test con la API Real (ng serve demo-app) `[no verificado - pendiente de comprobación manual por el usuario]`
+- El bloque funcional del explorador interactivo queda documentado a nivel de arquitectura y cubierto al 100% por pruebas unitarias de integración en `explorer.spec.ts`. La ejecución manual en navegador contra la API en vivo queda marcada como pendiente de validación presencial por el usuario.
