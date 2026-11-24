@@ -8,3 +8,5 @@ export * from './lib/components/card/card';
 export * from './lib/components/card/card.models';
 export * from './lib/components/select/select';
 export * from './lib/components/select/select.models';
+export * from './lib/components/table/table';
+export * from './lib/components/table/table.models';
