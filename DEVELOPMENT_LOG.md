@@ -556,3 +556,21 @@ Durante el proceso de auditoría y revisión técnica independiente con Claude, 
 - [ ] **`prefers-reduced-motion`:** Con la preferencia de sistema activada (`@media (prefers-reduced-motion: reduce)`), el logotipo de portal no gira y el skeleton no pulsa; el resto de transiciones de color permanecen (no son animaciones de movimiento).
 - [ ] **Diseño Responsive (375px):** En viewport móvil de 375px de ancho, la página no presenta scroll horizontal general; los selectores se apilan verticalmente y la tabla permite scroll horizontal fluido dentro de su contenedor redondeado con `overflow-x: auto`.
 
+---
+
+## 6. Fase 6 (Rama `feat/extras`): Ampliación de Alcance y Reversión de Decisión Previa
+
+> [!IMPORTANT]
+> **Reversión de decisión previa ("solo primera página"):** En fases anteriores (Fases 1–5) se había restringido la exploración a la primera página de cada recurso sin búsqueda por nombre. Por solicitud explícita del usuario para incorporar las capacidades del prototipo en la rama `feat/extras`, **se revierte la decisión de "solo primera página"** y se planifica la incorporación incremental de:
+> 1. **Event Log** (`actionTriggered` en `demo-app`).
+> 2. **Toast con "Deshacer"** (restauración local con temporizador de $\ge 8\text{s}$ pausable por hover/foco).
+> 3. **Contadores globales** (2 peticiones adicionales para `episode` y `location`; `character` reutiliza la carga principal).
+> 4. **Buscador por nombre** (`name`, debounce 400 ms en los 3 recursos, 404 tratado como vacío).
+> 5. **Paginación** (`info.pages`, anterior/siguiente, persistencia de eliminados por recurso).
+> 6. **Celdas con plantilla (`cell?: TemplateRef`) en `TableColumn<T>`** + `StatusBadge` accesible + avatar en tabla.
+> 7. **Vista Cuadrícula** con `ui-card` (exclusiva para `character`).
+> 8. **Intro animada** ($\le 1.2\text{s}$, omitible, una vez por sesión, desactivada con `prefers-reduced-motion` y en tests).
+>
+> **Reglas invariantes:** `@instaleap/ui-lib` mantiene exactamente 4 componentes exportados y el contrato base de `UiTable` (`columns`, `rows`, `loading`, `emptyMessage`, `errorMessage`, `actionTriggered`). Cada extra se entrega en un commit atómico con sus tests unitarios y prueba de mutación real.
+
+

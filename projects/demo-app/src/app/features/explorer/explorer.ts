@@ -16,6 +16,7 @@ import {
 import { Character } from '../../core/models/character.model';
 import { Episode } from '../../core/models/episode.model';
 import { Location } from '../../core/models/location.model';
+import { ResourceType } from '../../core/models/api.model';
 import { AppModal } from '../../shared/modal/modal';
 import { ExplorerStore } from './explorer.store';
 import {
@@ -35,6 +36,18 @@ export type ActiveDetail =
   | { readonly resource: 'character'; readonly record: Character }
   | { readonly resource: 'episode'; readonly record: Episode }
   | { readonly resource: 'location'; readonly record: Location };
+
+/**
+ * Immutable entry recorded whenever UiTable emits actionTriggered.
+ */
+export interface ExplorerEventLogEntry {
+  readonly id: number;
+  readonly timestamp: string;
+  readonly resource: ResourceType;
+  readonly action: 'view' | 'delete';
+  readonly recordId: number;
+  readonly recordName: string;
+}
 
 /**
  * Functional Rick and Morty Explorer component.
@@ -147,6 +160,58 @@ export type ActiveDetail =
               (actionTriggered)="onLocationAction($event)"
             />
           }
+        }
+      </section>
+
+      <!-- Event Log Panel (actionTriggered audit stream) -->
+      <section
+        aria-labelledby="event-log-heading"
+        class="w-full max-w-full rounded-2xl border border-border bg-surface-muted/[0.92] p-5 sm:p-6 shadow-2xl backdrop-blur-xl space-y-4"
+      >
+        <div class="flex items-center justify-between border-b border-border/70 pb-3">
+          <div>
+            <span class="font-mono text-xs font-semibold tracking-wider text-accent uppercase">
+              REGISTRO DE INTERACCIONES
+            </span>
+            <h2 id="event-log-heading" class="text-base font-bold text-on-surface font-sans">
+              Eventos de tabla (actionTriggered)
+            </h2>
+          </div>
+          @if (eventLog().length > 0) {
+            <button
+              type="button"
+              class="text-xs font-semibold text-accent underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
+              (click)="clearEventLog()"
+            >
+              Limpiar registro
+            </button>
+          }
+        </div>
+
+        @if (eventLog().length === 0) {
+          <p class="text-xs text-on-surface-muted">
+            Aún no se han registrado acciones sobre la tabla.
+          </p>
+        } @else {
+          <ul class="space-y-2 max-h-60 overflow-y-auto" aria-label="Registro de eventos de tabla">
+            @for (entry of eventLog(); track entry.id) {
+              <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span
+                    class="rounded px-2 py-0.5 font-semibold"
+                    [class]="entry.action === 'view' ? 'text-primary bg-primary/10' : 'text-danger-fg bg-danger/10'"
+                  >
+                    {{ entry.action === 'view' ? 'Ver' : 'Eliminar' }}
+                  </span>
+                  <span class="font-mono text-on-surface-muted">[{{ entry.resource }}]</span>
+                  <span class="font-medium text-on-surface truncate">
+                    {{ entry.recordName }} (ID: {{ entry.recordId }})
+                  </span>
+                </div>
+                <span class="font-mono text-on-surface-muted shrink-0">{{ entry.timestamp }}</span>
+              </li>
+            }
+          </ul>
         }
       </section>
 
@@ -302,6 +367,8 @@ export class AppExplorer {
   readonly activeDetail = signal<ActiveDetail | null>(null);
   readonly recordToDelete = signal<ActiveDetail | null>(null);
   readonly lastDeletedSummary = signal<string | null>(null);
+  readonly eventLog = signal<readonly ExplorerEventLogEntry[]>([]);
+  private nextLogId = 1;
 
   /**
    * Title for the active resource section.
@@ -343,6 +410,7 @@ export class AppExplorer {
   }
 
   protected onCharacterAction(event: TableAction<Character>): void {
+    this.recordEvent('character', event.action, event.row.id, event.row.name);
     if (event.action === 'view') {
       this.activeDetail.set({ resource: 'character', record: event.row });
     } else {
@@ -351,6 +419,7 @@ export class AppExplorer {
   }
 
   protected onEpisodeAction(event: TableAction<Episode>): void {
+    this.recordEvent('episode', event.action, event.row.id, event.row.name);
     if (event.action === 'view') {
       this.activeDetail.set({ resource: 'episode', record: event.row });
     } else {
@@ -359,11 +428,41 @@ export class AppExplorer {
   }
 
   protected onLocationAction(event: TableAction<Location>): void {
+    this.recordEvent('location', event.action, event.row.id, event.row.name);
     if (event.action === 'view') {
       this.activeDetail.set({ resource: 'location', record: event.row });
     } else {
       this.recordToDelete.set({ resource: 'location', record: event.row });
     }
+  }
+
+  protected clearEventLog(): void {
+    this.eventLog.set([]);
+  }
+
+  private recordEvent(
+    resource: ResourceType,
+    action: 'view' | 'delete',
+    recordId: number,
+    recordName: string,
+  ): void {
+    const timestamp = new Intl.DateTimeFormat('es-ES', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    }).format(new Date());
+
+    const entry: ExplorerEventLogEntry = {
+      id: this.nextLogId++,
+      timestamp,
+      resource,
+      action,
+      recordId,
+      recordName,
+    };
+
+    this.eventLog.update((entries) => [entry, ...entries].slice(0, 20));
   }
 
   protected closeDetailModal(): void {

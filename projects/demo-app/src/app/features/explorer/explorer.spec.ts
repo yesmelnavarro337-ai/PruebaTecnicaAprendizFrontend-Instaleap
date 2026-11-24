@@ -310,4 +310,51 @@ describe('AppExplorer Component', () => {
     const detailDialog = utcFixture.nativeElement.querySelectorAll('dialog')[0];
     expect(detailDialog.textContent).toContain('4 nov 2017');
   });
+
+  it('event log starts empty, records actionTriggered events immutably, and clears on request', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(component.eventLog().length).toBe(0);
+    expect(rootEl.textContent).toContain('Aún no se han registrado acciones sobre la tabla.');
+
+    // Trigger "view"
+    const viewBtn = rootEl.querySelector('button[aria-label="Ver fila 1"]') as HTMLButtonElement;
+    viewBtn.click();
+    fixture.detectChanges();
+
+    const firstSnapshot = component.eventLog();
+    expect(firstSnapshot.length).toBe(1);
+    expect(firstSnapshot[0].action).toBe('view');
+    expect(firstSnapshot[0].resource).toBe('character');
+    expect(firstSnapshot[0].recordName).toBe('Rick Sanchez');
+
+    // Trigger "delete"
+    const deleteBtn = rootEl.querySelector(
+      'button[aria-label="Eliminar fila 1"]',
+    ) as HTMLButtonElement;
+    deleteBtn.click();
+    fixture.detectChanges();
+
+    const secondSnapshot = component.eventLog();
+    expect(secondSnapshot).not.toBe(firstSnapshot);
+    expect(firstSnapshot.length).toBe(1);
+    expect(secondSnapshot.length).toBe(2);
+    expect(secondSnapshot[0].action).toBe('delete');
+
+    const logList = rootEl.querySelector('ul[aria-label="Registro de eventos de tabla"]');
+    expect(logList).not.toBeNull();
+    expect(logList?.textContent).toContain('Rick Sanchez (ID: 1)');
+
+    // Clear log
+    const buttons = Array.from(rootEl.querySelectorAll('button'));
+    const clearBtn = buttons.find((b) => b.textContent?.trim() === 'Limpiar registro');
+    expect(clearBtn).toBeDefined();
+    clearBtn!.click();
+    fixture.detectChanges();
+
+    expect(component.eventLog().length).toBe(0);
+    expect(rootEl.textContent).toContain('Aún no se han registrado acciones sobre la tabla.');
+  });
 });
