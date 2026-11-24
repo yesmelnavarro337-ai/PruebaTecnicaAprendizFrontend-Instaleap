@@ -90,8 +90,8 @@ interface RenderedRow<T> {
           } @else if (errorMessage()) {
             <!-- Error state -->
             <tr>
-              <td [attr.colspan]="totalColspan()" class="px-6 py-12 text-center" role="alert">
-                <div class="flex flex-col items-center justify-center gap-2">
+              <td [attr.colspan]="totalColspan()" class="px-6 py-12 text-center">
+                <div class="flex flex-col items-center justify-center gap-2" role="alert">
                   <svg
                     class="h-8 w-8 text-danger-500"
                     fill="none"

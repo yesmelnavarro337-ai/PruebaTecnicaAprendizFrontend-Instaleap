@@ -180,10 +180,10 @@ describe('UiTable', () => {
       fixture.detectChanges();
 
       const tbody = rootEl.querySelector('tbody');
-      const errorCell = tbody?.querySelector('td[role="alert"]');
+      const errorCell = tbody?.querySelector('[role="alert"]');
       expect(errorCell).not.toBeNull();
       expect(errorCell?.textContent).toContain('Error 500: Fallo de conexión con la base de datos');
-      expect(errorCell?.getAttribute('colspan')).toBe('6');
+      expect(errorCell?.closest('td')?.getAttribute('colspan')).toBe('6');
 
       const warningSvg = errorCell?.querySelector('svg');
       expect(warningSvg).not.toBeNull();
@@ -204,14 +204,14 @@ describe('UiTable', () => {
 
       let tbody = rootEl.querySelector('tbody');
       expect(tbody?.querySelectorAll('tr.animate-pulse').length).toBe(5);
-      expect(tbody?.querySelector('td[role="alert"]')).toBeNull();
+      expect(tbody?.querySelector('[role="alert"]')).toBeNull();
 
       // 2. Loading becomes false, error remains -> errorMessage must win over data rows
       host.loading.set(false);
       fixture.detectChanges();
 
       tbody = rootEl.querySelector('tbody');
-      expect(tbody?.querySelector('td[role="alert"]')).not.toBeNull();
+      expect(tbody?.querySelector('[role="alert"]')).not.toBeNull();
       expect(tbody?.textContent).toContain('Algún error crítico');
       expect(tbody?.textContent).not.toContain('Alice');
 
