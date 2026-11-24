@@ -163,3 +163,37 @@ Se ejecutaron pruebas directas mediante `curl.exe` contra los endpoints de la AP
 - **Control Negativo (a):** Se configuró el alias a `["./dist/ui-lib"]` y el `content` de Tailwind apuntando únicamente a `demo-app/src` (excluyendo `dist/` y `ui-lib/src`). Resultado: El bundle CSS final (`styles-GKWZJZI2.css`, 6.75 kB) **NO** contuvo la clase `animate-spin` ni la animación `@keyframes spin`.
 - **Control Positivo (b):** Se mantuvo el alias a `["./dist/ui-lib"]` y se agregó `dist/ui-lib/**/*.mjs` al `content` de Tailwind. Resultado: El bundle CSS final (`styles-UMJXKR3T.css`, 9.61 kB) **SÍ** incorporó `animate-spin` y la regla `@keyframes spin{to{transform:rotate(360deg)}}`.
 - **Conclusión:** Se confirmó con rigor empírico que Tailwind escanea e inyecta las utilidades contenidas dentro de los bundles precompilados de la librería. Se restauraron los paths a `src` para continuar el desarrollo.
+
+
+---
+
+## 4. Fase 3: Implementación de UiCard y Decisión de Accesibilidad en Encabezados
+
+### Implementación del Componente UiCard
+- **Ubicación:** `projects/ui-lib/src/lib/components/card/card.ts` y `card.models.ts`.
+- **Arquitectura del Componente:**
+  - Selector: `ui-card`, estrategia `ChangeDetectionStrategy.OnPush`, host con clase `block`.
+  - Tipo exportado: `CardElevation` (`'flat' | 'raised' | 'outlined'`).
+  - Inputs con signals: `title = input.required<string>()`, `subtitle = input<string | null>(null)`, `elevation = input<CardElevation>('raised')`.
+  - Output: `headerClicked = output<void>()`.
+  - Proyección de contenido: Única ranura mediante `<ng-content />` para cuerpo de tarjeta sin slots nombrados.
+  - Mapeo de elevación: `Record<CardElevation, string>` aplicando tokens semánticos:
+    - `flat`: Sin sombra ni borde perimetral (`bg-surface`).
+    - `raised`: Con sombra de elevación (`bg-surface shadow-md`).
+    - `outlined`: Con borde semántico (`bg-surface border border-surface-300`).
+- **Commit atómico:** `feat: add ui-card component with content projection`.
+
+### Decisión de Accesibilidad y Compromiso de Diseño (Trade-off)
+- **Estructura Semántica:** Se implementó `<h3><button type="button" (click)="headerClicked.emit()">...</button></h3>`.
+  - En la especificación HTML, un elemento de encabezado (`<h1>`-`<h6>`) que contiene contenido interactivo como un `<button>` es completamente válido. Esto asegura que los lectores de pantalla anuncien el título como un encabezado de nivel 3 dentro del esquema de navegación del documento, y al mismo tiempo identifiquen el elemento como accionable.
+  - Se descartó explícitamente el antipatrón `<div (click)>` (que carece de semántica y accesibilidad por teclado por defecto) y la anidación inválida de encabezados `<p>`/`<h3>` dentro de un `<button>`.
+- **Compromiso Documentado (Trade-off):** Dado que el encabezado encapsula un elemento nativo `<button type="button">`, este siempre será un objetivo enfocable en la secuencia de tabulación del teclado (`focus-visible` con anillo `ring-primary-500`), independientemente de si el consumidor de la librería adjunta o no un listener al evento `(headerClicked)`.
+
+### Pruebas Unitarias con Vitest (5/5 pasadas)
+- **Archivo:** `projects/ui-lib/src/lib/components/card/card.spec.ts`.
+- **Análisis de Resistencia a Fallas (Mutation Analysis):**
+  1. *Muestra el título:* Si la interpolación `{{ title() }}` se elimina o muta, la aserción de texto en el `span` falla.
+  2. *Subtítulo condicional:* Si se elimina la directiva `@if (subtitle())` o no discrimina cadenas vacías o valores nulos, el conteo de elementos `span` en el botón del encabezado falla.
+  3. *Emisión de `headerClicked`:* Si no se enlaza el evento `(click)` o no se invoca `.emit()`, el contador del host no se incrementa y la prueba falla.
+  4. *Proyección de contenido:* Si `<ng-content />` es omitido de la plantilla, el selector del elemento proyectado devuelve `null` y la prueba falla.
+  5. *Actualización reactiva de elevación:* Si `cardClasses()` no lee `this.elevation()` reactivamente o el diccionario de clases se desincroniza, las aserciones de `shadow-md`, `border-surface-300` o `bg-surface` fallan.

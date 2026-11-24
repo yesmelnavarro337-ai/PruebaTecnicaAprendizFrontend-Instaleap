@@ -1,18 +1,75 @@
 <main class="min-h-screen bg-surface-50 p-8 text-surface-900">
   <header class="mb-8 border-b border-surface-200 pb-4">
-    <h1 class="text-3xl font-bold text-surface-900">{{ title() }} - Showcase UiButton</h1>
+    <h1 class="text-3xl font-bold text-surface-900">{{ title() }} - Showcase UiLibrary</h1>
     <p class="text-sm text-surface-600 mt-1">
-      Demostración de variantes, tamaños y estados bloqueados.
+      Demostración de UiButton y UiCard con diseño accesible y tokens semánticos.
     </p>
-    <div class="mt-4 p-3 bg-surface-100 rounded-md border border-surface-300">
-      <span class="font-medium text-xs text-surface-700">Última acción: </span>
-      <span class="text-xs font-semibold text-primary-700">{{ lastAction() }}</span>
+    <div class="mt-4 flex flex-wrap gap-4">
+      <div class="p-3 bg-surface-100 rounded-md border border-surface-300">
+        <span class="font-medium text-xs text-surface-700">Acción UiButton: </span>
+        <span class="text-xs font-semibold text-primary-700">{{ lastAction() }}</span>
+      </div>
+      <div class="p-3 bg-surface-100 rounded-md border border-surface-300">
+        <span class="font-medium text-xs text-surface-700">Acción UiCard: </span>
+        <span class="text-xs font-semibold text-primary-700">{{ cardAction() }}</span>
+      </div>
     </div>
   </header>
 
-  <!-- Matriz 3 variantes x 3 tamaños -->
+  <!-- Showcase UiCard -->
+  <section class="mb-12">
+    <h2 class="text-xl font-semibold mb-4 text-surface-800">1. Showcase UiCard (Elevaciones y Proyección)</h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <!-- Flat: con subtítulo y texto proyectado -->
+      <ui-card
+        title="Tarjeta Flat"
+        subtitle="Sin sombra ni borde perimetral"
+        elevation="flat"
+        (headerClicked)="onCardHeaderClicked('Tarjeta Flat')"
+      >
+        <p class="text-sm leading-relaxed text-surface-600">
+          Esta tarjeta utiliza la elevación <code>flat</code>. Su estructura no aplica sombras ni bordes duros, apoyándose en el contraste de superficie.
+        </p>
+      </ui-card>
+
+      <!-- Raised: sin subtítulo y lista proyectada -->
+      <ui-card
+        title="Tarjeta Raised"
+        elevation="raised"
+        (headerClicked)="onCardHeaderClicked('Tarjeta Raised')"
+      >
+        <ul class="text-sm text-surface-600 space-y-2 list-disc list-inside">
+          <li>Sombra suave de elevación (shadow-md)</li>
+          <li>Sin subtítulo (renderizado condicional verificado)</li>
+          <li>Contenido proyectado como lista HTML</li>
+        </ul>
+      </ui-card>
+
+      <!-- Outlined: con subtítulo y botón proyectado -->
+      <ui-card
+        title="Tarjeta Outlined"
+        subtitle="Borde semántico border-surface-300"
+        elevation="outlined"
+        (headerClicked)="onCardHeaderClicked('Tarjeta Outlined')"
+      >
+        <div class="space-y-3">
+          <p class="text-sm text-surface-600">
+            Contiene un componente <code>UiButton</code> interactivo dentro de su ranura de proyección:
+          </p>
+          <ui-button
+            label="Acción en Card"
+            variant="primary"
+            size="sm"
+            (clicked)="onButtonClicked('Acción proyectada dentro de Card')"
+          />
+        </div>
+      </ui-card>
+    </div>
+  </section>
+
+  <!-- Showcase UiButton -->
   <section class="mb-8">
-    <h2 class="text-xl font-semibold mb-4 text-surface-800">1. Matriz Variantes x Tamaños</h2>
+    <h2 class="text-xl font-semibold mb-4 text-surface-800">2. Matriz Variantes x Tamaños de UiButton</h2>
     <div class="space-y-6">
       @for (v of variants; track v) {
         <div class="p-4 bg-surface rounded-lg shadow-sm border border-surface-200">
@@ -34,9 +91,9 @@
     </div>
   </section>
 
-  <!-- Estados Disabled -->
+  <!-- Estados Disabled UiButton -->
   <section class="mb-8">
-    <h2 class="text-xl font-semibold mb-4 text-surface-800">2. Estado Disabled (Shorthand & Binding)</h2>
+    <h2 class="text-xl font-semibold mb-4 text-surface-800">3. Estados Disabled de UiButton</h2>
     <div class="p-4 bg-surface rounded-lg shadow-sm border border-surface-200 flex flex-wrap items-center gap-4">
       <ui-button label="Primary Disabled" variant="primary" disabled (clicked)="onButtonClicked('primary disabled')" />
       <ui-button label="Secondary Disabled" variant="secondary" [disabled]="true" (clicked)="onButtonClicked('secondary disabled')" />
@@ -44,9 +101,9 @@
     </div>
   </section>
 
-  <!-- Estados Loading -->
+  <!-- Estados Loading UiButton -->
   <section class="mb-8">
-    <h2 class="text-xl font-semibold mb-4 text-surface-800">3. Estado Loading</h2>
+    <h2 class="text-xl font-semibold mb-4 text-surface-800">4. Estados Loading de UiButton</h2>
     <div class="p-4 bg-surface rounded-lg shadow-sm border border-surface-200 flex flex-wrap items-center gap-4">
       <ui-button label="Guardando..." variant="primary" loading (clicked)="onButtonClicked('primary loading')" />
       <ui-button label="Cargando datos" variant="secondary" [loading]="true" size="sm" (clicked)="onButtonClicked('secondary loading')" />
