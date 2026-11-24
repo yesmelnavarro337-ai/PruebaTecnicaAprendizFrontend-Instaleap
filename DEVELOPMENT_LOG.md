@@ -253,3 +253,35 @@ Se ejecutaron consultas HTTP reales contra la API de Rick and Morty verificando 
    - Al mutar `_loading` inicial a `false`, falló el test `initializes with loading as true and isEmpty as false before the first effects flush` con `AssertionError: expected false to be true`.
 
 **Estado de Working Tree:** Limpio. Todas las mutaciones fueron revertidas exitosamente.
+
+
+---
+
+## 4. Fase 4: Explorer Funcional, Modal Accesible y Verificaciones
+
+### 4.1 Componente Modal Accesible (`app-modal`)
+- **Implementación:** `projects/demo-app/src/app/shared/modal/modal.ts`.
+- **Arquitectura de Accesibilidad:** Envuelve un elemento nativo `<dialog>` aprovechando sus capacidades estándar de plataforma: trampa de foco nativa, cierre por tecla Escape (`cancel` event) y oscurecimiento del fondo con `::backdrop`.
+- **Entorno de Testing (jsdom stub):** Dado que `jsdom` no implementa `showModal()` ni `close()`, se configuraron stubs explícitos en `beforeAll` asignando y removiendo el atributo `open` para emular el comportamiento real del navegador de forma controlada y documentada.
+
+### 4.2 Configuración de Recursos y Componente Explorer
+- **Contratos:** `projects/demo-app/src/app/features/explorer/resource-config.ts` define columnas estrictamente tipadas (`CHARACTER_COLUMNS`, `EPISODE_COLUMNS`, `LOCATION_COLUMNS`) y type guards puros (`isResourceType`, `isStatusFilter`) sin casts.
+- **Aislamiento Arquitectónico:**
+  - `AppExplorer` inyecta **únicamente `ExplorerStore`**. No inyecta `HttpClient` ni `RickAndMortyApiService`.
+  - La librería `@instaleap/ui-lib` es 100% agnóstica al dominio de Rick and Morty.
+- **Acciones y Detalle:**
+  - Selección tipada como unión discriminada `ActiveDetail` (`{ resource: 'character', record } | ...`) construida en handlers específicos sin `any` ni `as`.
+  - Vista de detalle en `app-modal` con `UiCard` proyectando lista de descripción `<dl>`, imagen con `alt`, conteo de arrays y fechas legibles.
+  - Diálogo de confirmación para 'delete', con remoción local de memoria `store.removeLocally(id)` y registro de auditoría en pantalla.
+
+### 4.3 Resultados de Experimentos de Mutación en Fase 4 (Verificados)
+1. **AppExplorer (Renderizado de Columnas de Cabecera):**
+   - Al mutar `[columns]="[]"` en la tabla de characters, falló el test `initial load shows 5 Character headers and character rows` con `AssertionError: expected 1 to be 6` (solo la columna Acciones fue renderizada).
+2. **AppExplorer (Apertura de Modal de Detalle):**
+   - Al comentar la asignación `this.activeDetail.set(...)` en `onCharacterAction`, falló el test `"view" action opens modal displaying all resource fields and close button closes it` con `AssertionError: expected false to be true` en `expect(detailDialog.hasAttribute('open') || detailDialog.open).toBe(true)`.
+
+### 4.4 Verificación de Reglas de Aislamiento y Greps Estrictos (Verificados)
+1. `git grep -nE "\bany\b|@Input|@Output" -- projects` $\to$ **0 ocurrencias** (código 1).
+2. `git grep -ni "HttpClient" -- projects/ui-lib projects/demo-app/src/app/features` $\to$ **0 ocurrencias** (código 1).
+3. `git grep -niE "rick|morty|character|episode|location" -- projects/ui-lib` $\to$ **0 ocurrencias** (código 1).
+4. `git grep -nE "ui-lib/(src|dist)|lib/components" -- projects/demo-app` $\to$ **0 ocurrencias** (código 1).
