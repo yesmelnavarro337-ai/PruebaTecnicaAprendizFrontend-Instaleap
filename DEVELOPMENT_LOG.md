@@ -306,7 +306,7 @@ Esta convención permite aprovechar nativamente la sintaxis de opacidad de Tailw
 4. **`border-strong`**: Bordes de controles interactivos (selects, botones secundarios), medido en 4.76:1 (claro sobre surface), 4.34:1 (claro sobre surface-muted), 3.41:1 (oscuro sobre surface) y 3.06:1 (oscuro sobre surface-muted), cumpliendo el requisito WCAG de $\ge 3:1$ para componentes de interfaz.
 5. **`primary` / `primary-hover` / `on-primary`**: Color de acción primaria e interactiva con su texto medido en 7.68:1 (claro sobre primary), 9.75:1 (claro sobre primary-hover), 5.97:1 (oscuro sobre primary) y 7.88:1 (oscuro sobre primary-hover #34D399 con #022C22), superando el requisito WCAG de $\ge 4.5:1$.
 6. **`danger` / `danger-hover` / `on-danger`**: Fondo y acciones destructivas con su texto medido en 4.83:1 (#FFFFFF sobre #DC2626) en reposo y 6.47:1 (#FFFFFF sobre #B91C1C) en hover.
-7. **`danger-fg`**: Texto e iconos de alerta de error sobre fondos oscuros o sobre contenedores con opacidad reducida (`bg-danger/10`), medido en 8.31:1 (claro sobre surface #FFFFFF), 7.59:1 (claro sobre surface-muted #F1F5F9), 7.11:1 (claro sobre danger/10 #FCE9E9), 6.04:1 (claro sobre hover fila #EED6D9), 6.92:1 (oscuro sobre surface #0B0F19), 6.56:1 (oscuro sobre danger/10 #20111A) y 5.65:1 (oscuro sobre hover fila #311D2D), superando el requisito WCAG de $\ge 4.5:1$.
+7. **`danger-fg`**: Texto e iconos de alerta de error sobre fondos oscuros o sobre contenedores con opacidad reducida (`bg-danger/10`, `bg-danger/20`), medido en 8.31:1 (claro sobre surface #FFFFFF), 7.11:1 (claro sobre `bg-danger/10` sobre surface #FCE9E9), 5.60:1 (claro sobre `bg-danger/20` sobre surface-muted #EDCCCF — botón hover en fila resaltada), 6.92:1 (oscuro sobre surface #0B0F19), 6.56:1 (oscuro sobre `bg-danger/10` sobre surface #20111A) y 5.43:1 (oscuro sobre `bg-danger/20` sobre surface-muted #3B1D2C — peor caso global), superando el requisito WCAG de $\ge 4.5:1$.
 8. **`accent` / `ring`**: Color de acento e interdimensional, y anillo de foco accesible para navegación por teclado, medido en 5.17:1 (claro) y 7.89:1 (oscuro) sobre sus respectivas superficies (requisito WCAG $\ge 3:1$).
 
 ---
@@ -338,7 +338,7 @@ Esta convención permite aprovechar nativamente la sintaxis de opacidad de Tailw
 
 El script de auditoría lee directamente los archivos de componentes (`button.ts`, `card.ts`, `select.ts`, `table.ts`) y los archivos de tokens (`tailwind-preset.cjs`, `styles.css`) para evaluar todas las combinaciones reales de reposo, hover y deshabilitado.
 
-Clases de hover relevantes de `UiTable`: la fila entera usa `hover:bg-surface-muted`; el botón "Ver" usa `bg-primary/10 hover:bg-primary/20`; el botón "Eliminar" usa `bg-danger/10 hover:bg-danger/20`. El peor caso medido en tema claro es `danger-fg #991B1B sobre bg-danger/20 (#EED6D9) = 6.04:1` (aprobado).
+Clases de hover relevantes de `UiTable` (leídas de `table.ts`): la fila entera usa `hover:bg-surface-muted`; el botón "Ver" usa `bg-primary/10 hover:bg-primary/20`; el botón "Eliminar" usa `bg-danger/10 hover:bg-danger/20`. La columna BG de la tabla refleja el alfa exacto de cada clase (/10 = 0.10, /20 = 0.20) compuesto sobre el fondo de la fila activa. El peor caso global (≥4.5:1) es **oscuro — acción Ver: hover botón en fila resaltada = 4.80:1**.
 
 ```
 ===============================================================
@@ -371,10 +371,12 @@ Clases de hover relevantes de `UiTable`: la fila entera usa `hover:bg-surface-mu
 | UiTable | thead cabeceras | #475569 | #F1F5F9 | 6.92:1 | 4.5:1 | ✅ |
 | UiTable | celda datos: reposo | #0F172A | #FFFFFF | 17.85:1 | 4.5:1 | ✅ |
 | UiTable | celda datos: hover fila | #0F172A | #F1F5F9 | 16.30:1 | 4.5:1 | ✅ |
-| UiTable | acción Ver: reposo | #065F46 | #E6EFED | 6.56:1 | 4.5:1 | ✅ |
-| UiTable | acción Ver: hover fila | #065F46 | #CEDFDE | 5.57:1 | 4.5:1 | ✅ |
-| UiTable | acción Eliminar: reposo | #991B1B | #FCE9E9 | 7.11:1 | 4.5:1 | ✅ |
-| UiTable | acción Eliminar: hover fila | #991B1B | #EED6D9 | 6.04:1 | 4.5:1 | ✅ |
+| UiTable | acción Ver: reposo (bg-primary/10 sobre surface) | #065F46 | #E6EFED | 6.56:1 | 4.5:1 | ✅ |
+| UiTable | acción Ver: reposo con fila resaltada (bg-primary/10 sobre surface-muted) | #065F46 | #DAE6E7 | 6.02:1 | 4.5:1 | ✅ |
+| UiTable | acción Ver: hover botón en fila resaltada (bg-primary/20 sobre surface-muted) | #065F46 | #C2D7D5 | 5.11:1 | 4.5:1 | ✅ |
+| UiTable | acción Eliminar: reposo (bg-danger/10 sobre surface) | #991B1B | #FCE9E9 | 7.11:1 | 4.5:1 | ✅ |
+| UiTable | acción Eliminar: reposo con fila resaltada (bg-danger/10 sobre surface-muted) | #991B1B | #EFE0E4 | 6.51:1 | 4.5:1 | ✅ |
+| UiTable | acción Eliminar: hover botón en fila resaltada (bg-danger/20 sobre surface-muted) | #991B1B | #EDCCCF | 5.60:1 | 4.5:1 | ✅ |
 | UiTable | banner error: texto | #991B1B | #FFFFFF | 8.31:1 | 4.5:1 | ✅ |
 | UiTable | empty state: texto | #475569 | #FFFFFF | 7.58:1 | 4.5:1 | ✅ |
 
@@ -408,10 +410,12 @@ Clases de hover relevantes de `UiTable`: la fila entera usa `hover:bg-surface-mu
 | UiTable | thead cabeceras | #94A3B8 | #131B2E | 6.69:1 | 4.5:1 | ✅ |
 | UiTable | celda datos: reposo | #F8FAFC | #0B0F19 | 18.30:1 | 4.5:1 | ✅ |
 | UiTable | celda datos: hover fila | #F8FAFC | #131B2E | 16.40:1 | 4.5:1 | ✅ |
-| UiTable | acción Ver: reposo | #10B981 | #0C2023 | 6.64:1 | 4.5:1 | ✅ |
-| UiTable | acción Ver: hover fila | #10B981 | #13333A | 5.30:1 | 4.5:1 | ✅ |
-| UiTable | acción Eliminar: reposo | #F87171 | #20111A | 6.56:1 | 4.5:1 | ✅ |
-| UiTable | acción Eliminar: hover fila | #F87171 | #311D2D | 5.65:1 | 4.5:1 | ✅ |
+| UiTable | acción Ver: reposo (bg-primary/10 sobre surface) | #10B981 | #0C2023 | 6.64:1 | 4.5:1 | ✅ |
+| UiTable | acción Ver: reposo con fila resaltada (bg-primary/10 sobre surface-muted) | #10B981 | #132B36 | 5.80:1 | 4.5:1 | ✅ |
+| UiTable | acción Ver: hover botón en fila resaltada (bg-primary/20 sobre surface-muted) | #10B981 | #123B3F | 4.80:1 | 4.5:1 | ✅ |
+| UiTable | acción Eliminar: reposo (bg-danger/10 sobre surface) | #F87171 | #20111A | 6.56:1 | 4.5:1 | ✅ |
+| UiTable | acción Eliminar: reposo con fila resaltada (bg-danger/10 sobre surface-muted) | #F87171 | #271C2D | 5.88:1 | 4.5:1 | ✅ |
+| UiTable | acción Eliminar: hover botón en fila resaltada (bg-danger/20 sobre surface-muted) | #F87171 | #3B1D2C | 5.43:1 | 4.5:1 | ✅ |
 | UiTable | banner error: texto | #F87171 | #0B0F19 | 6.92:1 | 4.5:1 | ✅ |
 | UiTable | empty state: texto | #94A3B8 | #0B0F19 | 7.47:1 | 4.5:1 | ✅ |
 ```
@@ -446,7 +450,7 @@ Clases de hover relevantes de `UiTable`: la fila entera usa `hover:bg-surface-mu
    - Actualización y precisión de bitácora técnica con mediciones empíricas por commit.
 
 6. **Commit fix-2 (`0f9c824`): `fix: improve danger-fg contrast in light theme and clean log`**
-   - Corrección de `--ui-danger-fg` del tema claro en `tailwind-preset.cjs` de `#B91C1C` a `#991B1B` (`153 27 27`), elevando el peor caso de contraste de 4.36:1 a **6.04:1** (hover fila, `bg-danger/20`).
+   - Corrección de `--ui-danger-fg` del tema claro en `tailwind-preset.cjs` de `#B91C1C` a `#991B1B` (`153 27 27`), elevando el peor caso de contraste de 4.36:1 a **5.60:1** (hover fila, `bg-danger/20` sobre surface-muted).
    - Deduplicación y limpieza de la Sección 5 del log; tablas actualizadas; texto deshabilitado reclasificado como `Exento`.
 
 ---
@@ -514,7 +518,7 @@ Durante el proceso de auditoría y revisión técnica independiente con Claude, 
 
    **1b. `danger #DC2626` usado como TEXTO sobre superficie oscura `#0B0F19` (3.97:1 < 4.5:1):**
    - *Detección:* La propuesta 5a anotaba 4.83:1 para el rol `danger-fg`, copiando el ratio del botón (que mide el fondo, no el texto); el valor real de `#DC2626` como texto sobre `#0B0F19` es **3.97:1**, insuficiente para texto de error en paneles.
-   - *Solución:* Se definió el rol semántico independiente `danger-fg` (#F87171 en tema oscuro y #991B1B en tema claro) específicamente para texto e iconos de alerta sobre fondos neutros o semitransparentes (`bg-danger/10`, `bg-danger/20`), con mediciones entre 5.65:1 y 8.31:1 en todos los estados. El token `danger` queda reservado únicamente como **fondo** con `on-danger` como texto.
+   - *Solución:* Se definió el rol semántico independiente `danger-fg` (#F87171 en tema oscuro y #991B1B en tema claro) específicamente para texto e iconos de alerta sobre fondos neutros o semitransparentes (`bg-danger/10`, `bg-danger/20`), con mediciones entre 5.43:1 y 8.31:1 en todos los estados. El token `danger` queda reservado únicamente como **fondo** con `on-danger` como texto.
 
 2. **Fallo de contraste de bordes de controles con `border` (1.46:1 < 3:1):**
    - *Detección:* El color de borde divisor `#23304B` contra el fondo espacial `#0B0F19` arrojaba un ratio de 1.46:1, inadmisible para componentes interactivos de control de interfaz (requisito WCAG $\ge 3:1$).
@@ -525,8 +529,8 @@ Durante el proceso de auditoría y revisión técnica independiente con Claude, 
    - *Solución:* En esquemas oscuros con texto oscuro sobre botón de acción, el estado hover debe incrementar su luminosidad (efecto resplandor/glow) en lugar de oscurecerse. Se corrigió `--ui-primary-hover` a `#34D399` (`52 211 153`, emerald-400), alcanzando un contraste medido de **7.88:1** ($\ge 4.5:1$).
 
 4. **Fallo de contraste de `danger-fg` en hover de fila de UiTable en tema claro (4.36:1 < 4.5:1):**
-   - *Detección:* En el tema claro por defecto del preset, la acción "Eliminar" en `UiTable` con `--ui-danger-fg: 185 28 28` (`#B91C1C`) sobre el fondo con tinte de hover de fila (`#EDCCCF`) arrojaba 4.36:1, por debajo del umbral de 4.5:1.
-   - *Solución:* Se ajustó `--ui-danger-fg` del tema claro en `tailwind-preset.cjs` a `153 27 27` (`#991B1B`), elevando el contraste a **6.04:1** en hover de fila y **7.11:1** en reposo, garantizando el cumplimiento pleno de WCAG AA sin ninguna advertencia en la tabla de auditoría.
+   - *Detección:* En el tema claro por defecto del preset, la acción "Eliminar" en `UiTable` con `--ui-danger-fg: 185 28 28` (`#B91C1C`) sobre el fondo del botón en su estado hover (`bg-danger/20` sobre surface-muted = `#EDCCCF`) arrojaba 4.36:1, por debajo del umbral de 4.5:1.
+   - *Solución:* Se ajustó `--ui-danger-fg` del tema claro en `tailwind-preset.cjs` a `153 27 27` (`#991B1B`), elevando el contraste a **5.60:1** sobre `bg-danger/20` sobre surface-muted (`#EDCCCF`) y **7.11:1** en reposo, garantizando el cumplimiento pleno de WCAG AA en todos los estados.
 
 5. **Aclaración de ratio de `accent` y limpieza de duplicados en bitácora:**
    - *Ratio de `accent`:* Se corrigió la discrepancia en la medición de `accent` (#06B6D4): sobre `surface-muted` (#131B2E) el contraste medido exacto es **7.07:1** (la cifra previa de 7.32:1 es no reproducible; el cálculo exacto es 7.07:1; sobre `surface` #0B0F19 es 7.89:1). En tema claro, `#0891B2` arroja 3.68:1 sobre fondo blanco, documentándose que no debe emplearse como color de texto sin fondo que contraste.
