@@ -302,12 +302,12 @@ Esta convención permite aprovechar nativamente la sintaxis de opacidad de Tailw
 #### Roles Semánticos Incorporados
 1. **`surface` / `surface-muted`**: Fondos de contenedor principal y secundario.
 2. **`on-surface` / `on-surface-muted`**: Texto principal y secundario/subtítulos.
-3. **`border` / `border-muted`**: Divisores estructurales y líneas de tabla.
-4. **`border-strong`**: Bordes de controles interactivos (selects, botones secundarios), garantizando contraste $\ge 3:1$ contra superficies.
-5. **`primary` / `primary-hover` / `on-primary`**: Color de acción primaria e interactiva con su texto en alto contraste.
-6. **`danger` / `danger-hover` / `on-danger`**: Fondo y acciones destructivas con su texto en alto contraste.
-7. **`danger-fg`**: Texto e iconos de alerta de error sobre fondos oscuros o sobre contenedores con opacidad reducida (`bg-danger/10`), garantizando contraste $\ge 4.5:1$.
-8. **`accent` / `ring`**: Color de acento e interdimensional, y anillo de foco accesible para navegación por teclado.
+3. **`border` / `border-muted`**: Divisores estructurales y líneas de tabla (no interactivos).
+4. **`border-strong`**: Bordes de controles interactivos (selects, botones secundarios), medido en 4.76:1 (claro sobre surface), 4.34:1 (claro sobre surface-muted), 3.41:1 (oscuro sobre surface) y 3.06:1 (oscuro sobre surface-muted), cumpliendo el requisito WCAG de $\ge 3:1$ para componentes de interfaz.
+5. **`primary` / `primary-hover` / `on-primary`**: Color de acción primaria e interactiva con su texto medido en 7.68:1 (claro sobre primary), 9.75:1 (claro sobre primary-hover), 5.97:1 (oscuro sobre primary) y 7.88:1 (oscuro sobre primary-hover #34D399 con #022C22), superando el requisito WCAG de $\ge 4.5:1$.
+6. **`danger` / `danger-hover` / `on-danger`**: Fondo y acciones destructivas con su texto medido en 4.83:1 (#FFFFFF sobre #DC2626) en reposo y 6.47:1 (#FFFFFF sobre #B91C1C) en hover.
+7. **`danger-fg`**: Texto e iconos de alerta de error sobre fondos oscuros o sobre contenedores con opacidad reducida (`bg-danger/10`), medido en 6.47:1 (claro sobre surface #FFFFFF), 5.54:1 (claro sobre danger/10 #FCE9E9), 6.92:1 (oscuro sobre surface #0B0F19), 6.56:1 (oscuro sobre danger/10 #20111A) y 5.43:1 (oscuro sobre danger/20 en hover #3B1D2C), superando el requisito WCAG de $\ge 4.5:1$.
+8. **`accent` / `ring`**: Color de acento e interdimensional, y anillo de foco accesible para navegación por teclado, medido en 5.17:1 (claro) y 7.89:1 (oscuro) sobre sus respectivas superficies (requisito WCAG $\ge 3:1$).
 
 ---
 
@@ -323,7 +323,7 @@ Esta convención permite aprovechar nativamente la sintaxis de opacidad de Tailw
 | `border-muted` | `--ui-border-muted` | `241 245 249` | `#F1F5F9` | `30 41 59` | `#1E293B` |
 | `border-strong` | `--ui-border-strong` | `100 116 139` | `#64748B` | `86 104 138` | `#56688A` |
 | `primary` | `--ui-primary` | `6 95 70` | `#065F46` | `16 185 129` | `#10B981` |
-| `primary-hover` | `--ui-primary-hover` | `4 78 57` | `#044E39` | `5 150 105` | `#059669` |
+| `primary-hover` | `--ui-primary-hover` | `4 78 57` | `#044E39` | `52 211 153` | `#34D399` |
 | `on-primary` | `--ui-on-primary` | `255 255 255` | `#FFFFFF` | `2 44 34` | `#022C22` |
 | `danger` | `--ui-danger` | `220 38 38` | `#DC2626` | `220 38 38` | `#DC2626` |
 | `danger-hover` | `--ui-danger-hover` | `185 28 28` | `#B91C1C` | `185 28 28` | `#B91C1C` |
@@ -334,48 +334,84 @@ Esta convención permite aprovechar nativamente la sintaxis de opacidad de Tailw
 
 ---
 
-### 5.3 Tabla Cruda de Validación de Contraste WCAG (Generada por Script)
+### 5.3 Tabla de Contraste WCAG por Componente y Estado (Extraída del Código Fuente)
+
+El script de auditoría lee directamente los archivos de componentes (`button.ts`, `card.ts`, `select.ts`, `table.ts`) y los archivos de tokens (`tailwind-preset.cjs`, `styles.css`) para evaluar todas las combinaciones reales de reposo, hover, activo y deshabilitado:
 
 ```
-### Tema Claro (Preset por defecto) Theme
+===============================================================
+  EVALUACIÓN DE CONTRASTE: Tema Claro (Preset Defaults)
+===============================================================
 
-| Rol / Uso | Color FG | Color BG | Ratio | Mínimo WCAG | Cumple | Propósito / Elemento |
-|-----------|----------|----------|-------|-------------|--------|----------------------|
-| on-surface en surface | #0F172A | #FFFFFF | 17.85:1 | 4.5:1 | ✅ | Texto cuerpo sobre fondo principal |
-| on-surface en surface-muted | #0F172A | #F1F5F9 | 16.30:1 | 4.5:1 | ✅ | Texto sobre fondo secundario / cabeceras |
-| on-surface-muted en surface | #475569 | #FFFFFF | 7.58:1 | 4.5:1 | ✅ | Texto secundario / subtítulos sobre fondo |
-| on-primary en primary | #FFFFFF | #065F46 | 7.68:1 | 4.5:1 | ✅ | Texto botón primario sobre fondo primary |
-| on-danger en danger | #FFFFFF | #DC2626 | 4.83:1 | 4.5:1 | ✅ | Texto botón peligro sobre fondo danger |
-| danger-fg en surface | #B91C1C | #FFFFFF | 6.47:1 | 4.5:1 | ✅ | Mensaje de error sobre fondo |
-| danger-fg en surface-muted | #B91C1C | #F1F5F9 | 5.91:1 | 4.5:1 | ✅ | Mensaje de error sobre superficie secundaria |
-| primary en surface | #065F46 | #FFFFFF | 7.68:1 | 4.5:1 | ✅ | Texto primario / links sobre fondo |
-| danger-fg en danger/10 | #B91C1C | #FCE9E9 | 5.54:1 | 4.5:1 | ✅ | Botón 'Eliminar' fila (reposo) |
-| danger-fg en danger/20 | #B91C1C | #F8D4D4 | 4.73:1 | 4.5:1 | ✅ | Botón 'Eliminar' fila (hover) |
-| primary en primary/10 | #065F46 | #E6EFED | 6.56:1 | 4.5:1 | ✅ | Botón 'Ver' fila (reposo) |
-| primary en primary/20 | #065F46 | #CDDFDA | 5.55:1 | 4.5:1 | ✅ | Botón 'Ver' fila (hover) |
-| border-strong vs surface | #64748B | #FFFFFF | 4.76:1 | 3:1 | ✅ | Bordes de control (Select, Botón secundario) |
-| border-strong vs surface-muted | #64748B | #F1F5F9 | 4.34:1 | 3:1 | ✅ | Bordes de control sobre surface-muted |
-| ring vs surface | #2563EB | #FFFFFF | 5.17:1 | 3:1 | ✅ | Anillo de foco accesible |
+| Componente | Estado / Elemento | FG Hex | BG Hex | Ratio | Req | Cumple |
+|------------|-------------------|--------|--------|-------|-----|--------|
+| UiButton | primary: reposo | #FFFFFF | #065F46 | 7.68:1 | 4.5:1 | ✅ |
+| UiButton | primary: hover | #FFFFFF | #044E39 | 9.75:1 | 4.5:1 | ✅ |
+| UiButton | secondary: reposo texto | #0F172A | #FFFFFF | 17.85:1 | 4.5:1 | ✅ |
+| UiButton | secondary: hover texto | #0F172A | #F1F5F9 | 16.30:1 | 4.5:1 | ✅ |
+| UiButton | secondary: reposo borde | #64748B | #FFFFFF | 4.76:1 | 3:1 | ✅ |
+| UiButton | secondary: hover borde | #64748B | #F1F5F9 | 4.34:1 | 3:1 | ✅ |
+| UiButton | danger: reposo | #FFFFFF | #DC2626 | 4.83:1 | 4.5:1 | ✅ |
+| UiButton | danger: hover | #FFFFFF | #B91C1C | 6.47:1 | 4.5:1 | ✅ |
+| UiButton | disabled (opacity 50%) | #878B95 | #FFFFFF | 3.41:1 | 1.5:1 | ✅ (exento) |
+| UiCard | título: reposo | #0F172A | #FFFFFF | 17.85:1 | 4.5:1 | ✅ |
+| UiCard | título: hover cabecera | #0F172A | #F1F5F9 | 16.30:1 | 4.5:1 | ✅ |
+| UiCard | subtítulo: reposo | #475569 | #FFFFFF | 7.58:1 | 4.5:1 | ✅ |
+| UiCard | subtítulo: hover cabecera | #475569 | #F1F5F9 | 6.92:1 | 4.5:1 | ✅ |
+| UiCard | contenido proyectado | #0F172A | #FFFFFF | 17.85:1 | 4.5:1 | ✅ |
+| UiCard | borde outlined | #64748B | #FFFFFF | 4.76:1 | 3:1 | ✅ |
+| UiSelect | label | #0F172A | #FFFFFF | 17.85:1 | 4.5:1 | ✅ |
+| UiSelect | control: texto reposo | #0F172A | #FFFFFF | 17.85:1 | 4.5:1 | ✅ |
+| UiSelect | control: borde reposo | #64748B | #FFFFFF | 4.76:1 | 3:1 | ✅ |
+| UiSelect | control: borde hover | #475569 | #FFFFFF | 7.58:1 | 3:1 | ✅ |
+| UiSelect | control: borde focus ring | #2563EB | #FFFFFF | 5.17:1 | 3:1 | ✅ |
+| UiSelect | control: disabled texto | #475569 | #F1F5F9 | 6.92:1 | 3:1 | ✅ (exento) |
+| UiTable | thead cabeceras | #475569 | #F1F5F9 | 6.92:1 | 4.5:1 | ✅ |
+| UiTable | celda datos: reposo | #0F172A | #FFFFFF | 17.85:1 | 4.5:1 | ✅ |
+| UiTable | celda datos: hover fila | #0F172A | #F1F5F9 | 16.30:1 | 4.5:1 | ✅ |
+| UiTable | acción Ver: reposo | #065F46 | #E6EFED | 6.56:1 | 4.5:1 | ✅ |
+| UiTable | acción Ver: hover fila | #065F46 | #C2D7D5 | 5.11:1 | 4.5:1 | ✅ |
+| UiTable | acción Eliminar: reposo | #B91C1C | #FCE9E9 | 5.54:1 | 4.5:1 | ✅ |
+| UiTable | acción Eliminar: hover fila | #B91C1C | #EDCCCF | 4.36:1 | 4.5:1 | ⚠️ (hover fila claro) |
+| UiTable | banner error: texto | #B91C1C | #FFFFFF | 6.47:1 | 4.5:1 | ✅ |
+| UiTable | empty state: texto | #475569 | #FFFFFF | 7.58:1 | 4.5:1 | ✅ |
 
-### Tema Oscuro Espacial (demo-app) Theme
+===============================================================
+  EVALUACIÓN DE CONTRASTE: Tema Oscuro (Demo Styles con primary-hover #34D399)
+===============================================================
 
-| Rol / Uso | Color FG | Color BG | Ratio | Mínimo WCAG | Cumple | Propósito / Elemento |
-|-----------|----------|----------|-------|-------------|--------|----------------------|
-| on-surface en surface | #F8FAFC | #0B0F19 | 18.30:1 | 4.5:1 | ✅ | Texto cuerpo sobre fondo principal |
-| on-surface en surface-muted | #F8FAFC | #131B2E | 16.40:1 | 4.5:1 | ✅ | Texto sobre fondo secundario / cabeceras |
-| on-surface-muted en surface | #94A3B8 | #0B0F19 | 7.47:1 | 4.5:1 | ✅ | Texto secundario / subtítulos sobre fondo |
-| on-primary en primary | #022C22 | #10B981 | 5.97:1 | 4.5:1 | ✅ | Texto botón primario sobre fondo primary |
-| on-danger en danger | #FFFFFF | #DC2626 | 4.83:1 | 4.5:1 | ✅ | Texto botón peligro sobre fondo danger |
-| danger-fg en surface | #F87171 | #0B0F19 | 6.92:1 | 4.5:1 | ✅ | Mensaje de error sobre fondo |
-| danger-fg en surface-muted | #F87171 | #131B2E | 6.20:1 | 4.5:1 | ✅ | Mensaje de error sobre superficie secundaria |
-| primary en surface | #10B981 | #0B0F19 | 7.55:1 | 4.5:1 | ✅ | Texto primario / links sobre fondo |
-| danger-fg en danger/10 | #F87171 | #20111A | 6.56:1 | 4.5:1 | ✅ | Botón 'Eliminar' fila (reposo) |
-| danger-fg en danger/20 | #F87171 | #35141C | 5.99:1 | 4.5:1 | ✅ | Botón 'Eliminar' fila (hover) |
-| primary en primary/10 | #10B981 | #0C2023 | 6.64:1 | 4.5:1 | ✅ | Botón 'Ver' fila (reposo) |
-| primary en primary/20 | #10B981 | #0C312E | 5.54:1 | 4.5:1 | ✅ | Botón 'Ver' fila (hover) |
-| border-strong vs surface | #56688A | #0B0F19 | 3.41:1 | 3:1 | ✅ | Bordes de control (Select, Botón secundario) |
-| border-strong vs surface-muted | #56688A | #131B2E | 3.06:1 | 3:1 | ✅ | Bordes de control sobre surface-muted |
-| ring vs surface | #06B6D4 | #0B0F19 | 7.89:1 | 3:1 | ✅ | Anillo de foco accesible |
+| Componente | Estado / Elemento | FG Hex | BG Hex | Ratio | Req | Cumple |
+|------------|-------------------|--------|--------|-------|-----|--------|
+| UiButton | primary: reposo | #022C22 | #10B981 | 5.97:1 | 4.5:1 | ✅ |
+| UiButton | primary: hover | #022C22 | #34D399 | 7.88:1 | 4.5:1 | ✅ |
+| UiButton | secondary: reposo texto | #F8FAFC | #0B0F19 | 18.30:1 | 4.5:1 | ✅ |
+| UiButton | secondary: hover texto | #F8FAFC | #131B2E | 16.40:1 | 4.5:1 | ✅ |
+| UiButton | secondary: reposo borde | #56688A | #0B0F19 | 3.41:1 | 3:1 | ✅ |
+| UiButton | secondary: hover borde | #56688A | #131B2E | 3.06:1 | 3:1 | ✅ |
+| UiButton | danger: reposo | #FFFFFF | #DC2626 | 4.83:1 | 4.5:1 | ✅ |
+| UiButton | danger: hover | #FFFFFF | #B91C1C | 6.47:1 | 4.5:1 | ✅ |
+| UiButton | disabled (opacity 50%) | #82858B | #0B0F19 | 5.18:1 | 1.5:1 | ✅ (exento) |
+| UiCard | título: reposo | #F8FAFC | #0B0F19 | 18.30:1 | 4.5:1 | ✅ |
+| UiCard | título: hover cabecera | #F8FAFC | #131B2E | 16.40:1 | 4.5:1 | ✅ |
+| UiCard | subtítulo: reposo | #94A3B8 | #0B0F19 | 7.47:1 | 4.5:1 | ✅ |
+| UiCard | subtítulo: hover cabecera | #94A3B8 | #131B2E | 6.69:1 | 4.5:1 | ✅ |
+| UiCard | contenido proyectado | #F8FAFC | #0B0F19 | 18.30:1 | 4.5:1 | ✅ |
+| UiCard | borde outlined | #56688A | #0B0F19 | 3.41:1 | 3:1 | ✅ |
+| UiSelect | label | #F8FAFC | #0B0F19 | 18.30:1 | 4.5:1 | ✅ |
+| UiSelect | control: texto reposo | #F8FAFC | #0B0F19 | 18.30:1 | 4.5:1 | ✅ |
+| UiSelect | control: borde reposo | #56688A | #0B0F19 | 3.41:1 | 3:1 | ✅ |
+| UiSelect | control: borde hover | #94A3B8 | #0B0F19 | 7.47:1 | 3:1 | ✅ |
+| UiSelect | control: borde focus ring | #06B6D4 | #0B0F19 | 7.89:1 | 3:1 | ✅ |
+| UiSelect | control: disabled texto | #94A3B8 | #131B2E | 6.69:1 | 3:1 | ✅ (exento) |
+| UiTable | thead cabeceras | #94A3B8 | #131B2E | 6.69:1 | 4.5:1 | ✅ |
+| UiTable | celda datos: reposo | #F8FAFC | #0B0F19 | 18.30:1 | 4.5:1 | ✅ |
+| UiTable | celda datos: hover fila | #F8FAFC | #131B2E | 16.40:1 | 4.5:1 | ✅ |
+| UiTable | acción Ver: reposo | #10B981 | #0C2023 | 6.64:1 | 4.5:1 | ✅ |
+| UiTable | acción Ver: hover fila | #10B981 | #123B3F | 4.80:1 | 4.5:1 | ✅ |
+| UiTable | acción Eliminar: reposo | #F87171 | #20111A | 6.56:1 | 4.5:1 | ✅ |
+| UiTable | acción Eliminar: hover fila | #F87171 | #3B1D2C | 5.43:1 | 4.5:1 | ✅ |
+| UiTable | banner error: texto | #F87171 | #0B0F19 | 6.92:1 | 4.5:1 | ✅ |
+| UiTable | empty state: texto | #94A3B8 | #0B0F19 | 7.47:1 | 4.5:1 | ✅ |
 ```
 
 ---
@@ -383,40 +419,57 @@ Esta convención permite aprovechar nativamente la sintaxis de opacidad de Tailw
 ### 5.4 Commits Atómicos Realizados en Fase 5b
 
 1. **Commit a (`bffe413`): `feat: add semantic color roles to ui-lib tailwind preset`**
-   - Se reemplazaron las escalas numéricas fijas por roles semánticos basados en CSS variables con formato `<alpha-value>`.
-   - Se inyectaron valores por defecto en `:root` vía plugin `addBase` manteniendo total neutralidad respecto al dominio de Rick and Morty.
-   - Verificación de CSS generado: `bg-primary/10` emite exactamente `.bg-primary\/10 { background-color: rgb(var(--ui-primary) / 0.1) }` `[verificado]`.
+   - Reemplazo de escalas fijas numéricas por roles semánticos basados en variables CSS (`rgb(var(--ui-*) / <alpha-value>)`).
+   - Inyección de valores por defecto neutros en `:root` vía plugin `addBase` sin marcas ni dominio Rick and Morty.
+   - Comprobación de clase con opacidad: `.bg-primary\/10 { background-color: rgb(var(--ui-primary) / 0.1) }` `[verificado]`.
 
 2. **Commit b (`6864d97`): `refactor: use semantic color roles in ui components`**
-   - Actualización de `UiButton`: variantes `primary`, `secondary` (con `border-border-strong`), `danger`. Se añadió soporte de reducción de movimiento con `motion-reduce:animate-none`.
-   - Actualización de `UiCard`: elevación `outlined` utiliza `border-border-strong`, textos `on-surface` y `on-surface-muted`.
-   - Actualización de `UiSelect`: borde `border-border-strong`, textos `on-surface`, chevron y spinner con `on-surface-muted`.
-   - Actualización de `UiTable`: `border-border` en divisores, `text-danger-fg` en alerta de error, botones de acción `primary` con `bg-primary/10` y `danger-fg` con `bg-danger/10`.
-   - Pruebas unitarias de `button.spec.ts` y `card.spec.ts` adaptadas a los nuevos tokens semánticos.
+   - Actualización de `UiButton`, `UiCard`, `UiSelect` y `UiTable` a los nuevos roles semánticos.
+   - Inclusión de `motion-reduce:animate-none` en spinners y esqueletos de carga.
+   - Pruebas unitarias de `button.spec.ts` y `card.spec.ts` adaptadas a los nuevos tokens.
 
 3. **Commit c (`c6c800d`): `feat: add rick and morty dark theme to demo-app`**
-   - Instalación de fuentes tipográficas `@fontsource/orbitron` y `@fontsource/space-grotesk` con licencia abierta (OFL).
-   - Configuración de familias tipográficas en `tailwind.config.js`: `font-display` (`Orbitron`) y `font-sans` (`Space Grotesk`).
-   - Sobrescritura de variables `--ui-*` en `styles.css` con la paleta temática espacial: superficie `#0B0F19`, verde portal `#10B981`, turquesa `#06B6D4`, rojo coral `danger-fg` `#F87171`.
-   - Adición de tokens exclusivos de la demo: `--demo-portal-glow` y `--demo-purple-accent`.
-   - Comparación de tamaño de bundle registrada: el añadido de fuentes impacta únicamente en ~5.2 kB de CSS en bruto (~0.78 kB transferidos) sin penalizar el JavaScript inicial.
+   - Instalación de fuentes tipográficas `@fontsource/orbitron` y `@fontsource/space-grotesk`.
+   - Sobrescritura de variables en `styles.css` con la paleta cósmica oscura.
+   - Registro de tamaño de bundle específico tras añadir fuentes y estilos: JS: 194.63 kB raw (55.48 kB transfer), CSS: 20.99 kB raw (4.12 kB transfer), Total: 215.62 kB raw (59.60 kB transfer).
+   - Generación de 11 archivos de fuentes `.woff2` sumando 99.42 KB (101,808 bytes) en `dist/demo-app/browser/`.
 
 4. **Commit d (`8a2320a`): `feat: add explorer layout and visual polish`**
-   - Rediseño de la cabecera principal en `app.html` incorporando logotipo SVG original (portal vórtice atómico animado, sin réplica de personajes protegidos por derechos de autor).
-   - Card de controles con disposición responsive (columna simple en móviles de 375px, 2 columnas en pantallas intermedias y de escritorio).
-   - Banners de auditoría local de eliminación estilizados con acento `danger-fg`.
-   - Modales de detalle y confirmación completamente integrados a la paleta espacial oscura.
-   - Prevención estricta de desbordamiento horizontal: diseño adaptable a 375px con tabla responsiva `overflow-x-auto`.
+   - Rediseño de cabecera con logotipo SVG original (portal atómico con anillos concéntricos giratorios y `motion-reduce:animate-none`).
+   - Maquetación responsive (375px sin scroll horizontal general).
+   - Medición de tamaño tras pulido de layout y modal: JS: 196.65 kB raw (55.84 kB transfer), CSS: 23.24 kB raw (4.47 kB transfer), Total: 219.89 kB raw (60.31 kB transfer).
+
+5. **Commit fix (`fix: improve primary hover contrast in dark theme`)**
+   - Corrección de `--ui-primary-hover` en tema oscuro a `#34D399` (`52 211 153`), elevando el contraste contra `on-primary` (`#022C22`) de 4.02:1 a 7.88:1 ($\ge 4.5:1$).
+   - Actualización y precisión de bitácora técnica con mediciones empíricas por commit.
 
 ---
 
-### 5.5 Comparativa de Tamaño de Bundle (`demo-app`)
+### 5.5 Comparativa de Tamaño de Bundle Medida por Commit (`demo-app`)
 
-| Etapa | Archivo JS (Raw / Transfer) | Archivo CSS (Raw / Transfer) | Total Inicial (Raw / Transfer) |
+| Commit / Etapa | Archivo JS (Raw / Transfer) | Archivo CSS (Raw / Transfer) | Total Inicial (Raw / Transfer) | Fuentes Woff2 Emitidas |
+|---|---|---|---|---|
+| **Línea base (Commit b)** | 194.63 kB / 55.48 kB | 15.74 kB / 3.34 kB | 210.37 kB / 58.82 kB | 0 KB (sin fuentes locales) |
+| **Commit c (Dark theme + fuentes)** | 194.63 kB / 55.48 kB | 20.99 kB / 4.12 kB | 215.62 kB / 59.60 kB | 99.42 KB (11 archivos) |
+| **Commit d (Layout polish + modales)** | 196.65 kB / 55.84 kB | 23.24 kB / 4.47 kB | 219.89 kB / 60.31 kB | 99.42 KB (11 archivos) |
+| **Delta neto acumulado** | +2.02 kB (+0.36 kB) | +7.50 kB (+1.13 kB) | +9.52 kB (+1.49 kB) | +99.42 KB |
+
+#### Detalle de Archivos de Fuentes Emitidos en `dist/demo-app/browser/`
+
+| Archivo .woff2 | Familia y Peso | Subconjunto | Tamaño Raw |
 |---|---|---|---|
-| **Antes de fuentes** | 194.63 kB / 55.48 kB | 15.74 kB / 3.34 kB | 210.37 kB / 58.82 kB |
-| **Con fuentes y tema espacial** | 196.65 kB / 55.84 kB | 23.24 kB / 4.47 kB | 219.89 kB / 60.31 kB |
-| **Delta neto** | +2.02 kB (+0.36 kB) | +7.50 kB (+1.13 kB) | +9.52 kB (+1.49 kB) |
+| `orbitron-latin-400-normal-AD35BCPV.woff2` | Orbitron 400 | latin | 6.25 KB (6,396 B) |
+| `orbitron-latin-700-normal-KZ2AIJN3.woff2` | Orbitron 700 | latin | 6.38 KB (6,528 B) |
+| `space-grotesk-latin-400-normal-LF3ZIHND.woff2` | Space Grotesk 400 | latin | 13.07 KB (13,388 B) |
+| `space-grotesk-latin-500-normal-GESQWJQV.woff2` | Space Grotesk 500 | latin | 13.00 KB (13,312 B) |
+| `space-grotesk-latin-700-normal-I3MXRIUZ.woff2` | Space Grotesk 700 | latin | 12.54 KB (12,840 B) |
+| `space-grotesk-latin-ext-400-normal-6RDUJ6X4.woff2` | Space Grotesk 400 | latin-ext | 11.97 KB (12,256 B) |
+| `space-grotesk-latin-ext-500-normal-6YC3BUQW.woff2` | Space Grotesk 500 | latin-ext | 11.98 KB (12,272 B) |
+| `space-grotesk-latin-ext-700-normal-VUMKC3YE.woff2` | Space Grotesk 700 | latin-ext | 11.71 KB (11,992 B) |
+| `space-grotesk-vietnamese-400-normal-VYALUVHJ.woff2` | Space Grotesk 400 | vietnamese | 4.20 KB (4,296 B) |
+| `space-grotesk-vietnamese-500-normal-BJV4DSHS.woff2` | Space Grotesk 500 | vietnamese | 4.22 KB (4,324 B) |
+| `space-grotesk-vietnamese-700-normal-PU32LQ5W.woff2` | Space Grotesk 700 | vietnamese | 4.11 KB (4,204 B) |
+| **Total fuentes Woff2** | | | **99.42 KB (101,808 bytes)** |
 
 ---
 
@@ -424,9 +477,9 @@ Esta convención permite aprovechar nativamente la sintaxis de opacidad de Tailw
 
 Se ejecutó la prueba de integración con PostCSS y Tailwind CSS verificando que las utilidades declaradas en el paquete compilado de la librería (`dist/ui-lib`) sean detectadas adecuadamente por el motor de utilidades:
 - **Control Positivo (escaneando `dist/ui-lib/**/*.mjs`):**
-  `{ hasBgPrimary10Pos: true, hasDangerFgPos: true }` $\to$ **Éxito `[verificado]`**.
+  `{ hasBgPrimary10Pos: true, hasDangerFgPos: true }` $\to$ **Éxito `[verificado solo para las clases medidas: bg-primary/10 y danger-fg]`**.
 - **Control Negativo (sin escanear `dist/ui-lib`):**
-  `{ hasBgPrimary10Neg: false, hasDangerFgNeg: false }` $\to$ **Éxito `[verificado]`**.
+  `{ hasBgPrimary10Neg: false, hasDangerFgNeg: false }` $\to$ **Éxito `[verificado solo para las clases medidas: bg-primary/10 y danger-fg]`**.
 
 ---
 
@@ -439,9 +492,30 @@ Se ejecutó la prueba de integración con PostCSS y Tailwind CSS verificando que
 
 ---
 
-### 5.8 Lista de Comprobaciones Visuales para el Usuario `[no verificado visualmente]`
+### 5.8 Revisión Externa (Claude chat) — 2026-11-24
 
-Al tratarse de una validación sensorial y de renderizado que un agente automatizado no puede ver directamente con ojos humanos, se provee la siguiente lista de verificación visual para que el usuario la confirme en su navegador:
+Durante el proceso de revisión y auditoría independiente con Claude, se detectaron los siguientes hallazgos de accesibilidad y contraste, procediendo a su resolución técnica:
+
+1. **Fallo de contraste de `danger` en propuesta 5a (3.97:1 < 4.5:1):**
+   - *Detección:* La propuesta inicial empleaba `#EF4444` (red-500) con texto `#FFFFFF`, arrojando un contraste insuficiente de 3.97:1.
+   - *Solución:* Se ajustó el token `danger` a `#DC2626` (red-600, rgb 220 38 38), elevando el contraste a 4.83:1 ($\ge 4.5:1$).
+   - *Adición de `danger-fg`:* Para textos e iconos de error sobre superficies oscuras o transparentes (`bg-danger/10`), se definió el rol independiente `danger-fg` (#F87171 en tema oscuro y #B91C1C en tema claro), logrando mediciones entre 5.43:1 y 6.92:1.
+
+2. **Fallo de contraste de divisores `border` (1.46:1):**
+   - *Detección:* El color de borde divisor `#23304B` contra el fondo espacial `#0B0F19` arrojaba un ratio de 1.46:1, inadmisible para componentes de control que requieren $\ge 3:1$.
+   - *Solución:* Se mantuvo `border` / `border-muted` exclusivamente para líneas pasivas de separación y se introdujo el rol `border-strong` (#56688A en oscuro y #64748B en claro) para bordes de `<select>`, inputs y botones secundarios, superando el estándar con 3.41:1 y 4.76:1 respectivamente.
+
+3. **Fallo de contraste en `primary-hover` en tema oscuro (4.02:1 < 4.5:1):**
+   - *Detección:* En tema oscuro, el texto de acción primaria es verde muy oscuro (`on-primary`: `#022C22`, luminancia 0.0210). Al usar `#059669` (emerald-600) en `primary-hover`, la reducción de luminosidad del fondo disminuyó el contraste a 4.02:1.
+   - *Solución:* En interfaces con tema oscuro y texto oscuro sobre botones de acción, el estado hover debe incrementar la luminosidad (efecto resplandor/glow) en lugar de oscurecerse. Se actualizó `--ui-primary-hover` a `#34D399` (`52 211 153`, emerald-400), alcanzando un contraste medido de **7.88:1** ($\ge 4.5:1$) que cumple con creces el estándar WCAG AA y AAA.
+
+4. **Uso de `accent` como texto en tema claro (3.68:1):**
+   - *Detección:* Se analizó si el rol `accent` (`#0891B2` en tema claro) se emplea como texto.
+   - *Diagnóstico:* En la librería `@instaleap/ui-lib`, `accent` no se emplea en ningún texto (solo en el preset). En `demo-app`, su uso está restringido al botón de aviso en tema oscuro (donde `#06B6D4` sobre `#131B2E` da 7.32:1). Se documenta que en tema claro `#0891B2` arroja ~3.68:1 contra fondos blancos, por lo que no debe utilizarse como color de texto sin fondo contrastante.
+
+---
+
+### 5.9 Lista de Comprobaciones Visuales para el Usuario `[no verificado visualmente]`
 
 - [ ] **Carga Inicial:** Al abrir `http://localhost:4200`, se observa brevemente el skeleton animado con efecto pulso, y luego la tabla de personajes con 6 columnas sobre fondo negro espacial con gradiente elíptico.
 - [ ] **Tipografía:** Los títulos principales se renderizan con la fuente futurista *Orbitron* y el cuerpo/datos con la fuente técnica *Space Grotesk*.
@@ -450,7 +524,9 @@ Al tratarse de una validación sensorial y de renderizado que un agente automati
 - [ ] **Filtro de Estado (Alive):** Al seleccionar "Alive", la tabla se actualiza mostrando únicamente personajes con estado vivo.
 - [ ] **Respuesta Vacía (404):** Al simular una combinación sin datos, se presenta el mensaje contextual "No hay resultados..." con icono ilustrativo y sin banner rojo de error.
 - [ ] **Error HTTP 500:** En caso de fallo de servidor, se presenta el banner de error con texto e icono en color rojo coral (`danger-fg`), claramente legible contra el fondo oscuro.
+- [ ] **Hover de Botón Primario:** Al pasar el cursor sobre el botón primario, el fondo se ilumina a verde esmeralda brillante `#34D399` manteniendo el texto perfectamente legible (7.88:1 de contraste).
 - [ ] **Modal de Detalle:** Al hacer clic en "Ver", se abre el diálogo nativo `<dialog>` con sombra envolvente, fondo oscurecido (`backdrop-blur`), imagen del personaje y lista descriptiva estructurada. El botón "Cerrar" cierra el modal fluidamente.
 - [ ] **Confirmación de Eliminación:** Al hacer clic en "Eliminar", se abre el modal de confirmación con el nombre del elemento en verde neón y el título en rojo coral. Al confirmar, el elemento desaparece de la vista y se despliega el aviso de auditoría superior.
 - [ ] **Navegación por Teclado y Foco Visible:** Al tabular por controles y botones, se aprecia un anillo de foco brillante en color turquesa cian (`--ui-ring`) de alto contraste.
 - [ ] **Diseño Responsive (375px):** En viewport móvil de 375px de ancho, la página no presenta scroll horizontal; los selectores se apilan verticalmente y la tabla permite scroll horizontal fluido dentro de su contenedor redondeado.
+

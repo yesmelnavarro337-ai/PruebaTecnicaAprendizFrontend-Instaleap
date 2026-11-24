@@ -18,7 +18,7 @@
   --ui-border-muted: 30 41 59;      /* #1E293B (divider line) */
   --ui-border-strong: 86 104 138;   /* #56688A (accessible control border >= 3:1) */
   --ui-primary: 16 185 129;         /* #10B981 (portal neon green) */
-  --ui-primary-hover: 5 150 105;    /* #059669 (deep portal green) */
+  --ui-primary-hover: 52 211 153;   /* #34D399 (emerald-400, bright portal glow on hover, 7.88:1 with #022C22) */
   --ui-on-primary: 2 44 34;         /* #022C22 (dark emerald text >= 4.5:1) */
   --ui-danger: 220 38 38;           /* #DC2626 (red alert background) */
   --ui-danger-hover: 185 28 28;     /* #B91C1C (deep red hover) */
