@@ -9,7 +9,7 @@ import {
 import { TableAction, TableActionType, TableColumn } from './table.models';
 
 /**
- * Helper function to safely format any cell value into a displayable string.
+ * Helper function to safely format a cell value into a displayable string.
  * Primitives (string, number, boolean, bigint) are stringified.
  * null, undefined, objects and arrays are formatted as an em-dash ('—').
  */

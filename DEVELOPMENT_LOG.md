@@ -169,12 +169,13 @@ Se ejecutaron mutaciones deliberadas de código para corroborar la sensibilidad 
 - **Precómputo de celdas con `computed()`:** La función `formatCellValue()` se invoca dentro de `renderedRows = computed(...)` que mapea `rows()` a `RenderedRow<T>[]`. Las plantillas solo interpolan strings precalculados; nunca se llaman métodos desde expresiones de plantilla, evitando recálculos por ciclo de detección de cambios.
 - **`formatCellValue` sin `any`:** Recibe `unknown` y discrimina con typeof para primitivos (`string`, `number`, `boolean`, `bigint`). `null`, `undefined`, objetos y arreglos se muestran como `'—'`.
 - **Skeleton con `aria-busy` y `sr-only`:** `<tbody [attr.aria-busy]="loading()">` informa al árbol de accesibilidad. Texto `sr-only "Cargando"` aparece solo en la primera fila skeleton para evitar duplicados.
-- **Error con `role="alert"`:** La celda de error lleva `role="alert"` para que los lectores de pantalla anuncien el mensaje de forma reactiva al cambiar de estado.
+- **Error con `role="alert"` en contenedor interno:** La alerta de error lleva `role="alert"` en el `<div>` interno (dentro del `<td>` con `colspan`) para cumplir con la especificación de accesibilidad W3C, anunciando el mensaje reactivamente a lectores de pantalla.
+- **Tipado de Claves con `keyof T & string`:** La razón técnica de utilizar la intersección `keyof T & string` es **restringir las claves del objeto exclusivamente a propiedades de tipo texto** (descartando `number` y `symbol` que el operador `keyof T` incluye por definición en TypeScript). Esto garantiza que el encabezado y el valor de acceso a la propiedad sean compatibles con texto legible sin requerir conversiones.
 - **Responsive:** El contenedor usa `overflow-x-auto` para permitir desplazamiento horizontal en pantallas estrechas sin romper el layout.
 - **Referencia de fila garantizada:** `onAction(action, row)` recibe el objeto directamente del iterable `renderedRows()` que preserva las referencias del `signal` original. Se emite `{ action, row }` sin clonar, garantizando `toBe` en los tests.
 - **Contador único de ID:** No aplica (a diferencia de `UiSelect`, `UiTable` no requiere IDs DOM únicos ya que sus botones usan `aria-label` contextual en lugar de asociaciones `for/id`).
 
-#### Resultados de Experimentos de Mutación en UiTable (9/9 verificados)
+#### Resultados de Experimentos de Mutación en UiTable (10/10 verificados)
 
 1. **renders headers and cells correctly** — Mutación: `{{ col.header }}` → `'MUTATED_HEADER'`
    - Resultado Real: **2 tests fallaron** (Person host y Product host): `AssertionError: expected 'MUTATED_HEADER' to be 'Nombre'` / `expected 'MUTATED_HEADER' to be 'SKU'`
@@ -189,7 +190,7 @@ Se ejecutaron mutaciones deliberadas de código para corroborar la sensibilidad 
    - Resultado Real: **2 tests fallaron**: `AssertionError: expected ' EMPTY_MUTATION ' to contain 'No hay personas registradas'`
 
 5. **renders errorMessage with role="alert" and warning SVG when errorMessage is present** — Mutación: eliminar `role="alert"`
-   - Resultado Real: **2 tests fallaron**: `AssertionError: expected null not to be null` (querySelector de `td[role="alert"]` retornó null)
+   - Resultado Real: **2 tests fallaron**: `AssertionError: expected null not to be null` (querySelector de `[role="alert"]` retornó null)
 
 6. **strictly enforces state priority: loading > errorMessage > empty rows > data** — Mutación: invertir orden `@if (errorMessage())` antes que `@if (loading())`
    - Resultado Real: **3 tests fallaron**: skeleton, error, y priority tests con `expected +0 to be 5` y `expected null not to be null`
@@ -202,5 +203,49 @@ Se ejecutaron mutaciones deliberadas de código para corroborar la sensibilidad 
 
 9. **renders correctly with Product generic type and formats tags array as em-dash** — Mutación: `return '—'` → `if (Array.isArray(val)) return val.join(','); return '—'`
    - Resultado Real: **1 test falló**: arrays formateados como `'tech,pc'` en lugar de `'—'` (error implícito detectado por el test de Product host)
+
+10. **Mutación extra: `keyof T & string` → `string` en `TableColumn<T>`**:
+    - Resultado Real: **Fallo de compilación con TS7053 y TS2578**:
+      ```
+      X [ERROR] TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{}'.
+      X [ERROR] TS2578: Unused '@ts-expect-error' directive.
+      ```
+
+---
+
+## 3. Fase 3: Modelos de Dominio, RickAndMortyApiService y ExplorerStore
+
+### 3.1 Modelos Tipados y Verificación con la API Real (curl.exe)
+Se ejecutaron consultas HTTP reales contra la API de Rick and Morty verificando el esquema de datos:
+- `Character`: `id, name, status ('Alive' | 'Dead' | 'unknown'), species, type, gender, origin {name, url}, location {name, url}, image, episode: string[], url, created`.
+- `Episode`: `id, name, air_date, episode, characters: string[], url, created`.
+- `Location`: `id, name, type, dimension, residents: string[], url, created`.
+- `ApiResponse<T>`: `info { count, pages, next, prev }`, `results: readonly T[]`.
+- Todos los modelos se declararon con modificador `readonly` y sin `any`.
+
+### 3.2 RickAndMortyApiService y Manejo Seguro de 404
+- **Configuración:** Inyección de `HttpClient` y `API_BASE_URL` vía token `InjectionToken<string>`. Se agregó `provideHttpClient()` en `app.config.ts`.
+- **Filtros por Recurso:**
+  - `getCharacters(status: StatusFilter | null)`: Solo añade `HttpParams` con `status` cuando es distinto de `null`.
+  - `getEpisodes()` y `getLocations()`: No aceptan parámetro de status a nivel de firma TypeScript, impidiendo en tiempo de compilación el envío de parámetros ignorados por el backend.
+- **Type Guard para 404:** Se implementó `isNothingHereError(errorBody: unknown): errorBody is { readonly error: 'There is nothing here' }` discriminando con `typeof === 'object' && val !== null && 'error' in val` sin type-casts (`as`) ni `any`.
+- Si el status es 404 y el cuerpo es `{ error: 'There is nothing here' }`, emite `ApiResponse` vacía (`results: []`). Cualquier otro error HTTP o de red se propaga intacto.
+
+### 3.3 ExplorerStore con Signals y switchMap
+- **Decisión de Ámbito (Scope):** Declarado con `@Injectable()` sin `providedIn: 'root'`. Se provee en los `providers` del componente consumidor (`ExplorerComponent`) o entorno de pruebas. Esto enlaza el ciclo de vida del Store y de `takeUntilDestroyed()` a la vista: al destruir el componente, el store y sus señales se limpian automáticamente, evitando estado obsoleto, filtros fantasma o consumo innecesario de memoria.
+- **Signals y Computed:**
+  - Privados escribibles: `_resource`, `_statusFilter`, `_data`, `_loading`, `_error`.
+  - Expuestos `readonly`: `resource`, `statusFilter`, `data`, `loading`, `error`.
+  - Computeds tipados: `characters`, `episodes`, `locations`, `statusFilterEnabled`, `isEmpty`.
+- **Pipeline Reactivo:**
+  - `query = computed(() => ({ resource: this._resource(), status: ... }))`.
+  - `toObservable(this.query)` → `tap` (activa `loading=true`, limpia error y vacía data) → `switchMap` (cancela peticiones en curso ante cambios rápidos de query) → `catchError` interno mapeando a `{ kind: 'error', message }` → `subscribe` apagando `loading=false` al recibir la respuesta (sin `finalize`).
+  - Cero type-casts (`as`): La unión discriminada `FetchResult` permite que TypeScript infiera el tipo exacto de cada dataset sin aserciones inseguras.
+
+### 3.4 Resultados de Experimentos de Mutación en Fase 3 (Verificados)
+1. **RickAndMortyApiService (Transformación de 404 a vacío):**
+   - Al cambiar `return of(createEmptyApiResponse<T>())` por `return throwError(() => err)`, falló el test `transforms 404 with exact body { error: "There is nothing here" } into empty ApiResponse` con `AssertionError: expected true to be false`.
+2. **ExplorerStore (Cancelación de peticiones concurrentes con switchMap):**
+   - Al cambiar `switchMap` por `mergeMap`, falló el test `race condition: switching resources quickly cancels earlier request` con `AssertionError: expected false to be true` en `expect(reqEpisode.cancelled).toBe(true)`.
 
 **Git status tras todas las reversiones:** `M projects/ui-lib/src/public-api.ts` y directorio table/ sin rastrear (archivos nuevos aún no commiteados). Todos los archivos originales quedaron restaurados correctamente. Reversión via `fs.writeFileSync` del contenido original — equivalente a `git checkout --`.

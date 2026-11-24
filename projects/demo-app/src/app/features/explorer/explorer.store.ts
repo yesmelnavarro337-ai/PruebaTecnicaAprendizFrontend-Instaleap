@@ -1,0 +1,263 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { catchError, map, Observable, of, switchMap, tap } from 'rxjs';
+import { RickAndMortyApiService } from '../../core/api/rick-and-morty-api.service';
+import { ResourceType, StatusFilter } from '../../core/models/api.model';
+import { Character } from '../../core/models/character.model';
+import { Episode } from '../../core/models/episode.model';
+import { Location } from '../../core/models/location.model';
+
+/**
+ * Discriminated union representing the loaded dataset in the explorer store.
+ */
+export type ExplorerData =
+  | { readonly resource: 'character'; readonly items: readonly Character[] }
+  | { readonly resource: 'episode'; readonly items: readonly Episode[] }
+  | { readonly resource: 'location'; readonly items: readonly Location[] };
+
+/**
+ * Internal query parameter state consumed by the reactive pipeline.
+ */
+interface QueryState {
+  readonly resource: ResourceType;
+  readonly status: StatusFilter | null;
+}
+
+/**
+ * Discriminated union of fetch outcomes inside switchMap to guarantee zero type-casts.
+ */
+type FetchResult =
+  | {
+      readonly kind: 'success';
+      readonly resource: 'character';
+      readonly items: readonly Character[];
+    }
+  | {
+      readonly kind: 'success';
+      readonly resource: 'episode';
+      readonly items: readonly Episode[];
+    }
+  | {
+      readonly kind: 'success';
+      readonly resource: 'location';
+      readonly items: readonly Location[];
+    }
+  | {
+      readonly kind: 'empty';
+      readonly resource: ResourceType;
+    }
+  | {
+      readonly kind: 'error';
+      readonly resource: ResourceType;
+      readonly message: string;
+    };
+
+/**
+ * Feature state management store for the Rick and Morty Explorer.
+ *
+ * Scoping Decision:
+ * Decorated with @Injectable() without { providedIn: 'root' }.
+ * Provided within the `providers` of `ExplorerComponent` (or testing module) to tie
+ * its lifecycle to the component view. When the user navigates away, the store,
+ * its signals, and takeUntilDestroyed() are garbage-collected cleanly, preventing
+ * state leaks and stale filters across route transitions.
+ */
+@Injectable()
+export class ExplorerStore {
+  private readonly api = inject(RickAndMortyApiService);
+
+  // Private writable signals
+  private readonly _resource = signal<ResourceType>('character');
+  private readonly _statusFilter = signal<StatusFilter | null>(null);
+  private readonly _data = signal<ExplorerData>({
+    resource: 'character',
+    items: [],
+  });
+  private readonly _loading = signal<boolean>(false);
+  private readonly _error = signal<string | null>(null);
+
+  // Public readonly signals
+  readonly resource = this._resource.asReadonly();
+  readonly statusFilter = this._statusFilter.asReadonly();
+  readonly data = this._data.asReadonly();
+  readonly loading = this._loading.asReadonly();
+  readonly error = this._error.asReadonly();
+
+  // Computed views
+  readonly characters = computed<readonly Character[]>(() => {
+    const d = this._data();
+    return d.resource === 'character' ? d.items : [];
+  });
+
+  readonly episodes = computed<readonly Episode[]>(() => {
+    const d = this._data();
+    return d.resource === 'episode' ? d.items : [];
+  });
+
+  readonly locations = computed<readonly Location[]>(() => {
+    const d = this._data();
+    return d.resource === 'location' ? d.items : [];
+  });
+
+  readonly statusFilterEnabled = computed<boolean>(
+    () => this._resource() === 'character',
+  );
+
+  readonly isEmpty = computed<boolean>(
+    () => !this._loading() && this._error() === null && this._data().items.length === 0,
+  );
+
+  private readonly query = computed<QueryState>(() => ({
+    resource: this._resource(),
+    status: this._resource() === 'character' ? this._statusFilter() : null,
+  }));
+
+  constructor() {
+    toObservable(this.query)
+      .pipe(
+        tap((q) => {
+          this._loading.set(true);
+          this._error.set(null);
+          this.resetDataForResource(q.resource);
+        }),
+        switchMap((q) => this.fetchByQuery(q)),
+        takeUntilDestroyed(),
+      )
+      .subscribe((result) => {
+        // Loading is turned off upon receiving the result (NOT in finalize)
+        this._loading.set(false);
+
+        if (result.kind === 'success') {
+          this._error.set(null);
+          if (result.resource === 'character') {
+            this._data.set({ resource: 'character', items: result.items });
+          } else if (result.resource === 'episode') {
+            this._data.set({ resource: 'episode', items: result.items });
+          } else {
+            this._data.set({ resource: 'location', items: result.items });
+          }
+        } else if (result.kind === 'empty') {
+          this._error.set(null);
+          this.resetDataForResource(result.resource);
+        } else if (result.kind === 'error') {
+          this._error.set(result.message);
+          this.resetDataForResource(result.resource);
+        }
+      });
+  }
+
+  /**
+   * Switches the active resource. When changing resources, sets the new resource
+   * and resets statusFilter to null in the SAME tick.
+   */
+  selectResource(newResource: ResourceType): void {
+    if (this._resource() !== newResource) {
+      this._resource.set(newResource);
+      this._statusFilter.set(null);
+    }
+  }
+
+  /**
+   * Changes the status filter for characters. Ignored if active resource is not 'character'.
+   */
+  selectStatus(newStatus: StatusFilter | null): void {
+    if (this._resource() === 'character') {
+      if (this._statusFilter() !== newStatus) {
+        this._statusFilter.set(newStatus);
+      }
+    }
+  }
+
+  private resetDataForResource(res: ResourceType): void {
+    if (res === 'character') {
+      this._data.set({ resource: 'character', items: [] });
+    } else if (res === 'episode') {
+      this._data.set({ resource: 'episode', items: [] });
+    } else {
+      this._data.set({ resource: 'location', items: [] });
+    }
+  }
+
+  private fetchByQuery(q: QueryState): Observable<FetchResult> {
+    if (q.resource === 'character') {
+      return this.api.getCharacters(q.status).pipe(
+        map((res): FetchResult => {
+          if (res.results.length === 0) {
+            return { kind: 'empty', resource: 'character' };
+          }
+          return {
+            kind: 'success',
+            resource: 'character',
+            items: res.results,
+          };
+        }),
+        catchError((err: unknown): Observable<FetchResult> =>
+          of({
+            kind: 'error',
+            resource: 'character',
+            message: this.mapErrorMessage(err),
+          }),
+        ),
+      );
+    }
+
+    if (q.resource === 'episode') {
+      return this.api.getEpisodes().pipe(
+        map((res): FetchResult => {
+          if (res.results.length === 0) {
+            return { kind: 'empty', resource: 'episode' };
+          }
+          return {
+            kind: 'success',
+            resource: 'episode',
+            items: res.results,
+          };
+        }),
+        catchError((err: unknown): Observable<FetchResult> =>
+          of({
+            kind: 'error',
+            resource: 'episode',
+            message: this.mapErrorMessage(err),
+          }),
+        ),
+      );
+    }
+
+    return this.api.getLocations().pipe(
+      map((res): FetchResult => {
+        if (res.results.length === 0) {
+          return { kind: 'empty', resource: 'location' };
+        }
+        return {
+          kind: 'success',
+          resource: 'location',
+          items: res.results,
+        };
+      }),
+      catchError((err: unknown): Observable<FetchResult> =>
+        of({
+          kind: 'error',
+          resource: 'location',
+          message: this.mapErrorMessage(err),
+        }),
+      ),
+    );
+  }
+
+  private mapErrorMessage(err: unknown): string {
+    if (err instanceof HttpErrorResponse) {
+      if (err.status === 0) {
+        return 'No hay conexión con el servidor. Verifique su conexión a internet.';
+      }
+      if (err.status >= 500 && err.status < 600) {
+        return `Error del servidor (${err.status}). Por favor intente más tarde.`;
+      }
+      if (err.status === 404) {
+        return 'El recurso solicitado no fue encontrado (404).';
+      }
+      return `Error de comunicación (${err.status}): ${err.message}`;
+    }
+    return 'Ocurrió un error inesperado al procesar la solicitud.';
+  }
+}
