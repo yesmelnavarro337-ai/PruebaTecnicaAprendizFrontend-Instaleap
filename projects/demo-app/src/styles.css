@@ -38,3 +38,66 @@ body {
   color: rgb(var(--ui-on-surface));
   min-height: 100dvh;
 }
+
+/* Fixed CSS-only Cosmic Background */
+.background-fixed {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% -10%, #0e2624 0%, #04070b 55%);
+}
+
+.aurora {
+  position: absolute;
+  width: 55vw;
+  height: 55vw;
+  border-radius: 50%;
+  filter: blur(100px);
+  opacity: 0.12;
+  animation: drift 24s ease-in-out infinite alternate;
+}
+
+.aurora-1 {
+  background: rgb(var(--ui-primary));
+  left: -20%;
+  top: 15%;
+}
+
+.aurora-2 {
+  background: rgb(var(--ui-accent));
+  right: -20%;
+  top: 35%;
+  animation-delay: -12s;
+}
+
+.hud-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.055;
+  background-image: linear-gradient(rgba(68, 217, 230, 0.7) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(68, 217, 230, 0.7) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(to bottom, black 0%, transparent 85%);
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 85%);
+}
+
+.stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0.45;
+  background-image: radial-gradient(circle, white 0 1px, transparent 1.4px),
+                    radial-gradient(circle, rgb(var(--ui-accent)) 0 1px, transparent 1.4px);
+  background-position: 0 0, 35px 42px;
+  background-size: 93px 93px, 137px 137px;
+}
+
+@keyframes drift {
+  to { transform: translate(15vw, -6vh) scale(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora {
+    animation: none !important;
+  }
+}

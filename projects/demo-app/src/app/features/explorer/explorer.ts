@@ -49,8 +49,8 @@ export type ActiveDetail =
   imports: [UiSelect, UiTable, UiCard, UiButton, AppModal],
   template: `
     <div class="space-y-6">
-      <!-- Controls bar: Resource selector and Status filter -->
-      <section class="rounded-xl border border-border bg-surface p-5 sm:p-6 shadow-sm">
+      <!-- Controls bar: Sticky glass panel with alpha >= 0.92, backdrop blur and strong border -->
+      <section class="sticky top-4 z-20 rounded-2xl border border-border bg-[rgba(10,17,24,0.92)] p-5 sm:p-6 shadow-2xl backdrop-blur-xl">
         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <!-- Resource selection -->
           <div>
@@ -85,7 +85,7 @@ export type ActiveDetail =
 
       <!-- Deletion audit log banner -->
       @if (lastDeletedSummary(); as summary) {
-        <div class="flex items-center justify-between rounded-lg border border-border-strong bg-surface-muted p-4 text-xs font-medium text-on-surface">
+        <div class="flex items-center justify-between rounded-xl border border-border-strong bg-[rgba(10,17,24,0.92)] p-4 text-xs font-medium text-on-surface shadow-lg backdrop-blur-md">
           <div class="flex items-center gap-2">
             <span class="h-2 w-2 rounded-full bg-danger-fg"></span>
             <span>{{ summary }}</span>
@@ -100,8 +100,22 @@ export type ActiveDetail =
         </div>
       }
 
-      <!-- Resource Table -->
-      <section class="w-full max-w-full">
+      <!-- Resource Table Container: Glass card with alpha >= 0.92 and section header -->
+      <section class="w-full max-w-full rounded-2xl border border-border bg-[rgba(10,17,24,0.92)] p-5 sm:p-6 shadow-2xl backdrop-blur-xl space-y-4">
+        <div class="flex items-center justify-between border-b border-border/70 pb-3">
+          <div>
+            <span class="font-mono text-[11px] font-semibold tracking-wider text-accent uppercase">
+              RESULTADOS DE EXPLORACIÓN
+            </span>
+            <h2 class="text-base sm:text-lg font-bold text-on-surface font-sans">
+              {{ currentResourceTitle() }}
+            </h2>
+          </div>
+          <div class="font-mono text-xs text-on-surface-muted">
+            {{ store.loading() ? 'Sincronizando...' : (store.error() ? 'Error' : 'Listo') }}
+          </div>
+        </div>
+
         @switch (store.resource()) {
           @case ('character') {
             <ui-table
@@ -242,7 +256,7 @@ export type ActiveDetail =
       >
         @if (recordToDelete(); as toDelete) {
           <div class="space-y-4">
-            <h3 class="font-display text-base font-bold text-danger-fg">
+            <h3 class="text-base font-bold text-danger-fg font-sans">
               Confirmar Eliminación
             </h3>
             <p class="text-sm text-on-surface">
@@ -288,6 +302,22 @@ export class AppExplorer {
   readonly activeDetail = signal<ActiveDetail | null>(null);
   readonly recordToDelete = signal<ActiveDetail | null>(null);
   readonly lastDeletedSummary = signal<string | null>(null);
+
+  /**
+   * Title for the active resource section.
+   */
+  protected readonly currentResourceTitle = computed<string>(() => {
+    switch (this.store.resource()) {
+      case 'character':
+        return 'Personajes Multiversales';
+      case 'episode':
+        return 'Episodios y Transmisiones';
+      case 'location':
+        return 'Ubicaciones y Dimensiones';
+      default:
+        return 'Explorador';
+    }
+  });
 
   /**
    * Computes a contextual empty message based on active status filter.
