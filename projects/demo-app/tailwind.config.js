@@ -10,14 +10,16 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        display: ['Orbitron', 'sans-serif'],
+        display: ['Bangers', 'sans-serif'],
         sans: ['"Space Grotesk"', 'sans-serif'],
       },
       colors: {
-        'demo-purple': 'rgb(var(--demo-purple-accent) / <alpha-value>)',
+        'demo-glow': 'rgb(182 243 75 / <alpha-value>)',
+        'demo-cyan': 'rgb(68 217 230 / <alpha-value>)',
       },
       boxShadow: {
         'portal-glow': 'var(--demo-portal-glow)',
+        'cyan-glow': 'var(--demo-cyan-glow)',
       },
     },
   },
