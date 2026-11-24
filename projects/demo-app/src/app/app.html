@@ -2,7 +2,7 @@
   <header class="mb-8 border-b border-surface-200 pb-4">
     <h1 class="text-3xl font-bold text-surface-900">{{ title() }} - Showcase UiLibrary</h1>
     <p class="text-sm text-surface-600 mt-1">
-      Demostración de UiButton, UiCard y UiSelect con diseño accesible y tokens semánticos.
+      Demostración de UiButton, UiCard, UiSelect y UiTable con diseño accesible y tokens semánticos.
     </p>
     <div class="mt-4 flex flex-wrap gap-4">
       <div class="p-3 bg-surface-100 rounded-md border border-surface-300">
@@ -19,6 +19,33 @@
       </div>
     </div>
   </header>
+
+  <!-- Showcase UiTable -->
+  <section class="mb-12">
+    <h2 class="text-xl font-semibold mb-4 text-surface-800">0. Showcase UiTable (Estados y Acciones)</h2>
+
+    <!-- State controls -->
+    <div class="mb-4 flex flex-wrap items-center gap-3">
+      <ui-button label="Mostrar Datos" variant="primary" size="sm" (clicked)="setTableData()" />
+      <ui-button label="Estado Vacío" variant="secondary" size="sm" (clicked)="setTableEmpty()" />
+      <ui-button label="Cargando..." variant="secondary" size="sm" (clicked)="setTableLoading()" />
+      <ui-button label="Simular Error" variant="danger" size="sm" (clicked)="setTableError()" />
+    </div>
+
+    <div class="mb-3 p-3 bg-surface-100 rounded-md border border-surface-300 inline-block">
+      <span class="font-medium text-xs text-surface-700">Acción UiTable: </span>
+      <span class="text-xs font-semibold text-primary-700">{{ tableActionLog() }}</span>
+    </div>
+
+    <ui-table
+      [columns]="tableColumns"
+      [rows]="tableRows()"
+      [loading]="tableLoading()"
+      [errorMessage]="tableError()"
+      emptyMessage="No hay empleados registrados en el sistema."
+      (actionTriggered)="onTableAction($event)"
+    />
+  </section>
 
   <!-- Showcase UiSelect -->
   <section class="mb-12">

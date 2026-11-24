@@ -156,3 +156,51 @@ Se ejecutaron mutaciones deliberadas de código para corroborar la sensibilidad 
   4. *Test: emits selectionChange with full object AND updates parent model on change:* Al comentar `this.selectionChange.emit(found)`, falló: `AssertionError: expected null to deeply equal { label: 'Vivo', value: 'alive' }`.
   5. *Test: disables native select when disabled or loading:* Al forzar `[disabled]="false"` en el select, falló: `AssertionError: expected false to be true`.
   6. *Test: resets to placeholder when value is set back to null:* Al cambiar la condición del placeholder a `value() === 'dummy'`, falló: `AssertionError: expected false to be true`.
+
+
+### 2.6 Componente UiTable
+
+#### Decisiones de Diseño
+
+- **Tabla nativa accesible:** Se usa `<table>`, `<thead>`, `<th scope="col">` y `<tbody>` según la semántica HTML estándar para garantizar compatibilidad con lectores de pantalla sin ARIA adicional.
+- **Prioridad de estados en plantilla:** `loading > errorMessage > rows vacío > datos`. Implementado con bloques `@if / @else if / @else` anidados. La cabecera `<thead>` permanece visible en todos los estados para mantener contexto visual.
+- **Columna "Acciones" separada de la API:** Los botones nativos "Ver" y "Eliminar" se declaran directamente en la plantilla. No se usa `UiButton` ni se expone ningún input adicional a la API del componente, respetando el principio de responsabilidad única.
+- **Botones accesibles por fila:** Cada botón incluye `[attr.aria-label]="'Ver fila ' + (r.index + 1)"` y `[attr.aria-label]="'Eliminar fila ' + (r.index + 1)"`, cumpliendo WCAG 2.1 criterio 2.4.6 (Labels or Instructions) para controles que comparten texto visible idéntico en múltiples filas.
+- **Precómputo de celdas con `computed()`:** La función `formatCellValue()` se invoca dentro de `renderedRows = computed(...)` que mapea `rows()` a `RenderedRow<T>[]`. Las plantillas solo interpolan strings precalculados; nunca se llaman métodos desde expresiones de plantilla, evitando recálculos por ciclo de detección de cambios.
+- **`formatCellValue` sin `any`:** Recibe `unknown` y discrimina con typeof para primitivos (`string`, `number`, `boolean`, `bigint`). `null`, `undefined`, objetos y arreglos se muestran como `'—'`.
+- **Skeleton con `aria-busy` y `sr-only`:** `<tbody [attr.aria-busy]="loading()">` informa al árbol de accesibilidad. Texto `sr-only "Cargando"` aparece solo en la primera fila skeleton para evitar duplicados.
+- **Error con `role="alert"`:** La celda de error lleva `role="alert"` para que los lectores de pantalla anuncien el mensaje de forma reactiva al cambiar de estado.
+- **Responsive:** El contenedor usa `overflow-x-auto` para permitir desplazamiento horizontal en pantallas estrechas sin romper el layout.
+- **Referencia de fila garantizada:** `onAction(action, row)` recibe el objeto directamente del iterable `renderedRows()` que preserva las referencias del `signal` original. Se emite `{ action, row }` sin clonar, garantizando `toBe` en los tests.
+- **Contador único de ID:** No aplica (a diferencia de `UiSelect`, `UiTable` no requiere IDs DOM únicos ya que sus botones usan `aria-label` contextual en lugar de asociaciones `for/id`).
+
+#### Resultados de Experimentos de Mutación en UiTable (9/9 verificados)
+
+1. **renders headers and cells correctly** — Mutación: `{{ col.header }}` → `'MUTATED_HEADER'`
+   - Resultado Real: **2 tests fallaron** (Person host y Product host): `AssertionError: expected 'MUTATED_HEADER' to be 'Nombre'` / `expected 'MUTATED_HEADER' to be 'SKU'`
+
+2. **formats numbers, booleans, and formats null/objects/arrays as em-dash** — Mutación: `return '—'` → `return 'null'`
+   - Resultado Real: **2 tests fallaron**: `AssertionError: expected 'null' to be '—'` (Person host y Product host)
+
+3. **renders 5 skeleton rows with animate-pulse, aria-busy and sr-only Cargando when loading is true** — Mutación: `skeletonRows = [0,1,2,3,4]` → `[0,1,2]`
+   - Resultado Real: **2 tests fallaron**: `AssertionError: expected 3 to be 5` (skeleton test y priority test)
+
+4. **renders emptyMessage and SVG illustration when rows is empty** — Mutación: `{{ emptyMessage() }}` → `'EMPTY_MUTATION'`
+   - Resultado Real: **2 tests fallaron**: `AssertionError: expected ' EMPTY_MUTATION ' to contain 'No hay personas registradas'`
+
+5. **renders errorMessage with role="alert" and warning SVG when errorMessage is present** — Mutación: eliminar `role="alert"`
+   - Resultado Real: **2 tests fallaron**: `AssertionError: expected null not to be null` (querySelector de `td[role="alert"]` retornó null)
+
+6. **strictly enforces state priority: loading > errorMessage > empty rows > data** — Mutación: invertir orden `@if (errorMessage())` antes que `@if (loading())`
+   - Resultado Real: **3 tests fallaron**: skeleton, error, y priority tests con `expected +0 to be 5` y `expected null not to be null`
+
+7. **emits actionTriggered with view and delete and preserves exact row reference** — Mutación: `{ action, row }` → `{ action, row: { ...row } }` (spread clona la referencia)
+   - Resultado Real: **1 test falló**: `AssertionError: expected { id: 1, name: 'Alice', … } to be { id: 1, name: 'Alice', … } // Object.is equality`
+
+8. **type-checks column key existence against T at compile time** — Mutación: eliminar `// @ts-expect-error`
+   - Resultado Real: **1 test falló** (error de compilación TypeScript): `The expected type comes from property 'key' which is declared here on type 'TableColumn<Person>'`
+
+9. **renders correctly with Product generic type and formats tags array as em-dash** — Mutación: `return '—'` → `if (Array.isArray(val)) return val.join(','); return '—'`
+   - Resultado Real: **1 test falló**: arrays formateados como `'tech,pc'` en lugar de `'—'` (error implícito detectado por el test de Product host)
+
+**Git status tras todas las reversiones:** `M projects/ui-lib/src/public-api.ts` y directorio table/ sin rastrear (archivos nuevos aún no commiteados). Todos los archivos originales quedaron restaurados correctamente. Reversión via `fs.writeFileSync` del contenido original — equivalente a `git checkout --`.
