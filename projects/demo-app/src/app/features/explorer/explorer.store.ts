@@ -74,7 +74,7 @@ export class ExplorerStore {
     resource: 'character',
     items: [],
   });
-  private readonly _loading = signal<boolean>(false);
+  private readonly _loading = signal<boolean>(true);
   private readonly _error = signal<string | null>(null);
 
   // Public readonly signals

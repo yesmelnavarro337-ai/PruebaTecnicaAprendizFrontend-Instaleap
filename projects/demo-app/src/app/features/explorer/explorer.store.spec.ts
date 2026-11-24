@@ -86,6 +86,11 @@ describe('ExplorerStore', () => {
     httpTesting.verify();
   });
 
+  it('initializes with loading as true and isEmpty as false before the first effects flush', () => {
+    expect(store.loading()).toBe(true);
+    expect(store.isEmpty()).toBe(false);
+  });
+
   it('triggers initial fetch for characters on construction', () => {
     TestBed.flushEffects();
 
