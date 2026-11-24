@@ -1,0 +1,284 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+import { RickAndMortyApiService } from '../../core/api/rick-and-morty-api.service';
+import { ApiResponse } from '../../core/models/api.model';
+import { Character } from '../../core/models/character.model';
+import { Episode } from '../../core/models/episode.model';
+import { Location } from '../../core/models/location.model';
+import { AppExplorer } from './explorer';
+
+describe('AppExplorer Component', () => {
+  let fixture: ComponentFixture<AppExplorer>;
+  let component: AppExplorer;
+  let rootEl: HTMLElement;
+  let mockApiService: {
+    getCharacters: ReturnType<typeof vi.fn>;
+    getEpisodes: ReturnType<typeof vi.fn>;
+    getLocations: ReturnType<typeof vi.fn>;
+  };
+
+  const mockCharacters: ApiResponse<Character> = {
+    info: { count: 1, pages: 1, next: null, prev: null },
+    results: [
+      {
+        id: 1,
+        name: 'Rick Sanchez',
+        status: 'Alive',
+        species: 'Human',
+        type: 'Scientist',
+        gender: 'Male',
+        origin: { name: 'Earth (C-137)', url: '' },
+        location: { name: 'Citadel of Ricks', url: '' },
+        image: 'https://rickandmortyapi.com/api/character/avatar/1.jpeg',
+        episode: ['https://rickandmortyapi.com/api/episode/1'],
+        url: 'https://rickandmortyapi.com/api/character/1',
+        created: '2017-11-04T18:48:46.250Z',
+      },
+    ],
+  };
+
+  const mockEpisodes: ApiResponse<Episode> = {
+    info: { count: 1, pages: 1, next: null, prev: null },
+    results: [
+      {
+        id: 1,
+        name: 'Pilot',
+        air_date: 'December 2, 2013',
+        episode: 'S01E01',
+        characters: ['https://rickandmortyapi.com/api/character/1'],
+        url: 'https://rickandmortyapi.com/api/episode/1',
+        created: '2017-11-10T12:56:33.798Z',
+      },
+    ],
+  };
+
+  const mockLocations: ApiResponse<Location> = {
+    info: { count: 1, pages: 1, next: null, prev: null },
+    results: [
+      {
+        id: 1,
+        name: 'Earth (C-137)',
+        type: 'Planet',
+        dimension: 'Dimension C-137',
+        residents: [],
+        url: '',
+        created: '',
+      },
+    ],
+  };
+
+  beforeAll(() => {
+    // Stubs for native HTMLDialogElement in jsdom
+    if (typeof HTMLDialogElement.prototype.showModal !== 'function') {
+      HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+        this.setAttribute('open', '');
+        Object.defineProperty(this, 'open', { configurable: true, get: () => true });
+      };
+    }
+    if (typeof HTMLDialogElement.prototype.close !== 'function') {
+      HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+        this.removeAttribute('open');
+        Object.defineProperty(this, 'open', { configurable: true, get: () => false });
+      };
+    }
+  });
+
+  beforeEach(async () => {
+    mockApiService = {
+      getCharacters: vi.fn().mockReturnValue(of(mockCharacters)),
+      getEpisodes: vi.fn().mockReturnValue(of(mockEpisodes)),
+      getLocations: vi.fn().mockReturnValue(of(mockLocations)),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [AppExplorer],
+      providers: [
+        { provide: RickAndMortyApiService, useValue: mockApiService },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(AppExplorer);
+    component = fixture.componentInstance;
+    rootEl = fixture.nativeElement;
+  });
+
+  it('initial load shows 5 Character headers and character rows', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(mockApiService.getCharacters).toHaveBeenCalledWith(null);
+
+    const ths = rootEl.querySelectorAll('thead th');
+    // 5 data columns + 1 Acciones column = 6
+    expect(ths.length).toBe(6);
+    expect(ths[0].textContent?.trim()).toBe('ID');
+    expect(ths[1].textContent?.trim()).toBe('Nombre');
+    expect(ths[2].textContent?.trim()).toBe('Estado');
+    expect(ths[3].textContent?.trim()).toBe('Especie');
+    expect(ths[4].textContent?.trim()).toBe('Género');
+    expect(ths[5].textContent?.trim()).toBe('Acciones');
+
+    const tds = rootEl.querySelectorAll('tbody tr td');
+    expect(tds[0].textContent?.trim()).toBe('1');
+    expect(tds[1].textContent?.trim()).toBe('Rick Sanchez');
+    expect(tds[2].textContent?.trim()).toBe('Alive');
+    expect(tds[3].textContent?.trim()).toBe('Human');
+    expect(tds[4].textContent?.trim()).toBe('Male');
+  });
+
+  it('selecting Episodes sends request WITHOUT status, updates headers, disables filter and shows explanation', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+
+    // Change resource to episodes
+    component.store.selectResource('episode');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(mockApiService.getEpisodes).toHaveBeenCalledTimes(1);
+
+    // Check episode table headers: ID, Nombre, Código, Fecha de emisión, Acciones
+    const ths = rootEl.querySelectorAll('thead th');
+    expect(ths.length).toBe(5);
+    expect(ths[0].textContent?.trim()).toBe('ID');
+    expect(ths[1].textContent?.trim()).toBe('Nombre');
+    expect(ths[2].textContent?.trim()).toBe('Código');
+    expect(ths[3].textContent?.trim()).toBe('Fecha de emisión');
+    expect(ths[4].textContent?.trim()).toBe('Acciones');
+
+    // Explanation message is visible
+    expect(rootEl.textContent).toContain(
+      'El filtro de estado solo está disponible para Characters.',
+    );
+  });
+
+  it('selecting Alive triggers request with status=alive query param', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+
+    component.store.selectStatus('alive');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(mockApiService.getCharacters).toHaveBeenCalledWith('alive');
+    expect(component.store.statusFilter()).toBe('alive');
+  });
+
+  it('404 empty response shows contextual empty message and NO error alert banner', () => {
+    mockApiService.getCharacters.mockReturnValue(
+      of({
+        info: { count: 0, pages: 0, next: null, prev: null },
+        results: [],
+      }),
+    );
+
+    const emptyFixture = TestBed.createComponent(AppExplorer);
+    emptyFixture.detectChanges();
+    TestBed.flushEffects();
+    emptyFixture.detectChanges();
+
+    expect(emptyFixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    expect(emptyFixture.nativeElement.textContent).toContain('No hay resultados.');
+  });
+
+  it('HTTP 500 error displays error banner with role="alert"', () => {
+    mockApiService.getCharacters.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 500,
+            statusText: 'Internal Server Error',
+          }),
+      ),
+    );
+
+    const errorFixture = TestBed.createComponent(AppExplorer);
+    errorFixture.detectChanges();
+    TestBed.flushEffects();
+    errorFixture.detectChanges();
+
+    const alert = errorFixture.nativeElement.querySelector('[role="alert"]');
+    expect(alert).not.toBeNull();
+    expect(alert?.textContent).toContain('Error del servidor (500)');
+  });
+
+  it('"view" action opens modal displaying all resource fields and close button closes it', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    // Click "Ver fila 1"
+    const viewButton = rootEl.querySelector(
+      'button[aria-label="Ver fila 1"]',
+    ) as HTMLButtonElement;
+    expect(viewButton).not.toBeNull();
+    viewButton.click();
+    fixture.detectChanges();
+
+    // Detail modal is open
+    const detailDialog = rootEl.querySelectorAll('dialog')[0];
+    expect(detailDialog.hasAttribute('open') || detailDialog.open).toBe(true);
+
+    // Verify all character fields are rendered
+    expect(detailDialog.textContent).toContain('Rick Sanchez');
+    expect(detailDialog.textContent).toContain('Scientist');
+    expect(detailDialog.textContent).toContain('Earth (C-137)');
+    expect(detailDialog.textContent).toContain('Citadel of Ricks');
+    expect(detailDialog.textContent).toContain('1 apariciones');
+
+    const img = detailDialog.querySelector('img');
+    expect(img).not.toBeNull();
+    expect(img?.getAttribute('src')).toBe(mockCharacters.results[0].image);
+    expect(img?.getAttribute('alt')).toBe('Rick Sanchez');
+
+    // Click Close button inside detail card
+    const closeBtn = detailDialog.querySelector('ui-button') as HTMLElement;
+    closeBtn.querySelector('button')?.click();
+    fixture.detectChanges();
+
+    expect(component.activeDetail()).toBeNull();
+  });
+
+  it('"delete" action opens confirmation modal and confirming removes record locally and shows summary', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    // Click "Eliminar fila 1"
+    const deleteBtn = rootEl.querySelector(
+      'button[aria-label="Eliminar fila 1"]',
+    ) as HTMLButtonElement;
+    expect(deleteBtn).not.toBeNull();
+    deleteBtn.click();
+    fixture.detectChanges();
+
+    // Confirmation dialog is open
+    const confirmDialog = rootEl.querySelectorAll('dialog')[1];
+    expect(confirmDialog.textContent).toContain('Confirmar Eliminación');
+    expect(confirmDialog.textContent).toContain('Rick Sanchez');
+
+    // Click Eliminar button in modal
+    const buttons = confirmDialog.querySelectorAll('button');
+    let confirmDeleteBtn: HTMLButtonElement | null = null;
+    buttons.forEach((btn) => {
+      if (btn.textContent?.trim() === 'Eliminar') {
+        confirmDeleteBtn = btn;
+      }
+    });
+
+    expect(confirmDeleteBtn).not.toBeNull();
+    confirmDeleteBtn!.click();
+    fixture.detectChanges();
+
+    // Record was removed locally
+    expect(component.store.characters().length).toBe(0);
+    // Audit summary banner is displayed
+    expect(rootEl.textContent).toContain(
+      'Registro eliminado localmente: [character] Rick Sanchez (ID: 1)',
+    );
+  });
+});
