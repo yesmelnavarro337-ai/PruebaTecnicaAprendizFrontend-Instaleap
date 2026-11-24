@@ -247,6 +247,28 @@ describe('ExplorerStore', () => {
     expect(store.isEmpty()).toBe(false); // error is not empty
   });
 
+  it('recovers from error: switching resource after HTTP error dispatches a new request and updates state', () => {
+    TestBed.flushEffects();
+    const reqInitial = httpTesting.expectOne(`${testBaseUrl}/character`);
+    reqInitial.flush('Server Error', { status: 500, statusText: 'Internal Server Error' });
+
+    expect(store.error()).toContain('Error del servidor (500)');
+    expect(store.characters().length).toBe(0);
+
+    // User recovers by switching resource to episodes
+    store.selectResource('episode');
+    TestBed.flushEffects();
+
+    const reqEpisode = httpTesting.expectOne(`${testBaseUrl}/episode`);
+    reqEpisode.flush(mockEpisodes);
+
+    expect(store.resource()).toBe('episode');
+    expect(store.error()).toBeNull();
+    expect(store.episodes().length).toBe(1);
+    expect(store.episodes()[0].name).toBe('Pilot');
+    expect(store.loading()).toBe(false);
+  });
+
   it('handles 404 empty response: data empty and error is null', () => {
     TestBed.flushEffects();
     const req = httpTesting.expectOne(`${testBaseUrl}/character`);
