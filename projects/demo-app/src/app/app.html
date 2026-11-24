@@ -24,7 +24,7 @@
         </span>
       </div>
 
-      <!-- System Status indicator -->
+      <!-- System Status indicator (text-[11px] es UI de estado, no contenido de lectura) -->
       <div class="flex items-center gap-2 font-mono text-[11px] tracking-wider text-on-surface-muted">
         <span class="inline-block h-2 w-2 rounded-full bg-primary shadow-[0_0_8px_rgba(151,206,76,0.8)] animate-pulse motion-reduce:animate-none"></span>
         <span class="hidden sm:inline">SISTEMA EN LÍNEA // CONEXIÓN SEGURA</span>
@@ -33,7 +33,7 @@
 
     <!-- Hero Section (Portal inside hero, absolute, scrolls with hero) -->
     <section class="relative flex flex-col items-center text-center py-10 sm:py-14 overflow-hidden rounded-3xl">
-      <!-- Abstract Multi-ring Portal inside Hero (Concentric rings, scrolls with hero, faded before controls) -->
+      <!-- Abstract Multi-ring Portal inside Hero (CSS animate-spin — se detiene con motion-reduce:animate-none en Tailwind CSS) -->
       <div class="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(90vw,540px)] aspect-square opacity-20 drop-shadow-[0_0_25px_rgba(151,206,76,0.2)] -z-10 [mask-image:linear-gradient(to_bottom,black_60%,transparent_95%)] [-webkit-mask-image:linear-gradient(to_bottom,black_60%,transparent_95%)]" aria-hidden="true">
         <svg class="w-full h-full text-primary" viewBox="0 0 200 200" fill="none">
           <circle cx="100" cy="100" r="92" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 4" class="opacity-50 animate-spin motion-reduce:animate-none" style="animation-duration: 40s;" />
@@ -44,11 +44,11 @@
         </svg>
       </div>
 
-      <!-- Hero text protective veil to guarantee contrast >= 4.5:1 over brightest portal and aurora overlap -->
-      <div class="pointer-events-none absolute inset-x-0 inset-y-4 -z-10 rounded-3xl bg-radial from-surface/80 via-surface/40 to-transparent" aria-hidden="true"></div>
+      <!-- Hero text protective veil (clase .hero-veil definida en styles.css usando radial-gradient con tokens --ui-surface) -->
+      <div class="hero-veil pointer-events-none absolute inset-0 -z-10 rounded-3xl" aria-hidden="true"></div>
 
-      <!-- Microcopy en español -->
-      <div class="text-[11px] sm:text-xs font-semibold tracking-widest text-accent font-mono uppercase mb-3 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+      <!-- Microcopy en español (text-xs = 12px, mínimo WCAG) -->
+      <div class="text-xs font-semibold tracking-widest text-accent font-mono uppercase mb-3">
         BASE DE DATOS MULTIVERSAL // DIMENSIÓN SEGURA
       </div>
 
@@ -59,7 +59,7 @@
       </h1>
 
       <!-- Subtitle in Space Grotesk (text >= 12px) -->
-      <p class="mt-4 max-w-xl text-xs sm:text-sm text-on-surface-muted leading-relaxed drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+      <p class="mt-4 max-w-xl text-xs sm:text-sm text-on-surface-muted leading-relaxed">
         Exploración e inspección estructurada de registros multiversales con arquitectura OnPush basada en signals.
       </p>
     </section>
