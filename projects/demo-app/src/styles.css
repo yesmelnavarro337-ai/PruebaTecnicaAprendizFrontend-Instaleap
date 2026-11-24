@@ -1,40 +1,118 @@
-@import '@fontsource/orbitron/400.css';
-@import '@fontsource/orbitron/700.css';
-@import '@fontsource/space-grotesk/400.css';
-@import '@fontsource/space-grotesk/500.css';
-@import '@fontsource/space-grotesk/700.css';
+@import '@fontsource/bangers/latin-400.css';
+@import '@fontsource/space-grotesk/latin-400.css';
+@import '@fontsource/space-grotesk/latin-500.css';
+@import '@fontsource/space-grotesk/latin-700.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  /* Rick & Morty Space Palette Token Overrides */
-  --ui-surface: 11 15 25;           /* #0B0F19 (deep space black-blue) */
-  --ui-surface-muted: 19 27 46;     /* #131B2E (cosmic navy) */
-  --ui-on-surface: 248 250 252;     /* #F8FAFC (starlight white) */
-  --ui-on-surface-muted: 148 163 184;/* #94A3B8 (cosmic dust gray) */
-  --ui-border: 35 48 75;           /* #23304B (subtle space border) */
-  --ui-border-muted: 30 41 59;      /* #1E293B (divider line) */
-  --ui-border-strong: 86 104 138;   /* #56688A (accessible control border >= 3:1) */
-  --ui-primary: 16 185 129;         /* #10B981 (portal neon green) */
-  --ui-primary-hover: 52 211 153;   /* #34D399 (emerald-400, bright portal glow on hover, 7.88:1 with #022C22) */
-  --ui-on-primary: 2 44 34;         /* #022C22 (dark emerald text >= 4.5:1) */
-  --ui-danger: 220 38 38;           /* #DC2626 (red alert background) */
-  --ui-danger-hover: 185 28 28;     /* #B91C1C (deep red hover) */
-  --ui-on-danger: 255 255 255;      /* #FFFFFF (white text >= 4.5:1) */
-  --ui-danger-fg: 248 113 113;      /* #F87171 (coral red text/icon on dark >= 4.5:1) */
-  --ui-accent: 6 182 212;          /* #06B6D4 (interdimensional turquoise) */
-  --ui-ring: 6 182 212;            /* #06B6D4 (cyan focus ring >= 3:1) */
+  /* Figma Make Dark Space Palette Token Overrides */
+  --ui-surface: 4 7 11;            /* #04070B (--void) */
+  --ui-surface-muted: 10 17 24;    /* #0A1118 (--layer) */
+  --ui-on-surface: 234 244 242;    /* #EAF4F2 (--text) */
+  --ui-on-surface-muted: 158 180 190; /* #9EB4BE (secondary accesible >= 4.5:1) */
+  --ui-border: 24 38 50;           /* #182632 (subtle divider) */
+  --ui-border-muted: 19 30 40;     /* #131E28 (subtle border) */
+  --ui-border-strong: 85 110 128;  /* #556E80 (accessible control border >= 3:1) */
+  --ui-primary: 151 206 76;        /* #97CE4C (--green portal) */
+  --ui-primary-hover: 182 243 75;  /* #B6F34B (--glow portal glow) */
+  --ui-on-primary: 7 16 12;        /* #07100C (dark portal text >= 4.5:1) */
+  --ui-danger: 220 38 38;          /* #DC2626 (red alert background) */
+  --ui-danger-hover: 185 28 28;    /* #B91C1C (deep red hover) */
+  --ui-on-danger: 255 255 255;     /* #FFFFFF (white text >= 4.5:1) */
+  --ui-danger-fg: 255 77 94;       /* #FF4D5E (--danger text/icon on dark >= 4.5:1) */
+  --ui-accent: 68 217 230;         /* #44D9E6 (--cyan portal turquoise) */
+  --ui-ring: 68 217 230;           /* #44D9E6 (cyan focus ring >= 3:1) */
 
-  /* Demo-only tokens */
-  --demo-portal-glow: 0 0 25px rgba(16, 185, 129, 0.35);
-  --demo-purple-accent: 147 51 234; /* #9333EA (multiverse purple) */
+  /* Figma Make Demo-only tokens */
+  /* Sombras glow - no hay token CSS canónico para box-shadow, se dejan como valores de propiedad compuesta */
+  --demo-portal-glow: 0 0 25px rgb(var(--ui-primary) / 0.25);
+  --demo-cyan-glow: 0 0 18px rgb(var(--ui-accent) / 0.15);
+  --demo-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body {
   font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: radial-gradient(ellipse at 50% 0%, #131b2e 0%, #0b0f19 75%);
+  background: rgb(var(--ui-surface));
   color: rgb(var(--ui-on-surface));
   min-height: 100dvh;
+}
+
+/* Fixed CSS-only Cosmic Background */
+.background-fixed {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  /* deep-teal hotspot blending to surface (#04070B = rgb(var(--ui-surface))) */
+  background: radial-gradient(circle at 50% -10%, rgb(14 38 36) 0%, rgb(var(--ui-surface)) 55%);
+}
+
+/* Hero text protective veil — radial-gradient usando tokens de superficie.
+   Garantiza contraste >= 4.5:1 en el punto más brillante del portal (opacity-20 + aurora 0.10).
+   Sin velo: accent=6.69:1, on-surface-muted=5.28:1 (ya cumple).
+   Con velo alpha 0.80: accent=11.10:1, on-surface-muted=8.77:1. */
+.hero-veil {
+  background: radial-gradient(
+    ellipse 70% 60% at 50% 50%,
+    rgb(var(--ui-surface) / 0.80) 0%,
+    rgb(var(--ui-surface) / 0.40) 50%,
+    transparent 75%
+  );
+}
+
+.aurora {
+  position: absolute;
+  width: 55vw;
+  height: 55vw;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.12;
+  animation: drift 24s ease-in-out infinite alternate;
+}
+
+.aurora-1 {
+  background: rgb(var(--ui-primary));
+  left: -20%;
+  top: 15%;
+}
+
+.aurora-2 {
+  background: rgb(var(--ui-accent));
+  right: -20%;
+  top: 35%;
+  animation-delay: -12s;
+}
+
+.hud-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.055;
+  background-image: linear-gradient(rgb(var(--ui-accent) / 0.7) 1px, transparent 1px),
+                    linear-gradient(90deg, rgb(var(--ui-accent) / 0.7) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(to bottom, black 0%, transparent 85%);
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 85%);
+}
+
+.stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0.45;
+  background-image: radial-gradient(circle, white 0 1px, transparent 1.4px),
+                    radial-gradient(circle, rgb(var(--ui-accent)) 0 1px, transparent 1.4px);
+  background-position: 0 0, 35px 42px;
+  background-size: 93px 93px, 137px 137px;
+}
+
+@keyframes drift {
+  to { transform: translate(15vw, -6vh) scale(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora {
+    animation: none !important;
+  }
 }

@@ -464,26 +464,26 @@ Clases de hover relevantes de `UiTable` (leídas de `table.ts`): la fila entera 
 | **Commit d (Layout polish + modales)** | 196.65 kB / 55.84 kB | 23.24 kB / 4.44 kB | 219.89 kB / 60.28 kB | 99.42 KB (11 archivos) |
 | **Delta neto acumulado** | +2.02 kB (+0.36 kB) | +7.50 kB (+1.10 kB) | +9.52 kB (+1.46 kB) | +99.42 KB |
 
-#### Detalle de Archivos de Fuentes Emitidos en `dist/demo-app/browser/`
-
-| Archivo .woff2 | Familia y Peso | Subconjunto | Tamaño Raw |
-|---|---|---|---|
-| `orbitron-latin-400-normal-AD35BCPV.woff2` | Orbitron 400 | latin | 6.25 KB (6,396 B) |
-| `orbitron-latin-700-normal-KZ2AIJN3.woff2` | Orbitron 700 | latin | 6.38 KB (6,528 B) |
-| `space-grotesk-latin-400-normal-LF3ZIHND.woff2` | Space Grotesk 400 | latin | 13.07 KB (13,388 B) |
-| `space-grotesk-latin-500-normal-GESQWJQV.woff2` | Space Grotesk 500 | latin | 13.00 KB (13,312 B) |
-| `space-grotesk-latin-700-normal-I3MXRIUZ.woff2` | Space Grotesk 700 | latin | 12.54 KB (12,840 B) |
-| `space-grotesk-latin-ext-400-normal-6RDUJ6X4.woff2` | Space Grotesk 400 | latin-ext | 11.97 KB (12,256 B) |
-| `space-grotesk-latin-ext-500-normal-6YC3BUQW.woff2` | Space Grotesk 500 | latin-ext | 11.98 KB (12,272 B) |
-| `space-grotesk-latin-ext-700-normal-VUMKC3YE.woff2` | Space Grotesk 700 | latin-ext | 11.71 KB (11,992 B) |
-| `space-grotesk-vietnamese-400-normal-VYALUVHJ.woff2` | Space Grotesk 400 | vietnamese | 4.20 KB (4,296 B) |
-| `space-grotesk-vietnamese-500-normal-BJV4DSHS.woff2` | Space Grotesk 500 | vietnamese | 4.22 KB (4,324 B) |
-| `space-grotesk-vietnamese-700-normal-PU32LQ5W.woff2` | Space Grotesk 700 | vietnamese | 4.11 KB (4,204 B) |
-| **Total fuentes Woff2** | | | **101.81 kB (101,808 bytes / 99.42 KiB)** |
-| **Subconjunto latin únicamente** | | | **52.46 kB (52,464 bytes / 51.23 KiB)** |
+#### Detalle de Archivos de Fuentes Emitidos en `dist/demo-app/browser/media` (Commit R1 en rama `design/figma-make`)
 
 > [!NOTE]
-> `[documentado]`: Los tamaños de JS y CSS en la tabla anterior se expresan en **kB (1000 bytes)** tal como los reporta el compilador Angular. Los tamaños de `.woff2` se expresan en **kB (1000 bytes)** y **KiB (1024 bytes)** para facilitar la comparación con otras herramientas. Aunque el compilador emite los 11 archivos de fuentes, los navegadores modernos descargan bajo demanda **únicamente el subconjunto `latin`** (52,464 B / 51.23 KiB / 5 archivos) al visualizar contenido en español o inglés, mediante directivas `@font-face { unicode-range: ... }`, sin penalización por subconjuntos no referenciados.
+> En R1 se cambió de Orbitron + Space Grotesk (11 archivos, 101,808 B) a **Bangers + Space Grotesk** (8 archivos, 63,068 B).  
+> El compilador emite 4 `.woff2` y 4 `.woff` de respaldo. Los navegadores modernos descargan **únicamente el `.woff2`** de cada familia/peso — total 63,068 B = 63.07 kB = 61.59 KiB.  
+> Tamaños en kB (1000) como los reporta el compilador Angular; KiB (1024) para comparación con otras herramientas.
+
+| Archivo | Familia y Peso | Formato | Tamaño |
+|---|---|---|---|
+| `bangers-latin-400-normal-MJHWUKHW.woff2` | Bangers 400 | woff2 (servido al navegador) | 23,528 B = 23.53 kB |
+| `bangers-latin-400-normal-TTRA5M7Z.woff` | Bangers 400 | woff (reserva) | 20,748 B = 20.75 kB |
+| `space-grotesk-latin-400-normal-LF3ZIHND.woff2` | Space Grotesk 400 | woff2 (servido al navegador) | 13,388 B = 13.39 kB |
+| `space-grotesk-latin-400-normal-OMAEQ2EW.woff` | Space Grotesk 400 | woff (reserva) | 17,004 B = 17.00 kB |
+| `space-grotesk-latin-500-normal-GESQWJQV.woff2` | Space Grotesk 500 | woff2 (servido al navegador) | 13,312 B = 13.31 kB |
+| `space-grotesk-latin-500-normal-HV4TE4RA.woff` | Space Grotesk 500 | woff (reserva) | 16,988 B = 16.99 kB |
+| `space-grotesk-latin-700-normal-I3MXRIUZ.woff2` | Space Grotesk 700 | woff2 (servido al navegador) | 12,840 B = 12.84 kB |
+| `space-grotesk-latin-700-normal-6Z7GHSI6.woff` | Space Grotesk 700 | woff (reserva) | 16,416 B = 16.42 kB |
+| **Total 4 × woff2 (servidos)** | | | **63,068 B = 63.07 kB = 61.59 KiB** |
+| **Total 4 × woff (reserva, no descargados en modern browsers)** | | | 71,156 B = 71.16 kB = 69.49 KiB |
+| **Total 8 archivos emitidos** | | | 134,224 B = 134.22 kB |
 
 ---
 
