@@ -386,7 +386,7 @@ export class AppExplorer {
   }
 
   /**
-   * Formats an ISO date string into a localized Spanish date.
+   * Formats an ISO date string into a localized Spanish date in UTC.
    */
   protected formatDate(iso: string): string {
     if (!iso) {
@@ -400,6 +400,7 @@ export class AppExplorer {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
+      timeZone: 'UTC',
     }).format(parsed);
   }
 }

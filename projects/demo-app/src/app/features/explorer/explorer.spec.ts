@@ -281,4 +281,33 @@ describe('AppExplorer Component', () => {
       'Registro eliminado localmente: [character] Rick Sanchez (ID: 1)',
     );
   });
+
+  it('formatDate formats UTC midnight-adjacent timestamps consistently in UTC', () => {
+    const midnightCharacter: Character = {
+      ...mockCharacters.results[0],
+      id: 99,
+      name: 'Midnight Rick',
+      created: '2017-11-04T01:30:00.000Z',
+    };
+    mockApiService.getCharacters.mockReturnValue(
+      of({
+        info: { count: 1, pages: 1, next: null, prev: null },
+        results: [midnightCharacter],
+      }),
+    );
+
+    const utcFixture = TestBed.createComponent(AppExplorer);
+    utcFixture.detectChanges();
+    TestBed.flushEffects();
+    utcFixture.detectChanges();
+
+    const viewBtn = utcFixture.nativeElement.querySelector(
+      'button[aria-label="Ver fila 1"]',
+    ) as HTMLButtonElement;
+    viewBtn.click();
+    utcFixture.detectChanges();
+
+    const detailDialog = utcFixture.nativeElement.querySelectorAll('dialog')[0];
+    expect(detailDialog.textContent).toContain('4 nov 2017');
+  });
 });
