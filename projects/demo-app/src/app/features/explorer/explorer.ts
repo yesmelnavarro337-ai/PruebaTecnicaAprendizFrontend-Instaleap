@@ -104,7 +104,7 @@ export type ActiveDetail =
       <section class="w-full max-w-full rounded-2xl border border-border bg-surface-muted/[0.92] p-5 sm:p-6 shadow-2xl backdrop-blur-xl space-y-4">
         <div class="flex items-center justify-between border-b border-border/70 pb-3">
           <div>
-            <span class="font-mono text-[11px] font-semibold tracking-wider text-accent uppercase">
+            <span class="font-mono text-xs font-semibold tracking-wider text-accent uppercase">
               RESULTADOS DE EXPLORACIÓN
             </span>
             <h2 class="text-base sm:text-lg font-bold text-on-surface font-sans">
@@ -157,7 +157,7 @@ export type ActiveDetail =
         (closed)="closeDetailModal()"
       >
         @if (activeDetail(); as detail) {
-          <ui-card [title]="detail.record.name" elevation="outlined">
+          <ui-card [title]="detail.record.name" elevation="flat">
             <div class="mt-4 space-y-4 text-sm text-on-surface">
               @switch (detail.resource) {
                 @case ('character') {
@@ -193,7 +193,7 @@ export type ActiveDetail =
                       <dd class="text-on-surface-muted">{{ detail.record.episode.length }} apariciones</dd>
 
                       <dt class="font-bold text-on-surface">Fecha creación:</dt>
-                      <dd class="text-on-surface-muted">{{ detail.record.created }}</dd>
+                      <dd class="text-on-surface-muted">{{ formatDate(detail.record.created) }}</dd>
                     </dl>
                   </div>
                 }
@@ -212,7 +212,7 @@ export type ActiveDetail =
                     <dd class="text-on-surface-muted">{{ detail.record.characters.length }} personajes</dd>
 
                     <dt class="font-bold text-on-surface">Fecha creación:</dt>
-                    <dd class="text-on-surface-muted">{{ detail.record.created }}</dd>
+                    <dd class="text-on-surface-muted">{{ formatDate(detail.record.created) }}</dd>
                   </dl>
                 }
                 @case ('location') {
@@ -230,7 +230,7 @@ export type ActiveDetail =
                     <dd class="text-on-surface-muted">{{ detail.record.residents.length }} residentes</dd>
 
                     <dt class="font-bold text-on-surface">Fecha creación:</dt>
-                    <dd class="text-on-surface-muted">{{ detail.record.created }}</dd>
+                    <dd class="text-on-surface-muted">{{ formatDate(detail.record.created) }}</dd>
                   </dl>
                 }
               }
@@ -383,5 +383,23 @@ export class AppExplorer {
       this.store.removeLocally(target.record.id);
       this.recordToDelete.set(null);
     }
+  }
+
+  /**
+   * Formats an ISO date string into a localized Spanish date.
+   */
+  protected formatDate(iso: string): string {
+    if (!iso) {
+      return '—';
+    }
+    const parsed = new Date(iso);
+    if (Number.isNaN(parsed.getTime())) {
+      return iso;
+    }
+    return new Intl.DateTimeFormat('es-ES', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(parsed);
   }
 }
