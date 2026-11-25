@@ -738,7 +738,7 @@ Calculado mediante luminancia relativa sRGB con composición alfa real sobre el 
 | **Título de Tarjeta** | `text-on-surface font-bold` | `#EAF4F2` (`234, 244, 242`) | `#04070B` (`4, 7, 11`) | **17.99:1** | $\ge 4.5:1$ | Pasa AAA |
 | **Subtítulo (Especie)** | `text-on-surface-muted` | `#9EB4BE` (`158, 180, 190`) | `#04070B` (`4, 7, 11`) | **9.35:1** | $\ge 4.5:1$ | Pasa AAA |
 
-- **Nota sobre commits del Extra 7:** El arreglo de foco de paginación fue el commit `1624fac`; `134bb51` fue la cuadrícula responsive; el test `view mode is preserved when paginating, searching, or filtering status` se añadió en `308f214` y el test `loading, error, and empty states in grid view behave consistently with table` en `134bb51`.
+- **Nota sobre commits del Extra 7 (verificada con `git log -S` y recuento de `it(`):** `view mode is preserved when paginating` se añadió en `308f214` (`308f214 feat(demo-app): default character view to grid on narrow viewports`); `loading, error, and empty states in grid view` se añadió en `134bb51` (`134bb51 feat(demo-app): responsive character cards grid view mode`). El recuento de `it(` en `explorer.spec.ts` es `1624fac : 18`, `134bb51 : 24`, `308f214 : 28` y `605941c : 29`.
 - **Pruebas de mutación verificadas Extra 7:**
   1. **Omitir el reinicio a modo "tabla" al cambiar de recurso:** Al comentar `this.characterViewMode.set('table')` en `onResourceChange`, falla `changing resource resets view mode to table and hides the view selector` (`expected 'grid' to be 'table'`).
   2. **Desconectar el manejador `(clicked)` de "Eliminar" en la tarjeta:** Al omitir el output en el botón Eliminar de la tarjeta, falla `card "Eliminar" button opens confirmation modal, confirms, and shows delete toast` (`expected undefined to be 1`).
