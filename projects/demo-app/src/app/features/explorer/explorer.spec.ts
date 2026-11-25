@@ -1026,6 +1026,42 @@ describe('AppExplorer Component', () => {
 
         expect(safeFixture.componentInstance.characterViewMode()).toBe('table');
       });
+
+      it('en viewport estrecho (<640px), cambiar de recurso y volver a Personajes restaura "grid" (modo inicial), no "table"', () => {
+        window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+          matches: query === '(max-width: 639.98px)',
+          media: query,
+          onchange: null,
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          dispatchEvent: vi.fn(),
+        }));
+
+        const narrowFixture = TestBed.createComponent(AppExplorer);
+        narrowFixture.detectChanges();
+        TestBed.flushEffects();
+
+        const comp = narrowFixture.componentInstance;
+        expect(comp.characterViewMode()).toBe('grid');
+
+        // Usuario cambia manualmente a tabla en personajes
+        comp.characterViewMode.set('table');
+        expect(comp.characterViewMode()).toBe('table');
+
+        // Cambia de recurso a Episodios y luego regresa a Personajes
+        comp['onResourceChange']({ label: 'Episodios', value: 'episode' });
+        narrowFixture.detectChanges();
+        TestBed.flushEffects();
+
+        comp['onResourceChange']({ label: 'Personajes', value: 'character' });
+        narrowFixture.detectChanges();
+        TestBed.flushEffects();
+
+        // En viewport estrecho, el modo restaurado debe ser su modo inicial ('grid')
+        expect(comp.characterViewMode()).toBe('grid');
+      });
     });
   });
 });

@@ -833,7 +833,7 @@ export class AppExplorer {
   protected onResourceChange(option: SelectOption): void {
     if (isResourceType(option.value)) {
       this.dismissToast();
-      this.characterViewMode.set('table');
+      this.characterViewMode.set(this.initialCharacterViewMode());
       this.store.selectResource(option.value);
     }
   }
