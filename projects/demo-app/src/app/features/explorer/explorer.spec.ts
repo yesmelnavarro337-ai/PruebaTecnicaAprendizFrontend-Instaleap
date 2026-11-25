@@ -307,7 +307,7 @@ describe('AppExplorer Component', () => {
     expect(component.store.characters().length).toBe(0);
     // Audit summary banner is displayed
     expect(rootEl.textContent).toContain(
-      'Registro eliminado localmente: [character] Rick Sanchez (ID: 1)',
+      'Registro eliminado localmente: Personaje Rick Sanchez (ID: 1)',
     );
   });
 
@@ -346,6 +346,7 @@ describe('AppExplorer Component', () => {
     fixture.detectChanges();
 
     expect(component.eventLog().length).toBe(0);
+    expect(rootEl.textContent).toContain('Eventos de acciones (actionTriggered)');
     expect(rootEl.textContent).toContain('Aún no se han registrado acciones sobre la tabla.');
 
     // Trigger "view"
@@ -372,8 +373,9 @@ describe('AppExplorer Component', () => {
     expect(secondSnapshot.length).toBe(2);
     expect(secondSnapshot[0].action).toBe('delete');
 
-    const logList = rootEl.querySelector('ul[aria-label="Registro de eventos de tabla"]');
+    const logList = rootEl.querySelector('ul[aria-label="Registro de eventos de acciones"]');
     expect(logList).not.toBeNull();
+    expect(logList?.textContent).toContain('Personaje');
     expect(logList?.textContent).toContain('Rick Sanchez (ID: 1)');
 
     // Clear log

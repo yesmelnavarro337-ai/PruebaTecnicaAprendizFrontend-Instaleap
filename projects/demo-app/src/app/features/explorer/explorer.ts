@@ -71,6 +71,12 @@ export interface DeleteToastState {
 
 const TOAST_DURATION_MS = 8000;
 
+const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
+  character: 'Personaje',
+  episode: 'Episodio',
+  location: 'Ubicación',
+};
+
 /**
  * Functional Rick and Morty Explorer component.
  * Integrates UiSelect, UiTable, UiCard and UiButton from @instaleap/ui-lib,
@@ -483,7 +489,7 @@ const TOAST_DURATION_MS = 8000;
               REGISTRO DE INTERACCIONES
             </span>
             <h2 id="event-log-heading" class="text-base font-bold text-on-surface font-sans">
-              Eventos de tabla (actionTriggered)
+              Eventos de acciones (actionTriggered)
             </h2>
           </div>
           @if (eventLog().length > 0) {
@@ -502,7 +508,7 @@ const TOAST_DURATION_MS = 8000;
             Aún no se han registrado acciones sobre la tabla.
           </p>
         } @else {
-          <ul class="space-y-2 max-h-60 overflow-y-auto" aria-label="Registro de eventos de tabla">
+          <ul class="space-y-2 max-h-60 overflow-y-auto" aria-label="Registro de eventos de acciones">
             @for (entry of eventLog(); track entry.id) {
               <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs">
                 <div class="flex items-center gap-2 min-w-0">
@@ -512,7 +518,7 @@ const TOAST_DURATION_MS = 8000;
                   >
                     {{ entry.action === 'view' ? 'Ver' : 'Eliminar' }}
                   </span>
-                  <span class="font-mono text-on-surface-muted">[{{ entry.resource }}]</span>
+                  <span class="font-mono text-on-surface-muted">{{ resourceSingularLabels[entry.resource] }}</span>
                   <span class="font-medium text-on-surface truncate">
                     {{ entry.recordName }} (ID: {{ entry.recordId }})
                   </span>
@@ -669,6 +675,7 @@ export class AppExplorer {
 
   // Configuration options
   protected readonly resourceOptions = RESOURCE_OPTIONS;
+  protected readonly resourceSingularLabels = RESOURCE_SINGULAR_LABELS;
   protected readonly statusFilterOptions = STATUS_FILTER_OPTIONS;
   protected readonly episodeColumns = EPISODE_COLUMNS;
   protected readonly locationColumns = LOCATION_COLUMNS;
@@ -974,7 +981,7 @@ export class AppExplorer {
       resource,
       recordId,
       recordName,
-      message: `Registro eliminado localmente: [${resource}] ${recordName} (ID: ${recordId})`,
+      message: `Registro eliminado localmente: ${RESOURCE_SINGULAR_LABELS[resource]} ${recordName} (ID: ${recordId})`,
     });
     this.startToastTimer();
   }
