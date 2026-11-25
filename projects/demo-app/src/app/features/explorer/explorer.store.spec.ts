@@ -553,5 +553,42 @@ describe('ExplorerStore', () => {
         vi.useRealTimers();
       }
     });
+
+    it('re-typing same term after resource switch triggers a new request (distinctUntilChanged bug)', () => {
+      vi.useFakeTimers();
+      try {
+        TestBed.flushEffects();
+
+        // 1. Search "rick" and confirm
+        store.setSearch('rick');
+        TestBed.flushEffects();
+        vi.advanceTimersByTime(400);
+        TestBed.flushEffects();
+        expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ status: null, name: 'rick' });
+
+        // 2. Switch resource (resets searchInput and searchQuery to '' synchronously)
+        store.selectResource('episode');
+        TestBed.flushEffects();
+        // Switch back to character (loads characters with status: null)
+        store.selectResource('character');
+        TestBed.flushEffects();
+
+        expect(store.searchInput()).toBe('');
+        expect(store.searchQuery()).toBe('');
+        const callsBeforeTypingAgain = mockApiService.getCharacters.mock.calls.length;
+
+        // 3. Type "rick" again
+        store.setSearch('rick');
+        TestBed.flushEffects();
+        vi.advanceTimersByTime(400);
+        TestBed.flushEffects();
+
+        // Should have fired a NEW request with name: 'rick'; with distinctUntilChanged, it would NOT fire
+        expect(mockApiService.getCharacters.mock.calls.length).toBe(callsBeforeTypingAgain + 1);
+        expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ status: null, name: 'rick' });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });

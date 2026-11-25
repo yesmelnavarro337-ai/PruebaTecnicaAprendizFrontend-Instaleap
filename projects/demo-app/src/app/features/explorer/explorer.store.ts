@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { catchError, debounceTime, distinctUntilChanged, forkJoin, map, Observable, of, switchMap, tap } from 'rxjs';
+import { catchError, debounceTime, forkJoin, map, Observable, of, switchMap, tap } from 'rxjs';
 import { RickAndMortyApiService } from '../../core/api/rick-and-morty-api.service';
 import { ListQuery, ResourceType, StatusFilter } from '../../core/models/api.model';
 import { Character } from '../../core/models/character.model';
@@ -30,29 +30,29 @@ interface QueryState {
  */
 type FetchResult =
   | {
-      readonly kind: 'success';
-      readonly resource: 'character';
-      readonly items: readonly Character[];
-    }
+    readonly kind: 'success';
+    readonly resource: 'character';
+    readonly items: readonly Character[];
+  }
   | {
-      readonly kind: 'success';
-      readonly resource: 'episode';
-      readonly items: readonly Episode[];
-    }
+    readonly kind: 'success';
+    readonly resource: 'episode';
+    readonly items: readonly Episode[];
+  }
   | {
-      readonly kind: 'success';
-      readonly resource: 'location';
-      readonly items: readonly Location[];
-    }
+    readonly kind: 'success';
+    readonly resource: 'location';
+    readonly items: readonly Location[];
+  }
   | {
-      readonly kind: 'empty';
-      readonly resource: ResourceType;
-    }
+    readonly kind: 'empty';
+    readonly resource: ResourceType;
+  }
   | {
-      readonly kind: 'error';
-      readonly resource: ResourceType;
-      readonly message: string;
-    };
+    readonly kind: 'error';
+    readonly resource: ResourceType;
+    readonly message: string;
+  };
 
 /**
  * Feature state management store for the Rick and Morty Explorer.
@@ -146,11 +146,10 @@ export class ExplorerStore {
   }));
 
   constructor() {
-    // Debounced search input stream (400ms + distinctUntilChanged)
+    // Debounced search input stream (400ms)
     toObservable(this._searchInput)
       .pipe(
         debounceTime(400),
-        distinctUntilChanged(),
         takeUntilDestroyed(),
       )
       .subscribe((debounced) => {
