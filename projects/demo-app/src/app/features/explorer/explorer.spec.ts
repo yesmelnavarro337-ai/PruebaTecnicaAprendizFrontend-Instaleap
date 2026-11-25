@@ -123,9 +123,9 @@ describe('AppExplorer Component', () => {
     const tds = rootEl.querySelectorAll('tbody tr td');
     expect(tds[0].textContent?.trim()).toBe('1');
     expect(tds[1].textContent?.trim()).toBe('Rick Sanchez');
-    expect(tds[2].textContent?.trim()).toBe('Alive');
+    expect(tds[2].textContent?.trim()).toBe('Vivo');
     expect(tds[3].textContent?.trim()).toBe('Human');
-    expect(tds[4].textContent?.trim()).toBe('Male');
+    expect(tds[4].textContent?.trim()).toBe('Masculino');
   });
 
   it('selecting Episodes sends request WITHOUT status, updates headers, disables filter and shows explanation', () => {
@@ -151,7 +151,7 @@ describe('AppExplorer Component', () => {
 
     // Explanation message is visible
     expect(rootEl.textContent).toContain(
-      'El filtro de estado solo está disponible para Characters.',
+      'El filtro de estado solo está disponible para Personajes.',
     );
   });
 

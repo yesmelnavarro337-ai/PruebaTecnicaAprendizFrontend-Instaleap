@@ -14,7 +14,7 @@ import {
   UiSelect,
   UiTable,
 } from '@instaleap/ui-lib';
-import { Character } from '../../core/models/character.model';
+import { Character, CharacterStatus } from '../../core/models/character.model';
 import { Episode } from '../../core/models/episode.model';
 import { Location } from '../../core/models/location.model';
 import { ResourceType } from '../../core/models/api.model';
@@ -23,11 +23,13 @@ import { ExplorerStore } from './explorer.store';
 import {
   CHARACTER_COLUMNS,
   EPISODE_COLUMNS,
+  GENDER_LABELS,
   isResourceType,
   isStatusFilter,
   LOCATION_COLUMNS,
   RESOURCE_OPTIONS,
   STATUS_FILTER_OPTIONS,
+  STATUS_LABELS,
 } from './resource-config';
 
 /**
@@ -102,7 +104,7 @@ const TOAST_DURATION_MS = 8000;
 
             @if (!store.statusFilterEnabled()) {
               <p class="mt-2 text-xs font-medium text-on-surface-muted">
-                El filtro de estado solo está disponible para Characters.
+                El filtro de estado solo está disponible para Personajes.
               </p>
             }
           </div>
@@ -166,7 +168,7 @@ const TOAST_DURATION_MS = 8000;
           @case ('character') {
             <ui-table
               [columns]="characterColumns"
-              [rows]="store.characters()"
+              [rows]="displayCharacters()"
               [loading]="store.loading()"
               [errorMessage]="store.error()"
               [emptyMessage]="emptyMessage()"
@@ -270,13 +272,13 @@ const TOAST_DURATION_MS = 8000;
                       <dd class="text-on-surface-muted">{{ detail.record.id }}</dd>
 
                       <dt class="font-bold text-on-surface">Estado:</dt>
-                      <dd class="text-on-surface-muted">{{ detail.record.status }}</dd>
+                      <dd class="text-on-surface-muted">{{ translateStatus(detail.record.status) }}</dd>
 
                       <dt class="font-bold text-on-surface">Especie:</dt>
                       <dd class="text-on-surface-muted">{{ detail.record.species || '—' }}</dd>
 
                       <dt class="font-bold text-on-surface">Género:</dt>
-                      <dd class="text-on-surface-muted">{{ detail.record.gender || '—' }}</dd>
+                      <dd class="text-on-surface-muted">{{ translateGender(detail.record.gender) }}</dd>
 
                       <dt class="font-bold text-on-surface">Tipo:</dt>
                       <dd class="text-on-surface-muted">{{ detail.record.type || '—' }}</dd>
@@ -408,6 +410,28 @@ export class AppExplorer {
   private toastRemainingMs = TOAST_DURATION_MS;
   private isToastHovered = false;
   private isToastFocused = false;
+
+  /**
+   * Character list with localized status and gender labels for table presentation.
+   */
+  protected readonly displayCharacters = computed<readonly Character[]>(() => {
+    return this.store.characters().map((char) => ({
+      ...char,
+      status: this.translateStatus(char.status) as Character['status'],
+      gender: this.translateGender(char.gender),
+    }));
+  });
+
+  protected translateStatus(status: CharacterStatus | string): string {
+    if (status in STATUS_LABELS) {
+      return STATUS_LABELS[status as keyof typeof STATUS_LABELS];
+    }
+    return status;
+  }
+
+  protected translateGender(gender: string): string {
+    return GENDER_LABELS[gender] ?? (gender || '—');
+  }
 
   constructor() {
     this.destroyRef.onDestroy(() => this.clearToastTimer());
