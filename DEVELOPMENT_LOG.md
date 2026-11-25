@@ -637,7 +637,7 @@ Calculado mediante luminancia relativa sRGB con composición alfa real sobre el 
   - El debounce de 400 ms se aplica estrictamente sobre la entrada del usuario (`searchInput`), manteniendo el pipeline de datos (`query`) libre de temporizadores artificiales para transiciones de recurso o estado inmediatas.
   - Pipeline de datos basado exclusivamente en `switchMap` para garantizar la cancelación limpia de peticiones HTTP en vuelo.
 - **Bug detectado en revisión — `distinctUntilChanged()` incompatible con reinicio síncrono:**
-  - **Secuencia:** (1) Buscar "rick" $\to$ confirmado; (2) Cambiar de recurso (`selectResource` reinicia `_searchQuery` y `_searchInput` a `''` de forma síncrona fuera del flujo RxJS); (3) Volver a teclear "rick" $\to$ el operador `debounceTime(400)` emite "rick", pero `distinctUntilChanged()` lo descarta silenciosamente porque retiene "rick" como último valor emitido en su estado interno. La vista de personajes permanecía sin filtrar con "rick" visible en el campo.
+  - **Secuencia:** (1) Buscar "rick" $\to$ confirmado; (2) Cambiar de recurso (`selectResource` reinicia `_searchQuery` y `_searchInput` a `''` de forma síncrona fuera del flujo RxJS); (3) Volver a teclear el mismo término ("rick") en $< 400\text{ ms}$ tras cambiar de recurso $\to$ el operador `debounceTime(400)` emite "rick", pero `distinctUntilChanged()` lo descarta silenciosamente porque retiene "rick" como último valor emitido en su estado interno. La vista de personajes permanecía sin filtrar con "rick" visible en el campo.
   - **Causa raíz:** Desincronización entre el estado interno del operador RxJS y el estado síncrono de los signals de Angular.
   - **Solución:** Eliminación de `distinctUntilChanged()`. Dado que Angular Signals descarta notificaciones redundantes si el nuevo valor es idéntico por igualdad estricta, el signal ya proporciona la deduplicación requerida sin retener estado obsoleto frente a reinicios externos.
   - **Prueba de regresión:** Se añadió `re-typing same term after resource switch triggers a new request (distinctUntilChanged bug)` con temporizadores simulados (`vi.useFakeTimers()`). La prueba falló con `distinctUntilChanged()` activo (`expected last call to have been called with [{ status: null, name: 'rick' }]`) y pasó limpiamente tras su eliminación.
@@ -646,6 +646,39 @@ Calculado mediante luminancia relativa sRGB con composición alfa real sobre el 
   2. **Reemplazar `switchMap` por `mergeMap` en datos:** Al recibir una respuesta tardía desordenada de búsqueda, falla `race condition: late response from earlier search is discarded by switchMap` (`expected 'Old Rick' to be 'Morty Smith'`).
   3. **Quitar `trimmedSearch === ''` de `counts().character`:** Si la petición inicial falló y el usuario busca por nombre con éxito, falla `searching by name does not populate counts().character when initial fetch had failed` (`expected 99 to be null`).
   4. **Evaluar `searchInput` en lugar de `searchQuery` en `emptyMessage`:** Durante el tecleo de 399 ms previo al vencimiento del debounce, falla `emptyMessage uses confirmed searchQuery, not raw searchInput during debounce` (`expected 'No hay resultados.' to not contain 'morty-in-progress'`).
+
+---
+
+### 6.8 Extra 5: Paginación y Control de Registros Ocultos
+- **Prompt:** Paginación con parámetro `page` reactivo en `QueryState`, `info.pages`, navegación anterior/siguiente acotada a $[1, \text{totalPages}]$, reinicio síncrono a página 1 al cambiar recurso/estado o confirmar búsqueda, descarte de página 404 fuera de rango, persistencia de eliminados por recurso (`_deletedByResource`), aviso visible de registros ocultos localmente, navegación accesible `<nav aria-label="Paginación">` con prevención de trampa de foco y tabla de contraste.
+- **Aceptado:**
+  - `ExplorerData` incorpora `info: ApiInfo` junto a `items`, asegurando que `totalPages = computed(() => this._data().info.pages)` y `totalCount = computed(() => this._data().info.count)` se deriven de forma atómica sobre la misma emisión que los registros, sin señales secundarias en `subscribe`.
+  - Paginación acotada en `[1, totalPages]`: `goToPage(target)` ignora llamadas fuera del rango o si `target === page()`. `nextPage()` y `prevPage()` no emiten peticiones innecesarias en los extremos.
+  - Reinicio síncrono a página 1 en el mismo tick:
+    - Al cambiar de recurso (`selectResource`), resetea `_page.set(1)` síncronamente.
+    - Al cambiar de estado (`selectStatus`), resetea `_page.set(1)` síncronamente (exactamente 1 llamada HTTP con `page: 1`).
+    - Al teclear en el buscador, `_page` no se altera durante el debounce; únicamente al confirmarse el nuevo `searchQuery` se resetea síncronamente `_page.set(1)` produciendo una única emisión HTTP con `page: 1` y `name`.
+  - Respuestas HTTP 404 por página fuera de rango se normalizan como conjunto vacío (`info.pages: 0, results: []`) sin alert banner de error; el paginador se oculta condicionalmente cuando `totalPages === 0`.
+  - Eliminados locales: `_deletedByResource` se mantiene por recurso sin mutar `_data().items`. Al paginar y volver a la página original, los registros eliminados permanecen ocultos.
+  - Aviso visible accesible (`role="note"`): muestra `"N registros ocultos localmente"` cuando `hiddenCount() > 0`.
+  - Prevención de trampa de foco: al avanzar a la última página o retroceder a la primera, el botón accionado queda `disabled`, lo que provocaría pérdida de foco en navegación por teclado; se delega vía `queueMicrotask` el foco al botón opuesto habilitado (`Anterior` o `Siguiente`).
+- **Modificado por revisión externa:**
+  - **Retención de `info.pages` durante carga de página:** El pipeline de datos limpia `items: []` durante la carga pero retiene `info.pages` si el recurso no ha cambiado (`this._data().resource === q.resource`). Esto previene el colapso/parpadeo del paginador en el DOM durante la carga y evita que `goToPage` rechace navegaciones concurrentes por evaluar `totalPages === 0`.
+  - **Desincronización de conteos API vs Local documentada:** `info.count` de la API de Rick and Morty desconoce las eliminaciones visuales locales en memoria. Se expone de forma explícita el badge `"N registros ocultos localmente"` para mantener la transparencia ante el usuario.
+- **Mediciones de Contraste — Paginador y Aviso de Ocultos (WCAG 2.1 AA/AAA):**
+
+| Elemento / Rol | Clases reales | Color texto | Fondo efectivo compuesto | Ratio | Umbral WCAG | Estado |
+|---|---|---|---|---|---|---|
+| **Texto "Página X de Y"** | `text-sm font-medium text-on-surface` | `#EAF4F2` (`234, 244, 242`) | `[10, 16, 23]` (normal) / `[10, 19, 25]` (aurora) | **17.33:1** / **17.05:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Aviso Registros Ocultos** | `text-xs text-on-surface-muted bg-surface/80` | `#9EB4BE` (`158, 180, 190`) | `[5, 9, 13]` (normal) / `[6, 12, 16]` (aurora) | **9.59:1** / **9.43:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Punto Indicador Ocultos** | `bg-accent` (`aria-hidden="true"`) | `#44D9E6` (`68, 217, 230`) | `[5, 9, 13]` (normal) / `[6, 12, 16]` (aurora) | **12.57:1** / **12.36:1** | $\ge 4.5:1$ | Pasa AAA |
+
+- **Pruebas de mutación verificadas Extra 5:**
+  1. **Reinicio de `page` omitido en `selectStatus`:** Al cambiar filtro de estado desde página 3, falla `2) Desde la página 3, cambiar status genera EXACTAMENTE UNA petición, con page=1` (`expected { status: 'alive', page: 1 }, received { status: 'alive', page: 3 }`).
+  2. **`switchMap` $\to$ `mergeMap` en datos de paginación:** Al pedir página 2 y 3 con llegada desordenada, falla `5) Carrera: pedir página 2 y enseguida 3; la respuesta tardía de la 2 se descarta` (`expected 'Late Page 2 Rick' to be 'Page 3 Morty'`).
+  3. **Quitar acotado de `goToPage`:** Al llamar `prevPage()` en página 1, falla `8) nextPage en la última y prevPage en la 1 no lanzan petición` (`expected 3 calls to be 2`).
+  4. **Quitar filtro de `_deletedByResource` en `characters`:** Al eliminar en página 1, navegar a la 2 y retornar a la 1, falla `7) Eliminar en la pág. 1, ir a la 2 y volver: sigue oculto, sin mutar _data().items` (`expected 1 to be 0`).
+
 
 
 

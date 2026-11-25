@@ -3,18 +3,25 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, forkJoin, map, Observable, of, switchMap, tap } from 'rxjs';
 import { RickAndMortyApiService } from '../../core/api/rick-and-morty-api.service';
-import { ListQuery, ResourceType, StatusFilter } from '../../core/models/api.model';
+import { ApiInfo, ListQuery, ResourceType, StatusFilter } from '../../core/models/api.model';
 import { Character } from '../../core/models/character.model';
 import { Episode } from '../../core/models/episode.model';
 import { Location } from '../../core/models/location.model';
+
+const EMPTY_API_INFO: ApiInfo = {
+  count: 0,
+  pages: 0,
+  next: null,
+  prev: null,
+};
 
 /**
  * Discriminated union representing the loaded dataset in the explorer store.
  */
 export type ExplorerData =
-  | { readonly resource: 'character'; readonly items: readonly Character[] }
-  | { readonly resource: 'episode'; readonly items: readonly Episode[] }
-  | { readonly resource: 'location'; readonly items: readonly Location[] };
+  | { readonly resource: 'character'; readonly items: readonly Character[]; readonly info: ApiInfo }
+  | { readonly resource: 'episode'; readonly items: readonly Episode[]; readonly info: ApiInfo }
+  | { readonly resource: 'location'; readonly items: readonly Location[]; readonly info: ApiInfo };
 
 /**
  * Internal query parameter state consumed by the reactive pipeline.
@@ -23,6 +30,7 @@ interface QueryState {
   readonly resource: ResourceType;
   readonly status: StatusFilter | null;
   readonly search: string;
+  readonly page: number;
 }
 
 /**
@@ -33,16 +41,19 @@ type FetchResult =
     readonly kind: 'success';
     readonly resource: 'character';
     readonly items: readonly Character[];
+    readonly info: ApiInfo;
   }
   | {
     readonly kind: 'success';
     readonly resource: 'episode';
     readonly items: readonly Episode[];
+    readonly info: ApiInfo;
   }
   | {
     readonly kind: 'success';
     readonly resource: 'location';
     readonly items: readonly Location[];
+    readonly info: ApiInfo;
   }
   | {
     readonly kind: 'empty';
@@ -73,9 +84,11 @@ export class ExplorerStore {
   private readonly _statusFilter = signal<StatusFilter | null>(null);
   private readonly _searchInput = signal<string>('');
   private readonly _searchQuery = signal<string>('');
+  private readonly _page = signal<number>(1);
   private readonly _data = signal<ExplorerData>({
     resource: 'character',
     items: [],
+    info: EMPTY_API_INFO,
   });
   private readonly _loading = signal<boolean>(true);
   private readonly _error = signal<string | null>(null);
@@ -95,6 +108,7 @@ export class ExplorerStore {
   readonly statusFilter = this._statusFilter.asReadonly();
   readonly searchInput = this._searchInput.asReadonly();
   readonly searchQuery = this._searchQuery.asReadonly();
+  readonly page = this._page.asReadonly();
   readonly data = this._data.asReadonly();
   readonly loading = this._loading.asReadonly();
   readonly error = this._error.asReadonly();
@@ -125,6 +139,10 @@ export class ExplorerStore {
       : [];
   });
 
+  readonly totalPages = computed<number>(() => this._data().info.pages);
+  readonly totalCount = computed<number>(() => this._data().info.count);
+  readonly hiddenCount = computed<number>(() => this._deletedByResource()[this._resource()].size);
+
   readonly statusFilterEnabled = computed<boolean>(
     () => this._resource() === 'character',
   );
@@ -143,6 +161,7 @@ export class ExplorerStore {
     resource: this._resource(),
     status: this._resource() === 'character' ? this._statusFilter() : null,
     search: this._searchQuery(),
+    page: this._page(),
   }));
 
   constructor() {
@@ -153,7 +172,10 @@ export class ExplorerStore {
         takeUntilDestroyed(),
       )
       .subscribe((debounced) => {
-        this._searchQuery.set(debounced);
+        if (this._searchQuery() !== debounced) {
+          this._page.set(1);
+          this._searchQuery.set(debounced);
+        }
       });
 
     // Reactive pipeline for data fetching (MUTATION 2: mergeMap en vez de switchMap)
@@ -162,7 +184,11 @@ export class ExplorerStore {
         tap((q) => {
           this._loading.set(true);
           this._error.set(null);
-          this.resetDataForResource(q.resource);
+          if (this._data().resource !== q.resource) {
+            this.resetDataForResource(q.resource);
+          } else {
+            this._data.update((prev) => ({ ...prev, items: [] }));
+          }
         }),
         switchMap((q) => this.fetchByQuery(q)),
         takeUntilDestroyed(),
@@ -174,11 +200,11 @@ export class ExplorerStore {
         if (result.kind === 'success') {
           this._error.set(null);
           if (result.resource === 'character') {
-            this._data.set({ resource: 'character', items: result.items });
+            this._data.set({ resource: 'character', items: result.items, info: result.info });
           } else if (result.resource === 'episode') {
-            this._data.set({ resource: 'episode', items: result.items });
+            this._data.set({ resource: 'episode', items: result.items, info: result.info });
           } else {
-            this._data.set({ resource: 'location', items: result.items });
+            this._data.set({ resource: 'location', items: result.items, info: result.info });
           }
         } else if (result.kind === 'empty') {
           this._error.set(null);
@@ -224,6 +250,7 @@ export class ExplorerStore {
       this._statusFilter.set(null);
       this._searchInput.set('');
       this._searchQuery.set('');
+      this._page.set(1);
     }
   }
 
@@ -237,13 +264,40 @@ export class ExplorerStore {
 
   /**
    * Changes the status filter for characters. Ignored if active resource is not 'character'.
+   * Synchronously resets page to 1 in the same tick so exactly one request is triggered.
    */
   selectStatus(newStatus: StatusFilter | null): void {
     if (this._resource() === 'character') {
       if (this._statusFilter() !== newStatus) {
         this._statusFilter.set(newStatus);
+        this._page.set(1);
       }
     }
+  }
+
+  /**
+   * Navigates to a specific page within the valid range [1, totalPages].
+   * Out-of-bounds page requests do not trigger any state change or network call.
+   */
+  goToPage(targetPage: number): void {
+    const total = this.totalPages();
+    if (total > 0 && targetPage >= 1 && targetPage <= total && targetPage !== this._page()) {
+      this._page.set(targetPage);
+    }
+  }
+
+  /**
+   * Navigates to the next page if currently below totalPages.
+   */
+  nextPage(): void {
+    this.goToPage(this._page() + 1);
+  }
+
+  /**
+   * Navigates to the previous page if currently above page 1.
+   */
+  prevPage(): void {
+    this.goToPage(this._page() - 1);
   }
 
   /**
@@ -280,11 +334,11 @@ export class ExplorerStore {
 
   private resetDataForResource(res: ResourceType): void {
     if (res === 'character') {
-      this._data.set({ resource: 'character', items: [] });
+      this._data.set({ resource: 'character', items: [], info: EMPTY_API_INFO });
     } else if (res === 'episode') {
-      this._data.set({ resource: 'episode', items: [] });
+      this._data.set({ resource: 'episode', items: [], info: EMPTY_API_INFO });
     } else {
-      this._data.set({ resource: 'location', items: [] });
+      this._data.set({ resource: 'location', items: [], info: EMPTY_API_INFO });
     }
   }
 
@@ -295,11 +349,12 @@ export class ExplorerStore {
       const query: ListQuery = {
         status: q.status,
         ...(trimmedSearch ? { name: trimmedSearch } : {}),
+        page: q.page,
       };
 
       return this.api.getCharacters(query).pipe(
         tap((res) => {
-          if (q.status === null && trimmedSearch === '' && this._counts().character === null) {
+          if (q.status === null && trimmedSearch === '' && q.page === 1 && this._counts().character === null) {
             this._counts.update((prev) => ({
               ...prev,
               character: res.info.count,
@@ -314,6 +369,7 @@ export class ExplorerStore {
             kind: 'success',
             resource: 'character',
             items: res.results,
+            info: res.info,
           };
         }),
         catchError((err: unknown): Observable<FetchResult> =>
@@ -326,7 +382,10 @@ export class ExplorerStore {
       );
     }
 
-    const query: ListQuery = trimmedSearch ? { name: trimmedSearch } : {};
+    const query: ListQuery = {
+      ...(trimmedSearch ? { name: trimmedSearch } : {}),
+      page: q.page,
+    };
 
     if (q.resource === 'episode') {
       return this.api.getEpisodes(query).pipe(
@@ -338,6 +397,7 @@ export class ExplorerStore {
             kind: 'success',
             resource: 'episode',
             items: res.results,
+            info: res.info,
           };
         }),
         catchError((err: unknown): Observable<FetchResult> =>
@@ -359,6 +419,7 @@ export class ExplorerStore {
           kind: 'success',
           resource: 'location',
           items: res.results,
+          info: res.info,
         };
       }),
       catchError((err: unknown): Observable<FetchResult> =>

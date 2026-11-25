@@ -3,8 +3,10 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import {
   SelectOption,
@@ -238,6 +240,51 @@ const TOAST_DURATION_MS = 8000;
             />
           }
         }
+
+        <!-- Locally Hidden Records Notification (Extra 5) -->
+        @if (store.hiddenCount() > 0) {
+          <div
+            role="note"
+            class="flex items-center gap-2 rounded-lg border border-border bg-surface/80 px-3.5 py-2 text-xs text-on-surface-muted"
+          >
+            <span class="h-2 w-2 rounded-full bg-accent" aria-hidden="true"></span>
+            <span>
+              {{ store.hiddenCount() }} {{ store.hiddenCount() === 1 ? 'registro oculto localmente' : 'registros ocultos localmente' }}
+            </span>
+          </div>
+        }
+
+        <!-- Accessible Pagination Navigation (Extra 5) -->
+        @if (store.totalPages() > 0) {
+          <nav
+            aria-label="Paginación"
+            class="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-border/70 pt-4"
+          >
+            <div #prevBtnWrapper>
+              <ui-button
+                label="Anterior"
+                variant="secondary"
+                size="sm"
+                [disabled]="store.page() <= 1 || store.loading()"
+                (clicked)="onPrevPage()"
+              />
+            </div>
+
+            <span aria-live="polite" class="text-sm font-medium text-on-surface font-sans">
+              Página {{ store.page() }} de {{ store.totalPages() }}
+            </span>
+
+            <div #nextBtnWrapper>
+              <ui-button
+                label="Siguiente"
+                variant="secondary"
+                size="sm"
+                [disabled]="store.page() >= store.totalPages() || store.loading()"
+                (clicked)="onNextPage()"
+              />
+            </div>
+          </nav>
+        }
       </section>
 
       <!-- Event Log Panel (actionTriggered audit stream) -->
@@ -446,6 +493,8 @@ export class AppExplorer {
   readonly recordToDelete = signal<ActiveDetail | null>(null);
   readonly activeToast = signal<DeleteToastState | null>(null);
   readonly eventLog = signal<readonly ExplorerEventLogEntry[]>([]);
+  readonly prevBtnWrapper = viewChild<ElementRef<HTMLElement>>('prevBtnWrapper');
+  readonly nextBtnWrapper = viewChild<ElementRef<HTMLElement>>('nextBtnWrapper');
   private nextLogId = 1;
   private toastTimerId: ReturnType<typeof setTimeout> | null = null;
   private toastDeadline = 0;
@@ -514,6 +563,28 @@ export class AppExplorer {
     const target = event.target as HTMLInputElement | null;
     if (target) {
       this.store.setSearch(target.value);
+    }
+  }
+
+  onPrevPage(): void {
+    const willBeFirst = this.store.page() - 1 <= 1;
+    this.store.prevPage();
+    if (willBeFirst) {
+      queueMicrotask(() => {
+        const nextBtn = this.nextBtnWrapper()?.nativeElement.querySelector('button');
+        nextBtn?.focus();
+      });
+    }
+  }
+
+  onNextPage(): void {
+    const willBeLast = this.store.page() + 1 >= this.store.totalPages();
+    this.store.nextPage();
+    if (willBeLast) {
+      queueMicrotask(() => {
+        const prevBtn = this.prevBtnWrapper()?.nativeElement.querySelector('button');
+        prevBtn?.focus();
+      });
     }
   }
 

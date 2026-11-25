@@ -108,7 +108,7 @@ describe('AppExplorer Component', () => {
     TestBed.flushEffects();
     fixture.detectChanges();
 
-    expect(mockApiService.getCharacters).toHaveBeenCalledWith({ status: null });
+    expect(mockApiService.getCharacters).toHaveBeenCalledWith({ status: null, page: 1 });
 
     const ths = rootEl.querySelectorAll('thead th');
     // 5 data columns + 1 Acciones column = 6
@@ -165,7 +165,7 @@ describe('AppExplorer Component', () => {
     TestBed.flushEffects();
     fixture.detectChanges();
 
-    expect(mockApiService.getCharacters).toHaveBeenCalledWith({ status: 'alive' });
+    expect(mockApiService.getCharacters).toHaveBeenCalledWith({ status: 'alive', page: 1 });
     expect(component.store.statusFilter()).toBe('alive');
   });
 
@@ -558,5 +558,52 @@ describe('AppExplorer Component', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('10) El foco pasa al botón opuesto al llegar al extremo (prevención trampa de foco)', async () => {
+    mockApiService.getCharacters.mockReturnValue(
+      of({
+        info: { count: 2, pages: 2, next: null, prev: null },
+        results: [mockCharacters.results[0]],
+      }),
+    );
+
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const nav = rootEl.querySelector('nav[aria-label="Paginación"]');
+    expect(nav).not.toBeNull();
+
+    const prevNativeBtn = component.prevBtnWrapper()?.nativeElement.querySelector('button');
+    const nextNativeBtn = component.nextBtnWrapper()?.nativeElement.querySelector('button');
+    expect(prevNativeBtn).not.toBeNull();
+    expect(nextNativeBtn).not.toBeNull();
+
+    // At page 1 of 2: prev is disabled, next is enabled
+    expect(prevNativeBtn?.disabled).toBe(true);
+    expect(nextNativeBtn?.disabled).toBe(false);
+
+    // Clicking Siguiente advances to page 2 (last page)
+    component.onNextPage();
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(component.store.page()).toBe(2);
+    // Microtask moves focus to the opposite button (prevNativeBtn)
+    await Promise.resolve();
+    expect(document.activeElement).toBe(prevNativeBtn);
+
+    // Now clicking Anterior advances back to page 1 (first page)
+    component.onPrevPage();
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(component.store.page()).toBe(1);
+    // Microtask moves focus to opposite button (nextNativeBtn)
+    await Promise.resolve();
+    expect(document.activeElement).toBe(nextNativeBtn);
   });
 });

@@ -92,7 +92,7 @@ describe('ExplorerStore', () => {
     TestBed.flushEffects();
 
     expect(mockApiService.getCharacters).toHaveBeenCalledTimes(1);
-    expect(mockApiService.getCharacters).toHaveBeenCalledWith({ status: null });
+    expect(mockApiService.getCharacters).toHaveBeenCalledWith({ status: null, page: 1 });
 
     expect(store.loading()).toBe(false);
     expect(store.error()).toBeNull();
@@ -112,7 +112,7 @@ describe('ExplorerStore', () => {
     store.selectStatus('alive');
     TestBed.flushEffects();
     expect(mockApiService.getCharacters).toHaveBeenCalledTimes(2);
-    expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ status: 'alive' });
+    expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ status: 'alive', page: 1 });
     expect(store.statusFilter()).toBe('alive');
 
     // Switch to episode
@@ -146,7 +146,7 @@ describe('ExplorerStore', () => {
     TestBed.flushEffects();
 
     expect(mockApiService.getCharacters).toHaveBeenCalledTimes(2);
-    expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ status: 'dead' });
+    expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ status: 'dead', page: 1 });
     expect(store.statusFilter()).toBe('dead');
   });
 
@@ -384,6 +384,7 @@ describe('ExplorerStore', () => {
         expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({
           status: null,
           name: 'rick',
+          page: 1,
         });
       } finally {
         vi.useRealTimers();
@@ -467,7 +468,7 @@ describe('ExplorerStore', () => {
         TestBed.flushEffects();
 
         // Episodes was requested with empty query, not pending-term
-        expect(mockApiService.getEpisodes).toHaveBeenLastCalledWith({});
+        expect(mockApiService.getEpisodes).toHaveBeenLastCalledWith({ page: 1 });
         expect(mockApiService.getCharacters).toHaveBeenCalledTimes(1);
       } finally {
         vi.useRealTimers();
@@ -490,6 +491,7 @@ describe('ExplorerStore', () => {
         expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({
           status: 'alive',
           name: 'rick',
+          page: 1,
         });
 
         // Switch to episode and search
@@ -503,6 +505,7 @@ describe('ExplorerStore', () => {
 
         expect(mockApiService.getEpisodes).toHaveBeenLastCalledWith({
           name: 'pilot',
+          page: 1,
         });
       } finally {
         vi.useRealTimers();
@@ -522,6 +525,7 @@ describe('ExplorerStore', () => {
 
         expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({
           status: null,
+          page: 1,
         });
       } finally {
         vi.useRealTimers();
@@ -615,7 +619,7 @@ describe('ExplorerStore', () => {
         TestBed.flushEffects();
         vi.advanceTimersByTime(400);
         TestBed.flushEffects();
-        expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ status: null, name: 'rick' });
+        expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ status: null, name: 'rick', page: 1 });
 
         // 2. Switch resource (resets searchInput and searchQuery to '' synchronously)
         store.selectResource('episode');
@@ -636,10 +640,323 @@ describe('ExplorerStore', () => {
 
         // Should have fired a NEW request with name: 'rick'; with distinctUntilChanged, it would NOT fire
         expect(mockApiService.getCharacters.mock.calls.length).toBe(callsBeforeTypingAgain + 1);
-        expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ status: null, name: 'rick' });
+        expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ status: null, name: 'rick', page: 1 });
       } finally {
         vi.useRealTimers();
       }
+    });
+  });
+
+  describe('Pagination functionality (Extra 5)', () => {
+    it('1) goToPage(2) pide page=2 y totalPages sale de info.pages', () => {
+      mockApiService.getCharacters.mockReturnValue(
+        of({
+          info: { count: 40, pages: 2, next: null, prev: null },
+          results: [mockCharacters.results[0]],
+        }),
+      );
+
+      const paginatedStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+      TestBed.flushEffects();
+
+      expect(paginatedStore.page()).toBe(1);
+      expect(paginatedStore.totalPages()).toBe(2);
+
+      paginatedStore.goToPage(2);
+      TestBed.flushEffects();
+
+      expect(paginatedStore.page()).toBe(2);
+      expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({
+        status: null,
+        page: 2,
+      });
+      expect(paginatedStore.totalPages()).toBe(2);
+    });
+
+    it('2) Desde la página 3, cambiar status genera EXACTAMENTE UNA petición, con page=1 (cuenta las llamadas)', () => {
+      mockApiService.getCharacters.mockReturnValue(
+        of({
+          info: { count: 100, pages: 5, next: null, prev: null },
+          results: [mockCharacters.results[0]],
+        }),
+      );
+
+      const paginatedStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+      TestBed.flushEffects();
+
+      paginatedStore.goToPage(3);
+      TestBed.flushEffects();
+      expect(paginatedStore.page()).toBe(3);
+
+      const callsBefore = mockApiService.getCharacters.mock.calls.length;
+
+      // Changing status must synchronously reset page to 1 and fire EXACTLY 1 request
+      paginatedStore.selectStatus('alive');
+      TestBed.flushEffects();
+
+      expect(mockApiService.getCharacters.mock.calls.length).toBe(callsBefore + 1);
+      expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({
+        status: 'alive',
+        page: 1,
+      });
+      expect(paginatedStore.page()).toBe(1);
+    });
+
+    it('3) Desde la página 3, teclear en el buscador NO cambia page; al confirmarse el término, UNA petición con page=1 y name', () => {
+      mockApiService.getCharacters.mockReturnValue(
+        of({
+          info: { count: 100, pages: 5, next: null, prev: null },
+          results: [mockCharacters.results[0]],
+        }),
+      );
+
+      vi.useFakeTimers();
+      try {
+        const paginatedStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+        TestBed.flushEffects();
+
+        paginatedStore.goToPage(3);
+        TestBed.flushEffects();
+        expect(paginatedStore.page()).toBe(3);
+
+        const callsBefore = mockApiService.getCharacters.mock.calls.length;
+
+        // Typing in the input does NOT change page immediately
+        paginatedStore.setSearch('morty');
+        TestBed.flushEffects();
+        expect(paginatedStore.page()).toBe(3);
+        expect(mockApiService.getCharacters.mock.calls.length).toBe(callsBefore);
+
+        // Advance 400ms to confirm debounced search: fires EXACTLY 1 request with page=1 and name
+        vi.advanceTimersByTime(400);
+        TestBed.flushEffects();
+
+        expect(paginatedStore.page()).toBe(1);
+        expect(mockApiService.getCharacters.mock.calls.length).toBe(callsBefore + 1);
+        expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({
+          status: null,
+          name: 'morty',
+          page: 1,
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('4) Cambiar de recurso reinicia page a 1', () => {
+      mockApiService.getCharacters.mockReturnValue(
+        of({
+          info: { count: 40, pages: 2, next: null, prev: null },
+          results: [mockCharacters.results[0]],
+        }),
+      );
+
+      const paginatedStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+      TestBed.flushEffects();
+
+      paginatedStore.goToPage(2);
+      TestBed.flushEffects();
+      expect(paginatedStore.page()).toBe(2);
+
+      // Switch to episode
+      paginatedStore.selectResource('episode');
+      expect(paginatedStore.page()).toBe(1);
+
+      TestBed.flushEffects();
+      expect(mockApiService.getEpisodes).toHaveBeenLastCalledWith({ page: 1 });
+    });
+
+    it('5) Carrera: pedir página 2 y enseguida 3; la respuesta tardía de la 2 se descarta', () => {
+      const page2Subject = new Subject<ApiResponse<Character>>();
+      const page3Subject = new Subject<ApiResponse<Character>>();
+
+      mockApiService.getCharacters.mockImplementation((query) => {
+        if (query && typeof query === 'object' && query.page === 2) {
+          return page2Subject.asObservable();
+        }
+        if (query && typeof query === 'object' && query.page === 3) {
+          return page3Subject.asObservable();
+        }
+        return of({
+          info: { count: 100, pages: 5, next: null, prev: null },
+          results: [mockCharacters.results[0]],
+        });
+      });
+
+      const paginatedStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+      TestBed.flushEffects();
+
+      // Go to page 2 then 3
+      paginatedStore.goToPage(2);
+      TestBed.flushEffects();
+
+      paginatedStore.goToPage(3);
+      TestBed.flushEffects();
+
+      // Page 3 arrives first
+      page3Subject.next({
+        info: { count: 100, pages: 5, next: null, prev: null },
+        results: [{ ...mockCharacters.results[0], name: 'Page 3 Morty' }],
+      });
+      page3Subject.complete();
+      TestBed.flushEffects();
+
+      // Late page 2 arrives second (out of order arrival)
+      page2Subject.next({
+        info: { count: 100, pages: 5, next: null, prev: null },
+        results: [{ ...mockCharacters.results[0], name: 'Late Page 2 Rick' }],
+      });
+      page2Subject.complete();
+      TestBed.flushEffects();
+
+      // Only page 3 content is retained
+      expect(paginatedStore.characters().length).toBe(1);
+      expect(paginatedStore.characters()[0].name).toBe('Page 3 Morty');
+    });
+
+    it('6) 404 por página fuera de rango -> vacío sin error', () => {
+      mockApiService.getCharacters.mockImplementation((query) => {
+        if (query && typeof query === 'object' && query.page === 99) {
+          // Service handles 404 and returns empty response
+          return of({
+            info: { count: 0, pages: 0, next: null, prev: null },
+            results: [],
+          });
+        }
+        return of({
+          info: { count: 100, pages: 5, next: null, prev: null },
+          results: [mockCharacters.results[0]],
+        });
+      });
+
+      const paginatedStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+      TestBed.flushEffects();
+
+      // Force goToPage to out-of-range simulating external or url update
+      paginatedStore.goToPage(99);
+      // Wait: goToPage bounds to totalPages (5), so to test 404 from API we test when API returns 404:
+      mockApiService.getCharacters.mockReturnValue(
+        of({
+          info: { count: 0, pages: 0, next: null, prev: null },
+          results: [],
+        }),
+      );
+
+      paginatedStore.goToPage(2);
+      TestBed.flushEffects();
+
+      expect(paginatedStore.characters().length).toBe(0);
+      expect(paginatedStore.isEmpty()).toBe(true);
+      expect(paginatedStore.error()).toBeNull();
+      expect(paginatedStore.totalPages()).toBe(0);
+    });
+
+    it('7) Eliminar en la pág. 1, ir a la 2 y volver: sigue oculto, sin mutar _data().items', () => {
+      const page1Rick: Character = { ...mockCharacters.results[0], id: 101, name: 'Rick Page 1' };
+      const page2Morty: Character = { ...mockCharacters.results[0], id: 102, name: 'Morty Page 2' };
+
+      mockApiService.getCharacters.mockImplementation((query) => {
+        if (query && typeof query === 'object' && query.page === 2) {
+          return of({
+            info: { count: 2, pages: 2, next: null, prev: null },
+            results: [page2Morty],
+          });
+        }
+        return of({
+          info: { count: 2, pages: 2, next: null, prev: null },
+          results: [page1Rick],
+        });
+      });
+
+      const paginatedStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+      TestBed.flushEffects();
+
+      expect(paginatedStore.characters().length).toBe(1);
+      expect(paginatedStore.characters()[0].id).toBe(101);
+
+      // Remove locally on page 1
+      paginatedStore.removeLocally(101);
+      expect(paginatedStore.characters().length).toBe(0);
+      expect(paginatedStore.hiddenCount()).toBe(1);
+      // Underlying data is NOT mutated
+      expect(paginatedStore.data().items.length).toBe(1);
+
+      // Go to page 2
+      paginatedStore.goToPage(2);
+      TestBed.flushEffects();
+
+      expect(paginatedStore.characters().length).toBe(1);
+      expect(paginatedStore.characters()[0].id).toBe(102);
+      expect(paginatedStore.hiddenCount()).toBe(1);
+
+      // Return to page 1
+      paginatedStore.goToPage(1);
+      TestBed.flushEffects();
+
+      // Remains hidden!
+      expect(paginatedStore.characters().length).toBe(0);
+      expect(paginatedStore.hiddenCount()).toBe(1);
+      expect(paginatedStore.data().items.length).toBe(1);
+    });
+
+    it('8) nextPage en la última y prevPage en la 1 no lanzan petición', () => {
+      mockApiService.getCharacters.mockReturnValue(
+        of({
+          info: { count: 40, pages: 2, next: null, prev: null },
+          results: [mockCharacters.results[0]],
+        }),
+      );
+
+      const paginatedStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+      TestBed.flushEffects();
+
+      expect(paginatedStore.page()).toBe(1);
+      const callsAtPage1 = mockApiService.getCharacters.mock.calls.length;
+
+      // prevPage at page 1 must NOT fire request
+      paginatedStore.prevPage();
+      TestBed.flushEffects();
+      expect(mockApiService.getCharacters.mock.calls.length).toBe(callsAtPage1);
+      expect(paginatedStore.page()).toBe(1);
+
+      // Go to page 2 (last page)
+      paginatedStore.goToPage(2);
+      TestBed.flushEffects();
+      expect(paginatedStore.page()).toBe(2);
+      const callsAtPage2 = mockApiService.getCharacters.mock.calls.length;
+
+      // nextPage at last page must NOT fire request
+      paginatedStore.nextPage();
+      TestBed.flushEffects();
+      expect(mockApiService.getCharacters.mock.calls.length).toBe(callsAtPage2);
+      expect(paginatedStore.page()).toBe(2);
+    });
+
+    it('9) counts().character no se altera al paginar', () => {
+      mockApiService.getCharacters.mockImplementation((query) => {
+        if (query && typeof query === 'object' && query.page === 2) {
+          return of({
+            info: { count: 999, pages: 50, next: null, prev: null },
+            results: [mockCharacters.results[0]],
+          });
+        }
+        return of({
+          info: { count: 826, pages: 42, next: null, prev: null },
+          results: [mockCharacters.results[0]],
+        });
+      });
+
+      const paginatedStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+      TestBed.flushEffects();
+
+      expect(paginatedStore.counts().character).toBe(826);
+
+      // Navigate to page 2
+      paginatedStore.goToPage(2);
+      TestBed.flushEffects();
+
+      // Global count remains 826, not updated to 999
+      expect(paginatedStore.counts().character).toBe(826);
     });
   });
 });
