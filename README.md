@@ -9,21 +9,23 @@ Repositorio monorepo de Angular que contiene la librería de componentes reutili
 ```
 instaleap-ui-library/
 ├── projects/
-│   ├── ui-lib/            # Librería de componentes reutilizables ([@instaleap/ui-lib](projects/ui-lib/README.md))
+│   ├── ui-lib/            # Librería de componentes reutilizables (@instaleap/ui-lib)
 │   └── demo-app/          # Aplicación consumidora ("Rick and Morty Multiverse Explorer")
 ├── dist/                  # Generado por build (no versionado)
 └── DEVELOPMENT_LOG.md     # Bitácora de decisiones, auditorías de contraste y uso de IA
 ```
 
+Documentación de la librería: [projects/ui-lib/README.md](projects/ui-lib/README.md)
+
 ---
 
-## Requisitos
+## 2. Requisitos
 
 Node.js y npm: ver `engines` en `node_modules/@angular/core/package.json` (desarrollado con Node v24.16.0).
 
 ---
 
-## 2. Funcionalidades de demo-app
+## 3. Funcionalidades de demo-app
 
 La aplicación `demo-app` implementa un explorador de la API pública de Rick and Morty con las siguientes funcionalidades:
 
@@ -38,12 +40,12 @@ La aplicación `demo-app` implementa un explorador de la API pública de Rick an
 
 ---
 
-## 3. Decisiones de Arquitectura y Diseño Técnico
+## 4. Decisiones de Arquitectura y Diseño Técnico
 
-### 3.1. Desacoplamiento Total de `ui-lib`
+### 4.1. Desacoplamiento Total de `ui-lib`
 La librería `projects/ui-lib` está completamente desacoplada de la API de Rick and Morty y de cualquier contrato de datos específico. Sus componentes (`UiButton`, `UiCard`, `UiSelect`, `UiTable`) operan mediante tipos genéricos (`<T extends object>`) y modelos base (`SelectOption`, `TableColumn<T>`, `TableAction<T>`).
 
-### 3.2. Angular Signals y Arquitectura Reactiva en `demo-app`
+### 4.2. Angular Signals y Arquitectura Reactiva en `demo-app`
 El estado de la aplicación reside en `ExplorerStore`, un servicio decorado con `@Injectable()` sin `providedIn`, registrado en los `providers` del componente `AppExplorer`.
 
 Signals privados: `_resource`, `_statusFilter`, `_searchInput`, `_searchQuery`, `_page`, `_data`, `_loading`, `_error`, `_deletedByResource`, `_counts`.
@@ -54,23 +56,23 @@ Dos pipelines RxJS conectados en el constructor:
 - `toObservable(_searchInput).pipe(debounceTime(400))`: gestiona el debounce de escritura y actualiza `_searchQuery` al confirmar el término.
 - `toObservable(query).pipe(switchMap(...))`: lanza la petición HTTP y cancela la anterior si el estado cambia antes de recibir respuesta.
 
-### 3.3. Accesibilidad Nativa Universal
+### 4.3. Accesibilidad Nativa Universal
 - **Select Nativo (`<select>`):** `UiSelect` encapsula el elemento nativo HTML5. Garantiza la rueda táctil nativa en iOS/Android y soporte automático de accesibilidad para lectores de pantalla (`aria-busy`, etiquetas vinculadas por `id`/`for`).
 - **Diálogo Nativo (`<dialog>`):** Las ventanas modales emplean la API nativa de `<dialog>`, con gestión nativa del foco, captura de tecla Escape y backdrop accesible.
 - **Paginación sin pérdida de foco:** Al alcanzar la página inicial o final, el botón deshabilitado transfiere el foco al botón opuesto mediante `afterNextRender()`, garantizando que el DOM ya haya actualizado el atributo `disabled` antes de llamar a `focus()`.
 
-### 3.4. Alias de módulo en desarrollo (`tsconfig paths`)
+### 4.4. Alias de módulo en desarrollo (`tsconfig paths`)
 El `tsconfig.json` raíz define:
 ```json
 "paths": {
   "@instaleap/ui-lib": ["./projects/ui-lib/src/public-api.ts"]
 }
 ```
-`demo-app` importa desde `@instaleap/ui-lib` y TypeScript resuelve ese alias a las fuentes de `projects/ui-lib/src/public-api.ts`. No hay otras configuraciones `tsconfig*.json` que declaren este alias.
+`demo-app` importa desde `@instaleap/ui-lib` y TypeScript resuelve ese alias a las fuentes de `projects/ui-lib/src/public-api.ts`.
 
 ---
 
-## 4. Theming y Sistema de Diseño (Tailwind CSS)
+## 5. Theming y Sistema de Diseño (Tailwind CSS)
 
 El diseño se sustenta en tokens semánticos CSS (`--ui-*`) con canal alfa dinámico.
 - Preset exportable: `@instaleap/ui-lib/preset` (definido en `projects/ui-lib/tailwind-preset.cjs`).
@@ -82,7 +84,7 @@ El diseño se sustenta en tokens semánticos CSS (`--ui-*`) con canal alfa diná
 
 ---
 
-## 5. Limitaciones Conocidas
+## 6. Limitaciones Conocidas
 
 1. **`info.count` de la API frente a eliminaciones locales:**
    La API no conoce las eliminaciones realizadas localmente en memoria. El contador total devuelto (`info.count`) difiere del total visible en el cliente. La aplicación informa mediante el indicador "N registros ocultos localmente".
@@ -93,7 +95,7 @@ El diseño se sustenta en tokens semánticos CSS (`--ui-*`) con canal alfa diná
 
 ---
 
-## 6. Uso de Inteligencia Artificial
+## 7. Uso de Inteligencia Artificial
 
 El desarrollo está registrado en [DEVELOPMENT_LOG.md](./DEVELOPMENT_LOG.md). La metodología empleó:
 - **Claude (chat, Anthropic):** Arquitecto y revisor — diseño de API de componentes, decisiones de accesibilidad, revisión de contratos de tipos y auditorías de contraste.
@@ -102,7 +104,7 @@ El desarrollo está registrado en [DEVELOPMENT_LOG.md](./DEVELOPMENT_LOG.md). La
 
 ---
 
-## 7. Instalación y Ejecución de Comandos
+## 8. Instalación y Ejecución de Comandos
 
 La demo necesita conexión a internet (consume https://rickandmortyapi.com/api).
 
