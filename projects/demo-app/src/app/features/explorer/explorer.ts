@@ -466,6 +466,7 @@ export class AppExplorer {
 
   protected onResourceChange(option: SelectOption): void {
     if (isResourceType(option.value)) {
+      this.dismissToast();
       this.store.selectResource(option.value);
     }
   }

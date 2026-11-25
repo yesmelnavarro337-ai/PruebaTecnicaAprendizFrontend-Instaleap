@@ -431,4 +431,52 @@ describe('AppExplorer Component', () => {
       vi.useRealTimers();
     }
   });
+
+  it('deleting another record with toast visible replaces the toast', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    // Trigger toast for character 1
+    (rootEl.querySelector('button[aria-label="Eliminar fila 1"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const confirmBtn = Array.from(
+      rootEl.querySelectorAll('dialog')[1].querySelectorAll('button'),
+    ).find((b) => b.textContent?.trim() === 'Eliminar');
+    confirmBtn!.click();
+    fixture.detectChanges();
+
+    expect(component.activeToast()?.recordId).toBe(1);
+    expect(component.activeToast()?.recordName).toBe('Rick Sanchez');
+
+    // Manually trigger a second deletion action (e.g. for Morty ID 2)
+    component['showDeleteToast']('character', 2, 'Morty Smith');
+    fixture.detectChanges();
+
+    expect(component.activeToast()?.recordId).toBe(2);
+    expect(component.activeToast()?.recordName).toBe('Morty Smith');
+  });
+
+  it('changing resource closes the toast', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    // Delete row 1 to open toast
+    (rootEl.querySelector('button[aria-label="Eliminar fila 1"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const confirmBtn = Array.from(
+      rootEl.querySelectorAll('dialog')[1].querySelectorAll('button'),
+    ).find((b) => b.textContent?.trim() === 'Eliminar');
+    confirmBtn!.click();
+    fixture.detectChanges();
+
+    expect(component.activeToast()).not.toBeNull();
+
+    // Change resource via onResourceChange
+    component['onResourceChange']({ label: 'Episodios', value: 'episode' });
+    fixture.detectChanges();
+
+    expect(component.activeToast()).toBeNull();
+  });
 });
