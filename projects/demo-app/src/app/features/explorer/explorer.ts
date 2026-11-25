@@ -6,11 +6,13 @@ import {
   ElementRef,
   inject,
   signal,
+  TemplateRef,
   viewChild,
 } from '@angular/core';
 import {
   SelectOption,
   TableAction,
+  TableColumn,
   UiButton,
   UiCard,
   UiSelect,
@@ -21,6 +23,7 @@ import { Episode } from '../../core/models/episode.model';
 import { Location } from '../../core/models/location.model';
 import { ResourceType } from '../../core/models/api.model';
 import { AppModal } from '../../shared/modal/modal';
+import { StatusBadge } from '../../shared/status-badge/status-badge';
 import { ExplorerStore } from './explorer.store';
 import {
   CHARACTER_COLUMNS,
@@ -76,7 +79,7 @@ const TOAST_DURATION_MS = 8000;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ExplorerStore],
-  imports: [UiSelect, UiTable, UiCard, UiButton, AppModal],
+  imports: [UiSelect, UiTable, UiCard, UiButton, AppModal, StatusBadge],
   template: `
     <div class="space-y-6">
       <!-- Controls bar: Sticky glass panel with alpha >= 0.92, backdrop blur and strong border -->
@@ -210,8 +213,27 @@ const TOAST_DURATION_MS = 8000;
 
         @switch (store.resource()) {
           @case ('character') {
+            <!-- Custom Cell Templates for Character Resource (Extra 6) -->
+            <ng-template #nameCell let-char>
+              <div class="flex items-center gap-3">
+                <img
+                  [src]="char.image"
+                  width="32"
+                  height="32"
+                  loading="lazy"
+                  alt=""
+                  class="h-8 w-8 shrink-0 rounded-full object-cover border border-border"
+                />
+                <span class="font-medium text-on-surface">{{ char.name }}</span>
+              </div>
+            </ng-template>
+
+            <ng-template #statusCell let-char>
+              <app-status-badge [status]="char.status" />
+            </ng-template>
+
             <ui-table
-              [columns]="characterColumns"
+              [columns]="characterColumns()"
               [rows]="displayCharacters()"
               [loading]="store.loading()"
               [errorMessage]="store.error()"
@@ -484,9 +506,30 @@ export class AppExplorer {
   // Configuration options
   protected readonly resourceOptions = RESOURCE_OPTIONS;
   protected readonly statusFilterOptions = STATUS_FILTER_OPTIONS;
-  protected readonly characterColumns = CHARACTER_COLUMNS;
   protected readonly episodeColumns = EPISODE_COLUMNS;
   protected readonly locationColumns = LOCATION_COLUMNS;
+
+  // Custom cell templates (Extra 6)
+  readonly nameCell = viewChild<TemplateRef<{ readonly $implicit: Character }>>('nameCell');
+  readonly statusCell = viewChild<TemplateRef<{ readonly $implicit: Character }>>('statusCell');
+
+  /**
+   * Character columns dynamically augmented with custom cell templates when available.
+   * Tolerates undefined gracefully during initial template initialization.
+   */
+  readonly characterColumns = computed<readonly TableColumn<Character>[]>(() => {
+    const nameTpl = this.nameCell();
+    const statusTpl = this.statusCell();
+    return CHARACTER_COLUMNS.map((col) => {
+      if (col.key === 'name' && nameTpl) {
+        return { ...col, cell: nameTpl };
+      }
+      if (col.key === 'status' && statusTpl) {
+        return { ...col, cell: statusTpl };
+      }
+      return col;
+    });
+  });
 
   // Active interaction modals
   readonly activeDetail = signal<ActiveDetail | null>(null);
@@ -548,6 +591,18 @@ export class AppExplorer {
    * Computes a contextual empty message based on active status filter and search query.
    */
   readonly emptyMessage = computed<string>(() => {
+    const rawItemsCount = this.store.data().items.length;
+    const visibleCount =
+      this.store.resource() === 'character'
+        ? this.store.characters().length
+        : this.store.resource() === 'episode'
+          ? this.store.episodes().length
+          : this.store.locations().length;
+
+    if (rawItemsCount > 0 && visibleCount === 0) {
+      return 'Todos los registros de esta página están ocultos localmente.';
+    }
+
     const search = this.store.searchQuery().trim();
     if (search !== '') {
       return `Sin resultados para «${search}».`;

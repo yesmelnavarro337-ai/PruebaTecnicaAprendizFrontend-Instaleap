@@ -669,15 +669,48 @@ Calculado mediante luminancia relativa sRGB con composición alfa real sobre el 
 
 | Elemento / Rol | Clases reales | Color texto | Fondo efectivo compuesto | Ratio | Umbral WCAG | Estado |
 |---|---|---|---|---|---|---|
-| **Texto "Página X de Y"** | `text-sm font-medium text-on-surface` | `#EAF4F2` (`234, 244, 242`) | `[10, 16, 23]` (normal) / `[10, 19, 25]` (aurora) | **17.33:1** / **17.05:1** | $\ge 4.5:1$ | Pasa AAA |
-| **Aviso Registros Ocultos** | `text-xs text-on-surface-muted bg-surface/80` | `#9EB4BE` (`158, 180, 190`) | `[5, 9, 13]` (normal) / `[6, 12, 16]` (aurora) | **9.59:1** / **9.43:1** | $\ge 4.5:1$ | Pasa AAA |
-| **Punto Indicador Ocultos** | `bg-accent` (`aria-hidden="true"`) | `#44D9E6` (`68, 217, 230`) | `[5, 9, 13]` (normal) / `[6, 12, 16]` (aurora) | **12.57:1** / **12.36:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Texto "Página X de Y"** | `text-sm font-medium text-on-surface` | `#EAF4F2` (`234, 244, 242`) | `[10, 16, 23]` (normal) / `[10, 19, 25]` (aurora) | **17.03:1** / **16.71:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Aviso Registros Ocultos** | `text-xs text-on-surface-muted bg-surface/80` | `#9EB4BE` (`158, 180, 190`) | `[5, 9, 13]` (normal) / `[5, 9, 14]` (aurora) | **9.25:1** / **9.11:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Punto Indicador Ocultos** | `bg-accent` (`aria-hidden="true"`) | `#44D9E6` (`68, 217, 230`) | `[5, 9, 13]` (normal) / `[5, 9, 14]` (aurora) | **11.71:1** / **11.53:1** | $\ge 4.5:1$ | Pasa AAA |
 
 - **Pruebas de mutación verificadas Extra 5:**
   1. **Reinicio de `page` omitido en `selectStatus`:** Al cambiar filtro de estado desde página 3, falla `2) Desde la página 3, cambiar status genera EXACTAMENTE UNA petición, con page=1` (`expected { status: 'alive', page: 1 }, received { status: 'alive', page: 3 }`).
   2. **`switchMap` $\to$ `mergeMap` en datos de paginación:** Al pedir página 2 y 3 con llegada desordenada, falla `5) Carrera: pedir página 2 y enseguida 3; la respuesta tardía de la 2 se descarta` (`expected 'Late Page 2 Rick' to be 'Page 3 Morty'`).
   3. **Quitar acotado de `goToPage`:** Al llamar `prevPage()` en página 1, falla `8) nextPage en la última y prevPage en la 1 no lanzan petición` (`expected 3 calls to be 2`).
   4. **Quitar filtro de `_deletedByResource` en `characters`:** Al eliminar en página 1, navegar a la 2 y retornar a la 1, falla `7) Eliminar en la pág. 1, ir a la 2 y volver: sigue oculto, sin mutar _data().items` (`expected 1 to be 0`).
+
+---
+
+### 6.9 Extra 6: Templates de Celda Opcionales en UiTable y Badges de Estado
+- **Prompt:**
+  - `ui-lib`: `TableColumn<T>` admite `readonly cell?: TemplateRef<{ readonly $implicit: T }>`. Sin alterar exports ni `public-api.ts`. En `UiTable`, uso de `NgTemplateOutlet` con `$implicit` vinculado a la fila original completa (`r.row`). Fallback intacto a texto plano formateado cuando `cell` no esté definida. JSDoc con ejemplo.
+  - `demo-app`: Componente `StatusBadge` (`OnPush`, standalone) para mostrar estado en español derivado de `STATUS_LABELS`, con punto indicador `aria-hidden` y clases semánticas accesibles (nunca color aislado). En la tabla de personajes, template con avatar `<img>` (32x32, `loading="lazy"`, `alt=""`) y nombre, y template de estado con `StatusBadge`. Las tablas de episodios y ubicaciones continúan en texto plano. Medición de contraste sobre fondos de fila normal y hover.
+- **Aceptado:**
+  - `TableColumn<T>` ampliado de forma aditiva y 100% retrocompatible con `cell?: TemplateRef<{ readonly $implicit: T }>`.
+  - `UiTable` implementa `@if (col.cell) { <ng-container *ngTemplateOutlet="col.cell; context: { $implicit: r.row }" /> } @else { {{ r.cells[colIdx] }} }`. Preserva intacta la referencia tipada de la fila original.
+  - Cero modificaciones en `public-api.ts` (`git diff --stat -- projects/ui-lib/src/public-api.ts` vacío).
+  - Componente accesible `StatusBadge` en `projects/demo-app/src/app/shared/status-badge/status-badge.ts`:
+    - Traduce `Alive` $\to$ "Vivo", `Dead` $\to$ "Muerto", `unknown` $\to$ "Desconocido" consumiendo `STATUS_LABELS`.
+    - Indicador visual decorativo con `aria-hidden="true"`; la información de estado se transmite íntegramente por texto visible para lectores de pantalla y usuarios con daltonismo.
+  - Inyección en `AppExplorer` mediante `viewChild` opcionales (`nameCell`, `statusCell`) integrados en el signal `characterColumns = computed(...)` tolerando `undefined` sin errores durante la inicialización.
+  - Tablas de episodios y ubicaciones conservan `EPISODE_COLUMNS` y `LOCATION_COLUMNS` como columnas sin template (texto formateado nativo).
+- **Modificado por revisión externa:**
+  - `nameCell` y `statusCell` definidos como `viewChild` opcionales (no obligatorios/`required`) para garantizar estabilidad durante el ciclo de vida inicial de la vista y no romper si el template aún no ha resuelto.
+- **Mediciones de Contraste — StatusBadge en Tablas (WCAG 2.1 AA/AAA):**
+
+| Estado / Elemento | Clases aplicadas | Color texto / punto | Fondo compuesto (`surface` / `surface-muted` hover) | Ratio de Contraste | Umbral WCAG | Estado |
+|---|---|---|---|---|---|---|
+| **Vivo (texto)** | `text-primary bg-primary/10` | `#97CE4C` (`151, 206, 76`) | `[19, 27, 18]` / `[24, 36, 29]` | **9.43:1** (normal) / **8.59:1** (hover) | $\ge 4.5:1$ | Pasa AAA |
+| **Vivo (punto)** | `bg-primary` (`aria-hidden`) | `#97CE4C` (`151, 206, 76`) | `[19, 27, 18]` / `[24, 36, 29]` | **9.43:1** (normal) / **8.59:1** (hover) | $\ge 3:1$ | Pasa AAA |
+| **Muerto (texto)** | `text-danger-fg bg-danger/10` | `#FF4D5E` (`255, 77, 94`) | `[26, 10, 14]` / `[31, 19, 25]` | **5.92:1** (normal) / **5.56:1** (hover) | $\ge 4.5:1$ | Pasa AA |
+| **Muerto (punto)** | `bg-danger-fg` (`aria-hidden`) | `#FF4D5E` (`255, 77, 94`) | `[26, 10, 14]` / `[31, 19, 25]` | **5.92:1** (normal) / **5.56:1** (hover) | $\ge 3:1$ | Pasa AA |
+| **Desconocido (texto)** | `text-on-surface-muted bg-surface-muted/60` | `#9EB4BE` (`158, 180, 190`) | `[7, 12, 18]` / `[10, 17, 24]` | **9.09:1** (normal) / **8.79:1** (hover) | $\ge 4.5:1$ | Pasa AAA |
+| **Desconocido (punto)** | `bg-on-surface-muted` (`aria-hidden`) | `#9EB4BE` (`158, 180, 190`) | `[7, 12, 18]` / `[10, 17, 24]` | **9.09:1** (normal) / **8.79:1** (hover) | $\ge 3:1$ | Pasa AAA |
+
+- **Pruebas de mutación verificadas Extra 6:**
+  1. **Romper fallback en `UiTable`:** Al sustituir `{{ r.cells[colIdx] }}` por `broken-fallback`, falla `(2) sin cell, texto igual que antes (fallback funcional)` (`expected 'broken-fallback' to be '40'`).
+  2. **Pasar fila incorrecta como `$implicit` en `UiTable`:** Al ligar `context: { $implicit: renderedRows()[0].row }`, falla `(1) con cell, recibe $implicit = la fila original` (`expected 'Custom: Charlie (ID: 10)' to be 'Custom: Dana (ID: 20)'`).
+
 
 
 

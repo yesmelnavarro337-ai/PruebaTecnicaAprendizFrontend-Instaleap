@@ -606,4 +606,56 @@ describe('AppExplorer Component', () => {
     await Promise.resolve();
     expect(document.activeElement).toBe(nextNativeBtn);
   });
+
+  describe('Extra 6: Custom cell templates in explorer table', () => {
+    it('character table renders name cell with img[alt=""] and text, and status cell with StatusBadge in Spanish', () => {
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      const tableEl = rootEl.querySelector('ui-table');
+      expect(tableEl).not.toBeNull();
+
+      // Check name cell: avatar image + name text
+      const img = tableEl?.querySelector('tbody tr td img') as HTMLImageElement | null;
+      expect(img).not.toBeNull();
+      expect(img?.getAttribute('alt')).toBe('');
+      expect(img?.getAttribute('width')).toBe('32');
+      expect(img?.getAttribute('height')).toBe('32');
+      expect(img?.getAttribute('loading')).toBe('lazy');
+      expect(img?.getAttribute('src')).toBe('https://rickandmortyapi.com/api/character/avatar/1.jpeg');
+
+      // Check status cell: app-status-badge rendered with localized text
+      const badge = tableEl?.querySelector('app-status-badge');
+      expect(badge).not.toBeNull();
+      expect(badge?.textContent).toContain('Vivo');
+      // Has aria-hidden dot indicator
+      const dot = badge?.querySelector('[aria-hidden="true"]');
+      expect(dot).not.toBeNull();
+    });
+
+    it('episodes and locations tables remain plain text without templates', () => {
+      // Switch to episodes
+      component['onResourceChange']({ label: 'Episodios', value: 'episode' });
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      const episodeTable = rootEl.querySelector('ui-table');
+      expect(episodeTable).not.toBeNull();
+      expect(episodeTable?.querySelector('app-status-badge')).toBeNull();
+      expect(episodeTable?.querySelector('tbody tr td img')).toBeNull();
+
+      // Switch to locations
+      component['onResourceChange']({ label: 'Ubicaciones', value: 'location' });
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      const locationTable = rootEl.querySelector('ui-table');
+      expect(locationTable).not.toBeNull();
+      expect(locationTable?.querySelector('app-status-badge')).toBeNull();
+      expect(locationTable?.querySelector('tbody tr td img')).toBeNull();
+    });
+  });
 });
