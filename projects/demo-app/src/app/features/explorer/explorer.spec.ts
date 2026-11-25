@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { RickAndMortyApiService } from '../../core/api/rick-and-morty-api.service';
 import { ApiResponse } from '../../core/models/api.model';
 import { Character } from '../../core/models/character.model';
@@ -674,6 +674,256 @@ describe('AppExplorer Component', () => {
       expect(locationTable).not.toBeNull();
       expect(locationTable?.querySelector('app-status-badge')).toBeNull();
       expect(locationTable?.querySelector('tbody tr td img')).toBeNull();
+    });
+  });
+
+  describe('Extra 7: Character grid view mode', () => {
+    it('view selector toggles between table and grid, rendering ui-card and hiding ui-table', () => {
+      // Provide 2 mock characters so we can verify multiple cards
+      mockApiService.getCharacters.mockReturnValue(
+        of({
+          info: { count: 2, pages: 1, next: null, prev: null },
+          results: [
+            mockCharacters.results[0],
+            { ...mockCharacters.results[0], id: 2, name: 'Morty Smith', species: 'Human' },
+          ],
+        }),
+      );
+
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      const viewGroup = rootEl.querySelector('[role="group"][aria-label="Modo de visualización"]');
+      expect(viewGroup).not.toBeNull();
+
+      const buttons = viewGroup?.querySelectorAll('button');
+      expect(buttons?.length).toBe(2);
+      const tableBtn = buttons?.[0];
+      const gridBtn = buttons?.[1];
+
+      // Initial: table mode
+      expect(tableBtn?.getAttribute('aria-pressed')).toBe('true');
+      expect(gridBtn?.getAttribute('aria-pressed')).toBe('false');
+      expect(rootEl.querySelector('ui-table')).not.toBeNull();
+      expect(rootEl.querySelector('ul[role="list"]')).toBeNull();
+
+      // Click grid button
+      gridBtn?.click();
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      expect(tableBtn?.getAttribute('aria-pressed')).toBe('false');
+      expect(gridBtn?.getAttribute('aria-pressed')).toBe('true');
+      expect(rootEl.querySelector('ui-table')).toBeNull();
+
+      const cardList = rootEl.querySelector('ul[role="list"]');
+      expect(cardList).not.toBeNull();
+      const cards = cardList?.querySelectorAll('ui-card');
+      expect(cards?.length).toBe(2);
+
+      // Verify card elements: img with alt="", status badge, and title
+      const firstCard = cards?.[0];
+      expect(firstCard?.textContent).toContain('Rick Sanchez');
+      expect(firstCard?.textContent).toContain('Human');
+      const img = firstCard?.querySelector('img');
+      expect(img?.getAttribute('alt')).toBe('');
+      expect(img?.getAttribute('loading')).toBe('lazy');
+      const badge = firstCard?.querySelector('app-status-badge');
+      expect(badge?.textContent).toContain('Vivo');
+
+      // Click table button to switch back
+      tableBtn?.click();
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      expect(rootEl.querySelector('ui-table')).not.toBeNull();
+      expect(rootEl.querySelector('ul[role="list"]')).toBeNull();
+    });
+
+    it('card "Ver" button opens detail modal and records in event log', () => {
+      // Switch to grid mode
+      component.characterViewMode.set('grid');
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      const firstCard = rootEl.querySelectorAll('ui-card')[0];
+      const viewBtn = Array.from(firstCard.querySelectorAll('button')).find(
+        (b) => b.textContent?.trim() === 'Ver',
+      );
+      expect(viewBtn).toBeDefined();
+
+      viewBtn!.click();
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      // Modal open with character 1
+      expect(component.activeDetail()?.record.id).toBe(1);
+      expect(component.activeDetail()?.record.name).toBe('Rick Sanchez');
+
+      // Recorded in event log
+      const logs = component.eventLog();
+      expect(logs.length).toBe(1);
+      expect(logs[0].action).toBe('view');
+      expect(logs[0].recordId).toBe(1);
+      expect(logs[0].recordName).toBe('Rick Sanchez');
+    });
+
+    it('card "Eliminar" button opens confirmation modal, confirms, and shows delete toast', () => {
+      // Provide 2 mock characters
+      mockApiService.getCharacters.mockReturnValue(
+        of({
+          info: { count: 2, pages: 1, next: null, prev: null },
+          results: [
+            mockCharacters.results[0],
+            { ...mockCharacters.results[0], id: 2, name: 'Morty Smith', species: 'Human' },
+          ],
+        }),
+      );
+
+      // Switch to grid mode
+      component.characterViewMode.set('grid');
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      const firstCard = rootEl.querySelectorAll('ui-card')[0];
+      const deleteBtn = Array.from(firstCard.querySelectorAll('button')).find(
+        (b) => b.textContent?.trim() === 'Eliminar',
+      );
+      expect(deleteBtn).toBeDefined();
+
+      deleteBtn!.click();
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      // Record to delete set
+      expect(component.recordToDelete()?.record.id).toBe(1);
+
+      // Confirm delete in modal
+      const confirmBtn = Array.from(
+        rootEl.querySelectorAll('dialog')[1].querySelectorAll('button'),
+      ).find((b) => b.textContent?.trim() === 'Eliminar');
+      expect(confirmBtn).toBeDefined();
+      confirmBtn!.click();
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      // Deleted record is hidden from grid
+      const cardsAfter = rootEl.querySelectorAll('ui-card');
+      expect(cardsAfter.length).toBe(1);
+      expect(cardsAfter[0].textContent).toContain('Morty Smith');
+
+      // Toast displayed
+      expect(component.activeToast()).not.toBeNull();
+      expect(component.activeToast()?.recordId).toBe(1);
+      expect(component.activeToast()?.recordName).toBe('Rick Sanchez');
+    });
+
+    it('locally deleted characters do not appear in grid view', () => {
+      // Provide 2 mock characters
+      mockApiService.getCharacters.mockReturnValue(
+        of({
+          info: { count: 2, pages: 1, next: null, prev: null },
+          results: [
+            mockCharacters.results[0],
+            { ...mockCharacters.results[0], id: 2, name: 'Morty Smith', species: 'Human' },
+          ],
+        }),
+      );
+
+      // Delete character 1 in store
+      component.store['_deletedByResource'].update((prev) => ({
+        ...prev,
+        character: new Set([1]),
+      }));
+
+      // Switch to grid mode
+      component.characterViewMode.set('grid');
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      const cards = rootEl.querySelectorAll('ui-card');
+      expect(cards.length).toBe(1);
+      expect(cards[0].textContent).toContain('Morty Smith');
+      expect(cards[0].textContent).not.toContain('Rick Sanchez');
+    });
+
+    it('changing resource resets view mode to table and hides the view selector', () => {
+      // Switch to grid mode in character resource
+      component.characterViewMode.set('grid');
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      expect(component.characterViewMode()).toBe('grid');
+
+      // Switch resource to episode
+      component['onResourceChange']({ label: 'Episodios', value: 'episode' });
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      // View mode reverted to table
+      expect(component.characterViewMode()).toBe('table');
+
+      // View selector hidden in episodes
+      const viewGroup = rootEl.querySelector('[role="group"][aria-label="Modo de visualización"]');
+      expect(viewGroup).toBeNull();
+    });
+
+    it('loading, error, and empty states in grid view behave consistently with table', () => {
+      component.characterViewMode.set('grid');
+
+      // 1. Loading state: skeleton grid
+      mockApiService.getCharacters.mockReturnValue(NEVER);
+      component.store.selectStatus('alive');
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      expect(rootEl.querySelector('[aria-label="Cargando personajes"]')).not.toBeNull();
+      expect(rootEl.querySelector('.animate-pulse')).not.toBeNull();
+
+      // 2. Error state
+      mockApiService.getCharacters.mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 500,
+              statusText: 'Internal Server Error',
+            }),
+        ),
+      );
+      component.store.selectStatus('dead');
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      const alertEl = rootEl.querySelector('[role="alert"]');
+      expect(alertEl).not.toBeNull();
+      expect(alertEl?.textContent).toContain('Error del servidor (500)');
+
+      // 3. Empty state
+      mockApiService.getCharacters.mockReturnValue(
+        of({
+          info: { count: 0, pages: 0, next: null, prev: null },
+          results: [],
+        }),
+      );
+      component.store.selectStatus('unknown');
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      expect(rootEl.textContent).toContain('No hay personajes con estado "unknown".');
     });
   });
 });

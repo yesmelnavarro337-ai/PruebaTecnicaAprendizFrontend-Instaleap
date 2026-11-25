@@ -199,7 +199,7 @@ const TOAST_DURATION_MS = 8000;
 
       <!-- Resource Table Container: Glass card with alpha >= 0.92 and section header -->
       <section class="w-full max-w-full rounded-2xl border border-border bg-surface-muted/[0.92] p-5 sm:p-6 shadow-2xl backdrop-blur-xl space-y-4">
-        <div class="flex items-center justify-between border-b border-border/70 pb-3">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-3">
           <div>
             <span class="font-mono text-xs font-semibold tracking-wider text-accent uppercase">
               RESULTADOS DE EXPLORACIÓN
@@ -208,40 +208,201 @@ const TOAST_DURATION_MS = 8000;
               {{ currentResourceTitle() }}
             </h2>
           </div>
-          <div class="font-mono text-xs text-on-surface-muted">
-            {{ store.loading() ? 'Sincronizando...' : (store.error() ? 'Error' : 'Listo') }}
+          <div class="flex items-center gap-3">
+            @if (store.resource() === 'character') {
+              <div
+                role="group"
+                aria-label="Modo de visualización"
+                class="inline-flex rounded-lg border border-border-strong bg-surface p-0.5 shadow-sm"
+              >
+                <button
+                  type="button"
+                  [attr.aria-pressed]="characterViewMode() === 'table'"
+                  (click)="characterViewMode.set('table')"
+                  class="rounded-md px-3 py-1 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  [class]="
+                    characterViewMode() === 'table'
+                      ? 'bg-primary text-on-primary shadow'
+                      : 'text-on-surface-muted hover:text-on-surface'
+                  "
+                >
+                  Tabla
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-pressed]="characterViewMode() === 'grid'"
+                  (click)="characterViewMode.set('grid')"
+                  class="rounded-md px-3 py-1 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  [class]="
+                    characterViewMode() === 'grid'
+                      ? 'bg-primary text-on-primary shadow'
+                      : 'text-on-surface-muted hover:text-on-surface'
+                  "
+                >
+                  Cuadrícula
+                </button>
+              </div>
+            }
+            <div class="font-mono text-xs text-on-surface-muted">
+              {{ store.loading() ? 'Sincronizando...' : (store.error() ? 'Error' : 'Listo') }}
+            </div>
           </div>
         </div>
 
         @switch (store.resource()) {
           @case ('character') {
-            <!-- Custom Cell Templates for Character Resource (Extra 6) -->
-            <ng-template #nameCell let-char>
-              <div class="flex items-center gap-3">
-                <img
-                  [src]="char.image"
-                  width="32"
-                  height="32"
-                  loading="lazy"
-                  alt=""
-                  class="h-8 w-8 shrink-0 rounded-full object-cover border border-border"
-                />
-                <span class="font-medium text-on-surface">{{ char.name }}</span>
+            @if (characterViewMode() === 'table') {
+              <!-- Custom Cell Templates for Character Resource (Extra 6) -->
+              <ng-template #nameCell let-char>
+                <div class="flex items-center gap-3">
+                  <img
+                    [src]="char.image"
+                    width="32"
+                    height="32"
+                    loading="lazy"
+                    alt=""
+                    class="h-8 w-8 shrink-0 rounded-full object-cover border border-border"
+                  />
+                  <span class="font-medium text-on-surface">{{ char.name }}</span>
+                </div>
+              </ng-template>
+
+              <ng-template #statusCell let-char>
+                <app-status-badge [status]="char.status" />
+              </ng-template>
+
+              <ui-table
+                [columns]="characterColumns()"
+                [rows]="displayCharacters()"
+                [loading]="store.loading()"
+                [errorMessage]="store.error()"
+                [emptyMessage]="emptyMessage()"
+                (actionTriggered)="onCharacterAction($event)"
+              />
+            } @else {
+              <!-- Character Grid View (Extra 7) -->
+              <div class="w-full" [attr.aria-busy]="store.loading()">
+                @if (store.loading()) {
+                  <!-- Skeleton Grid -->
+                  <div
+                    class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
+                    aria-label="Cargando personajes"
+                  >
+                    <span class="sr-only">Cargando</span>
+                    @for (dummy of [1, 2, 3, 4, 5, 6, 7, 8]; track $index) {
+                      <div class="motion-reduce:animate-none animate-pulse rounded-lg border border-border-strong bg-surface p-4 space-y-3">
+                        <div class="h-4 w-3/4 rounded bg-surface-muted"></div>
+                        <div class="h-3 w-1/2 rounded bg-surface-muted"></div>
+                        <div class="h-40 w-full rounded bg-surface-muted"></div>
+                        <div class="h-4 w-20 rounded bg-surface-muted"></div>
+                        <div class="flex gap-2 pt-2">
+                          <div class="h-7 w-16 rounded bg-surface-muted"></div>
+                          <div class="h-7 w-16 rounded bg-surface-muted"></div>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @else if (store.error()) {
+                  <!-- Error State -->
+                  <div
+                    role="alert"
+                    class="rounded-lg border border-border bg-surface px-6 py-12 text-center"
+                  >
+                    <div class="flex flex-col items-center justify-center gap-2">
+                      <svg
+                        class="h-8 w-8 text-danger-fg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke-width="1.5"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
+                        />
+                      </svg>
+                      <p class="text-sm font-medium text-danger-fg">
+                        {{ store.error() }}
+                      </p>
+                    </div>
+                  </div>
+                } @else if (displayCharacters().length === 0) {
+                  <!-- Empty State -->
+                  <div class="rounded-lg border border-border bg-surface px-6 py-12 text-center">
+                    <div class="flex flex-col items-center justify-center gap-2">
+                      <svg
+                        class="h-8 w-8 text-on-surface-muted"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke-width="1.5"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M20.25 7.5l-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0-3-3m3 3 3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z"
+                        />
+                      </svg>
+                      <p class="text-sm font-medium text-on-surface-muted">
+                        {{ emptyMessage() }}
+                      </p>
+                    </div>
+                  </div>
+                } @else {
+                  <!-- Cards Grid -->
+                  <ul
+                    role="list"
+                    class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 list-none p-0 m-0"
+                  >
+                    @for (char of displayCharacters(); track char.id) {
+                      <li class="h-full">
+                        <ui-card
+                          [title]="char.name"
+                          [subtitle]="char.species"
+                          elevation="outlined"
+                          class="h-full"
+                          (headerClicked)="onCharacterAction({ action: 'view', row: char })"
+                        >
+                          <div class="flex flex-col gap-3">
+                            <img
+                              [src]="char.image"
+                              width="300"
+                              height="300"
+                              loading="lazy"
+                              alt=""
+                              class="w-full aspect-square object-cover rounded-md border border-border"
+                            />
+                            <div class="flex items-center justify-between">
+                              <app-status-badge [status]="char.status" />
+                              <span class="text-xs text-on-surface-muted font-mono">
+                                #{{ char.id }}
+                              </span>
+                            </div>
+                            <div class="flex items-center justify-end gap-2 pt-2 border-t border-border">
+                              <ui-button
+                                label="Ver"
+                                variant="secondary"
+                                size="sm"
+                                (clicked)="onCharacterAction({ action: 'view', row: char })"
+                              />
+                              <ui-button
+                                label="Eliminar"
+                                variant="danger"
+                                size="sm"
+                                (clicked)="onCharacterAction({ action: 'delete', row: char })"
+                              />
+                            </div>
+                          </div>
+                        </ui-card>
+                      </li>
+                    }
+                  </ul>
+                }
               </div>
-            </ng-template>
-
-            <ng-template #statusCell let-char>
-              <app-status-badge [status]="char.status" />
-            </ng-template>
-
-            <ui-table
-              [columns]="characterColumns()"
-              [rows]="displayCharacters()"
-              [loading]="store.loading()"
-              [errorMessage]="store.error()"
-              [emptyMessage]="emptyMessage()"
-              (actionTriggered)="onCharacterAction($event)"
-            />
+            }
           }
           @case ('episode') {
             <ui-table
@@ -535,6 +696,7 @@ export class AppExplorer {
   });
 
   // Active interaction modals
+  readonly characterViewMode = signal<'table' | 'grid'>('table');
   readonly activeDetail = signal<ActiveDetail | null>(null);
   readonly recordToDelete = signal<ActiveDetail | null>(null);
   readonly activeToast = signal<DeleteToastState | null>(null);
@@ -655,6 +817,7 @@ export class AppExplorer {
   protected onResourceChange(option: SelectOption): void {
     if (isResourceType(option.value)) {
       this.dismissToast();
+      this.characterViewMode.set('table');
       this.store.selectResource(option.value);
     }
   }

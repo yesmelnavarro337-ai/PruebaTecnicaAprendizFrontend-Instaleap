@@ -711,6 +711,38 @@ Calculado mediante luminancia relativa sRGB con composición alfa real sobre el 
   1. **Romper fallback en `UiTable`:** Al sustituir `{{ r.cells[colIdx] }}` por `broken-fallback`, falla `(2) sin cell, texto igual que antes (fallback funcional)` (`expected 'broken-fallback' to be '40'`).
   2. **Pasar fila incorrecta como `$implicit` en `UiTable`:** Al ligar `context: { $implicit: renderedRows()[0].row }`, falla `(1) con cell, recibe $implicit = la fila original` (`expected 'Custom: Charlie (ID: 10)' to be 'Custom: Dana (ID: 20)'`).
 
+---
+
+### 6.10 Extra 7: Modo de Visualización en Cuadrícula (Cards) para Personajes
+- **Prompt:**
+  - Selector de vista accesible (`role="group"` con botones que usan `aria-pressed`, no pestañas). Exclusivo para personajes (`character`), se oculta fuera de este recurso y vuelve automáticamente a "tabla" al cambiar de recurso.
+  - Tarjetas con `<ui-card [title]="char.name" [subtitle]="char.species" elevation="outlined">`, imagen con `width`/`height`, `loading="lazy"`, `object-cover` y `alt=""` (nombre ya figura en el título).
+  - Componente `<app-status-badge [status]="char.status" />` y botones "Ver" / "Eliminar" implementados mediante `<ui-button>` conectando a los mismos manejadores de la tabla (event log, modal de detalle, confirmación de eliminación y toast con Deshacer).
+  - Lista semántica `<ul role="list">` / `<li>`, layout responsive en grid (1 columna móvil, 2 sm, 3 md, 4 lg).
+  - Manejo unificado de estados (loading skeleton, error alert, empty message) sin duplicar lógica de negocio ni mensajes contextuales. Búsqueda, paginación, eliminados locales y aviso de registros ocultos aplican idénticamente en ambas vistas.
+  - Medición de contraste de nuevos elementos UI (selector de vista y textos de tarjeta).
+- **Aceptado:**
+  - `characterViewMode` implementado como signal reactivo `'table' | 'grid'`, inicializado en `'table'`.
+  - Grupo de botones accesible con `role="group"` y `aria-label="Modo de visualización"`.
+  - Reseteo síncrono a tabla en `onResourceChange()`: `characterViewMode.set('table')`.
+  - En tarjetas:
+    - Botón `Ver` (variante `secondary`) llama `onCharacterAction({ action: 'view', row: char })`, registrando en el event log y abriendo el modal de detalle.
+    - Botón `Eliminar` (variante `danger`) llama `onCharacterAction({ action: 'delete', row: char })`, abriendo el diálogo de confirmación y emitiendo el toast de eliminación con soporte de "Deshacer".
+    - `headerClicked` de `ui-card` enlazado igualmente a la acción `view`.
+- **Mediciones de Contraste — Selector de Vista y Tarjetas (WCAG 2.1 AA/AAA):**
+
+| Elemento / Rol | Clases aplicadas | Color texto | Fondo efectivo compuesto | Ratio | Umbral WCAG | Estado |
+|---|---|---|---|---|---|---|
+| **Botón Vista Activo** | `bg-primary text-on-primary` | `#07100C` (`7, 16, 12`) | `#97CE4C` (`151, 206, 76`) | **10.33:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Botón Vista Inactivo** | `text-on-surface-muted bg-surface` | `#9EB4BE` (`158, 180, 190`) | `#04070B` (`4, 7, 11`) | **9.35:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Título de Tarjeta** | `text-on-surface font-bold` | `#EAF4F2` (`234, 244, 242`) | `#04070B` (`4, 7, 11`) | **17.99:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Subtítulo (Especie)** | `text-on-surface-muted` | `#9EB4BE` (`158, 180, 190`) | `#04070B` (`4, 7, 11`) | **9.35:1** | $\ge 4.5:1$ | Pasa AAA |
+
+- **Pruebas de mutación verificadas Extra 7:**
+  1. **Omitir el reinicio a modo "tabla" al cambiar de recurso:** Al comentar `this.characterViewMode.set('table')` en `onResourceChange`, falla `changing resource resets view mode to table and hides the view selector` (`expected 'grid' to be 'table'`).
+  2. **Desconectar el manejador `(clicked)` de "Eliminar" en la tarjeta:** Al omitir el output en el botón Eliminar de la tarjeta, falla `card "Eliminar" button opens confirmation modal, confirms, and shows delete toast` (`expected undefined to be 1`).
+
+
 
 
 
