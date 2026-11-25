@@ -306,7 +306,7 @@ Esta convención permite aprovechar nativamente la sintaxis de opacidad de Tailw
 4. **`border-strong`**: Bordes de controles interactivos (selects, botones secundarios), medido en 4.76:1 (claro sobre surface), 4.34:1 (claro sobre surface-muted), 3.41:1 (oscuro sobre surface) y 3.06:1 (oscuro sobre surface-muted), cumpliendo el requisito WCAG de $\ge 3:1$ para componentes de interfaz.
 5. **`primary` / `primary-hover` / `on-primary`**: Color de acción primaria e interactiva con su texto medido en 7.68:1 (claro sobre primary), 9.75:1 (claro sobre primary-hover), 5.97:1 (oscuro sobre primary) y 7.88:1 (oscuro sobre primary-hover #34D399 con #022C22), superando el requisito WCAG de $\ge 4.5:1$.
 6. **`danger` / `danger-hover` / `on-danger`**: Fondo y acciones destructivas con su texto medido en 4.83:1 (#FFFFFF sobre #DC2626) en reposo y 6.47:1 (#FFFFFF sobre #B91C1C) en hover.
-7. **`danger-fg`**: Texto e iconos de alerta de error sobre fondos oscuros o sobre contenedores con opacidad reducida (`bg-danger/10`, `bg-danger/20`), medido en 8.31:1 (claro sobre surface #FFFFFF), 7.11:1 (claro sobre `bg-danger/10` sobre surface #FCE9E9), 5.60:1 (claro sobre `bg-danger/20` sobre surface-muted #EDCCCF — botón hover en fila resaltada), 6.92:1 (oscuro sobre surface #0B0F19), 6.56:1 (oscuro sobre `bg-danger/10` sobre surface #20111A) y 5.43:1 (oscuro sobre `bg-danger/20` sobre surface-muted #3B1D2C — peor caso global), superando el requisito WCAG de $\ge 4.5:1$.
+7. **`danger-fg`**: Texto e iconos de alerta de error sobre fondos oscuros o sobre contenedores con opacidad reducida (`bg-danger/10`, `bg-danger/20`), medido en 8.31:1 (claro sobre surface #FFFFFF), 7.11:1 (claro sobre `bg-danger/10` sobre surface #FCE9E9), 5.60:1 (claro sobre `bg-danger/20` sobre surface-muted #EDCCCF — botón hover en fila resaltada), 6.92:1 (oscuro sobre surface #0B0F19), 6.56:1 (oscuro sobre `bg-danger/10` sobre surface #20111A) y 5.43:1 (oscuro sobre `bg-danger/20` sobre surface-muted #3B1D2C — peor caso de danger-fg; el peor caso global de texto normal es 4.80:1 en botón "Ver" hover en fila resaltada), superando el requisito WCAG de $\ge 4.5:1$.
 8. **`accent` / `ring`**: Color de acento e interdimensional, y anillo de foco accesible para navegación por teclado, medido en 5.17:1 (claro) y 7.89:1 (oscuro) sobre sus respectivas superficies (requisito WCAG $\ge 3:1$).
 
 ---
@@ -741,6 +741,55 @@ Calculado mediante luminancia relativa sRGB con composición alfa real sobre el 
 - **Pruebas de mutación verificadas Extra 7:**
   1. **Omitir el reinicio a modo "tabla" al cambiar de recurso:** Al comentar `this.characterViewMode.set('table')` en `onResourceChange`, falla `changing resource resets view mode to table and hides the view selector` (`expected 'grid' to be 'table'`).
   2. **Desconectar el manejador `(clicked)` de "Eliminar" en la tarjeta:** Al omitir el output en el botón Eliminar de la tarjeta, falla `card "Eliminar" button opens confirmation modal, confirms, and shows delete toast` (`expected undefined to be 1`).
+
+---
+
+### 6.11 Rediseño Visual (Figma Make) y Auditoría de Recursos
+
+- **Prompt / Propuesta:**
+  Integración del diseño visual inspirado en Figma Make: paleta oscura cósmica (*Dark Space Palette*), fondos de aurora interdimensional, tipografías temáticas (*Bangers* para acentos y títulos display, *Space Grotesk* para datos legibles), sombras y brillos portales.
+- **Aceptado:**
+  - Tokens semánticos de la paleta Dark Space aplicados en `styles.css`: `--ui-surface: 4 7 11` (`#04070B`), `--ui-surface-muted: 10 17 24` (`#0A1118`), `--ui-on-surface: 234 244 242` (`#EAF4F2`), `--ui-border-strong: 85 110 128` (`#556E80`, contraste $\ge 3:1$).
+  - Acentos semánticos: verde portal `--ui-primary: 151 206 76` (`#97CE4C`), rojo alerta `--ui-danger-fg: 255 77 94` (`#FF4D5E`) y turquesa `--ui-accent: 68 217 230` (`#44D9E6`).
+  - Fondo cósmico fijo en CSS puro mediante `radial-gradient(circle at 50% -10%, rgb(14 38 36) 0%, rgb(var(--ui-surface)) 55%)`.
+  - Empaquetado local de fuentes tipográficas auto-hospedadas mediante `@fontsource/bangers` y `@fontsource/space-grotesk` para eliminar dependencias externas a CDNs y tiempos de bloqueo de red.
+- **Rechazado:**
+  - **Sonido:** Efectos de audio o sintetizadores al interactuar con botones o abrir portales (intrusivo para el usuario y problemático para entornos accesibles).
+  - **Halo / Resplandor excesivo:** Efectos de box-shadow desenfocados que degraden la legibilidad del texto circundante.
+  - **Easter Egg:** Animaciones o gags interactivos ocultos que resten sobriedad profesional a la solución.
+  - **"C-137":** Referencias literales codificadas a mano en componentes reutilizables o textos de UI.
+- **Error técnico resuelto — Incompatibilidad de `bg-radial` en Tailwind CSS v3:**
+  - La clase `bg-radial` es exclusiva de Tailwind CSS v4; en Tailwind v3 provocaba fallo silencioso o estilos no generados. Se implementó directamente la clase CSS `.background-fixed` con `radial-gradient(...)` nativo y composición sobre `--ui-surface`.
+- **Auditoría de peso de fuentes:**
+  - Archivos incorporados en el bundle final: 4 archivos `.woff2` + 4 archivos `.woff` = **134.224 Bytes** en total, con compresión óptima y `font-display: swap`.
+
+---
+
+### 6.12 Resumen de Extras, Cifras Finales y Metodología de Uso de IA
+
+#### Resumen de Extras Implementados
+- **Extra 1:** Event Log panel de auditoría inmutable (`actionTriggered`).
+- **Extra 2:** Toast de notificación con botón "Deshacer" (retención de 8s, pausa en hover/foco).
+- **Extra 3:** Contadores globales de multiverso en la API (reutilización atómica para `character`, 2 peticiones paralelas para `episode` y `location`).
+- **Extra 4:** Buscador reactivo por nombre con debounce de 400 ms en la entrada y cancelación por `switchMap`.
+- **Extra 5:** Paginación accesible acotada en $[1, \text{totalPages}]$, aviso de registros ocultos localmente y prevención de trampa de foco con `afterNextRender()`.
+- **Extra 6:** Celda con plantilla opcional (`cell?: TemplateRef`) en `TableColumn<T>` sin modificar exports de `ui-lib`, avatar `<img>` con `alt=""` y `StatusBadge` accesible.
+- **Extra 7:** Selector de vista accesible y cuadrícula responsive de tarjetas (`ui-card`) para personajes, con arranque inicial condicionado por ancho de viewport (<640px $\to$ `grid`).
+
+#### Cifras Finales de Validación y Peso
+- **Total de Pruebas Unitarias:** **112 tests** pasando al 100% (29 en `@instaleap/ui-lib`, 83 en `demo-app`).
+- **Build de Producción:**
+  - `dist/ui-lib`: Bundle agnóstico de 4 componentes, tipos `.d.ts` completos, cero dependencias circulares.
+  - `dist/demo-app`: `main.js` de ~227 kB (transferencia estimada ~62.7 kB gzipped) y `styles.css` de ~27 kB (transferencia estimada ~5.1 kB gzipped).
+- **Contraste de Accesibilidad:** 100% de combinaciones evaluadas superan los umbrales WCAG 2.1 AA ($\ge 4.5:1$ en texto normal, $\ge 3:1$ en controles e indicadores). Peor caso global de texto normal: **4.80:1** (botón "Ver" hover en fila resaltada); peor caso de alerta destructiva: **5.43:1** (`danger-fg` hover en fila resaltada).
+
+#### Metodología y Límites del Uso de Inteligencia Artificial
+- **Claude Chat (Rol: Arquitecto / Revisor Técnico):**
+  - Utilizado para el análisis de requisitos, validación formal de directrices de accesibilidad (WCAG 2.1), diseño de pruebas de mutación, revisión crítica de casos borde y contrastes matemáticos.
+- **Claude Code (Rol: Implementador / Motor de Ejecución):**
+  - Utilizado para la escritura de código, ejecución de builds locales, refactorizaciones guiadas, captura de fallos de pruebas de mutación y validación de suites de pruebas automáticas.
+- **Garantía de Calidad:** Ningún cambio fue integrado de forma ciega; toda aserción, tabla de contraste y mutación fue validada directamente contra la consola de comandos de Node.js, Vitest y Git.
+
 
 
 
