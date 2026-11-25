@@ -1,6 +1,6 @@
 # @instaleap/ui-lib
 
-Librería de componentes UI reutilizables y accesibles desarrollada en Angular siguiendo el sistema de diseño y directrices de arquitectura de Instaleap. Diseñada para operar de forma completamente agnóstica y desacoplada del dominio de cualquier aplicación consumidora.
+Librería de componentes UI reutilizables y accesibles desarrollada como parte de la prueba técnica de Instaleap. Diseñada para operar de forma completamente agnóstica y desacoplada del dominio de cualquier aplicación consumidora.
 
 ---
 
@@ -13,7 +13,7 @@ Los requisitos derivan de `peerDependencies` en `projects/ui-lib/package.json`:
 - **`tailwindcss`:** `^3.4.0`
 
 > [!NOTE]
-> El entorno de desarrollo y CI de este repositorio usa **Node.js v24.16.0** y **npm 11.13.0** (ver `DEVELOPMENT_LOG.md`). Angular 22.x requiere Node.js >= 20.x.
+> El entorno de desarrollo usa Node.js v24.16.0 y npm 11.13.0 (ver DEVELOPMENT_LOG.md). La versión mínima la define `engines` en node_modules/@angular/core/package.json.
 
 ### Importación de Componentes
 Los 4 componentes principales son **Standalone** y deben importarse directamente en los metadatos `imports` de sus componentes consumidores:
@@ -38,7 +38,7 @@ import {
 La librería está construida sobre tokens semánticos en formato CSS Custom Properties configurables a nivel global o por tema.
 
 ### Preset de Tailwind CSS
-El preset exportable se encuentra en `projects/ui-lib/tailwind-preset.cjs`. Su export de CommonJS expone las claves `theme` y `plugins` (verificado con `node -e "console.log(Object.keys(require('@instaleap/ui-lib/preset')))"` sobre el tarball publicado).
+El preset exportable se encuentra en `projects/ui-lib/tailwind-preset.cjs`. Su export de CommonJS expone las claves `theme` y `plugins`.
 
 En el archivo `tailwind.config.js` del proyecto consumidor:
 
@@ -89,7 +89,7 @@ Todos los valores provienen directamente de `projects/ui-lib/tailwind-preset.cjs
 
 > [!WARNING]
 > **Nota de Accesibilidad sobre `--ui-accent`:**
-> En el tema claro por defecto, el token `accent` (`8 145 178`) está formulado como color de acento / foco / soporte visual decorativo. **NO debe utilizarse como color de texto plano sobre fondos blancos o claros**, ya que su contraste no garantiza los 4.5:1 exigidos por WCAG AA. Para texto accesible sobre superficie clara, utilice exclusivamente `--ui-on-surface` o `--ui-on-surface-muted`.
+> En el tema claro por defecto, el token `accent` (`8 145 178`) está formulado como color de acento / foco / soporte visual decorativo. **NO debe utilizarse como color de texto plano sobre fondos blancos o claros**, ya que no alcanza los 4.5:1 exigidos por WCAG AA. Su contraste sobre blanco es 3.68:1 (menor que 4.5:1). Para texto accesible sobre superficie clara, utilice exclusivamente `--ui-on-surface` o `--ui-on-surface-muted`.
 
 ---
 
@@ -271,11 +271,11 @@ Si una columna define `cell`, `UiTable` utiliza `NgTemplateOutlet` inyectando la
 
 <!-- Plantilla personalizada para status badge -->
 <ng-template #statusCell let-item>
-  <app-status-badge [status]="item.status" />
+  <span class="font-medium">{{ item.status }}</span>
 </ng-template>
 
 <ui-table
-  [columns]="characterColumns"
+  [columns]="characterColumns()"
   [rows]="characters()"
   [loading]="isLoading()"
   [errorMessage]="errorMessage()"
