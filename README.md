@@ -9,11 +9,17 @@ Repositorio monorepo de Angular que contiene la librería de componentes reutili
 ```
 instaleap-ui-library/
 ├── projects/
-│   ├── ui-lib/            # Librería de componentes reutilizables (@instaleap/ui-lib)
+│   ├── ui-lib/            # Librería de componentes reutilizables ([@instaleap/ui-lib](projects/ui-lib/README.md))
 │   └── demo-app/          # Aplicación consumidora ("Rick and Morty Multiverse Explorer")
-├── dist/                  # Artefactos compilados de build
+├── dist/                  # Generado por build (no versionado)
 └── DEVELOPMENT_LOG.md     # Bitácora de decisiones, auditorías de contraste y uso de IA
 ```
+
+---
+
+## Requisitos
+
+Node.js y npm: ver `engines` en `node_modules/@angular/core/package.json` (desarrollado con Node v24.16.0).
 
 ---
 
@@ -21,14 +27,14 @@ instaleap-ui-library/
 
 La aplicación `demo-app` implementa un explorador de la API pública de Rick and Morty con las siguientes funcionalidades:
 
-1. **Selector de recurso:** Personajes, Episodios y Localizaciones mediante selector nativo.
+1. **Selector de recurso:** Personajes, Episodios y Ubicaciones mediante selector nativo.
 2. **Filtro de estado:** Selector Vivo / Muerto / Desconocido deshabilitado fuera del recurso Personajes.
 3. **Búsqueda con debounce de 400 ms:** La petición HTTP se lanza únicamente al confirmar el término, no al teclear.
 4. **Paginación:** Botones Anterior / Siguiente acotados a [1, totalPages], con gestión de foco al deshabilitar.
 5. **Vista tabla / cuadrícula:** Selector accesible con `aria-pressed` exclusivo del recurso Personajes; en viewports estrechos (<640 px) arranca en cuadrícula.
-6. **Toast con deshacer:** Al eliminar un registro aparece un mensaje transitorio de confirmación con acción de restauración.
-7. **Event log:** Panel de historial de acciones (filtros, búsquedas, aperturas de modal, eliminaciones) con marcas de tiempo.
-8. **Contadores:** Muestra el total devuelto por la API y los registros ocultos localmente por eliminaciones no confirmadas.
+6. **Toast con deshacer:** Al eliminar un registro aparece un mensaje transitorio de confirmación con acción de restauración (8 s, se pausa con el cursor o el foco).
+7. **Event log:** panel con las acciones Ver y Eliminar emitidas por `actionTriggered` (tabla y tarjetas), con hora de cada evento.
+8. **Contadores:** total de cada recurso devuelto por la API (`info.count`). Un aviso aparte indica cuántos registros se ocultaron localmente.
 
 ---
 
@@ -38,7 +44,7 @@ La aplicación `demo-app` implementa un explorador de la API pública de Rick an
 La librería `projects/ui-lib` está completamente desacoplada de la API de Rick and Morty y de cualquier contrato de datos específico. Sus componentes (`UiButton`, `UiCard`, `UiSelect`, `UiTable`) operan mediante tipos genéricos (`<T extends object>`) y modelos base (`SelectOption`, `TableColumn<T>`, `TableAction<T>`).
 
 ### 3.2. Angular Signals y Arquitectura Reactiva en `demo-app`
-El estado de la aplicación reside en `ExplorerStore`, un servicio decorado con `@Injectable()` sin `providedIn`, registrado en los `providers` del componente `AppExplorer` para ligar su ciclo de vida a la vista. Cuando el usuario navega fuera, el store y sus signals se descartan limpiamente gracias a `takeUntilDestroyed()`.
+El estado de la aplicación reside en `ExplorerStore`, un servicio decorado con `@Injectable()` sin `providedIn`, registrado en los `providers` del componente `AppExplorer`.
 
 Signals privados: `_resource`, `_statusFilter`, `_searchInput`, `_searchQuery`, `_page`, `_data`, `_loading`, `_error`, `_deletedByResource`, `_counts`.
 
@@ -49,7 +55,7 @@ Dos pipelines RxJS conectados en el constructor:
 - `toObservable(query).pipe(switchMap(...))`: lanza la petición HTTP y cancela la anterior si el estado cambia antes de recibir respuesta.
 
 ### 3.3. Accesibilidad Nativa Universal
-- **Select Nativo (`<select>`):** `UiSelect` encapsula el elemento nativo HTML5. Garantiza la rueda táctil nativa en iOS/Android, soporte automático de accesibilidad para lectores de pantalla (`aria-busy`, etiquetas vinculadas por `id`/`for`) y cero pérdida de foco.
+- **Select Nativo (`<select>`):** `UiSelect` encapsula el elemento nativo HTML5. Garantiza la rueda táctil nativa en iOS/Android y soporte automático de accesibilidad para lectores de pantalla (`aria-busy`, etiquetas vinculadas por `id`/`for`).
 - **Diálogo Nativo (`<dialog>`):** Las ventanas modales emplean la API nativa de `<dialog>`, con gestión nativa del foco, captura de tecla Escape y backdrop accesible.
 - **Paginación sin pérdida de foco:** Al alcanzar la página inicial o final, el botón deshabilitado transfiere el foco al botón opuesto mediante `afterNextRender()`, garantizando que el DOM ya haya actualizado el atributo `disabled` antes de llamar a `focus()`.
 
@@ -60,7 +66,7 @@ El `tsconfig.json` raíz define:
   "@instaleap/ui-lib": ["./projects/ui-lib/src/public-api.ts"]
 }
 ```
-Esto permite que `demo-app` importe desde `@instaleap/ui-lib` directamente sobre las fuentes durante el desarrollo (sin necesidad de ejecutar `ng build ui-lib` previamente). La compilación de producción con `ng build demo-app` sí resuelve contra la librería compilada en `dist/ui-lib`.
+`demo-app` importa desde `@instaleap/ui-lib` y TypeScript resuelve ese alias a las fuentes de `projects/ui-lib/src/public-api.ts`. No hay otras configuraciones `tsconfig*.json` que declaren este alias.
 
 ---
 
@@ -90,16 +96,19 @@ El diseño se sustenta en tokens semánticos CSS (`--ui-*`) con canal alfa diná
 ## 6. Uso de Inteligencia Artificial
 
 El desarrollo está registrado en [DEVELOPMENT_LOG.md](./DEVELOPMENT_LOG.md). La metodología empleó:
-- **Claude Chat (Anthropic):** Arquitecto y revisor — diseño de API de componentes, decisiones de accesibilidad, revisión de contratos de tipos y auditorías de contraste.
+- **Claude (chat, Anthropic):** Arquitecto y revisor — diseño de API de componentes, decisiones de accesibilidad, revisión de contratos de tipos y auditorías de contraste.
 - **Claude Code (Anthropic):** Implementador — escritura de código fuente, tests y commits bajo las directrices del arquitecto.
+- **opencode con el modelo opencode/big-pickle:** implementador de las tareas de cierre (documentación, fusión y pruebas) desde el commit a92df1b.
 
 ---
 
 ## 7. Instalación y Ejecución de Comandos
 
+La demo necesita conexión a internet (consume https://rickandmortyapi.com/api).
+
 ### Instalación de Dependencias
 ```bash
-npm install
+npm ci
 ```
 
 ### Servidor de Desarrollo
