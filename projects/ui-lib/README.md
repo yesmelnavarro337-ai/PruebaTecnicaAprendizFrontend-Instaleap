@@ -1,18 +1,22 @@
 # @instaleap/ui-lib
 
-Librería de componentes UI reutilizables y accesibles desarrollada en Angular 22.3.0 siguiendo el sistema de diseño y directrices de arquitectura de Instaleap. Diseñada para operar de forma completamente agnóstica y desacoplada del dominio de cualquier aplicación consumidora (cero conocimiento sobre Rick and Morty o contratos de APIs específicas).
+Librería de componentes UI reutilizables y accesibles desarrollada en Angular siguiendo el sistema de diseño y directrices de arquitectura de Instaleap. Diseñada para operar de forma completamente agnóstica y desacoplada del dominio de cualquier aplicación consumidora.
 
 ---
 
 ## 1. Instalación y Requisitos
 
 ### Requisitos Previos
-- **Node.js:** `>= 20.x` (probado y certificado en `v24.16.0`)
-- **Angular:** `^22.3.0`
-- **Tailwind CSS:** `^3.4.0`
+Los requisitos derivan de `peerDependencies` en `projects/ui-lib/package.json`:
+- **`@angular/common`:** `^22.3.0`
+- **`@angular/core`:** `^22.3.0`
+- **`tailwindcss`:** `^3.4.0`
+
+> [!NOTE]
+> El entorno de desarrollo y CI de este repositorio usa **Node.js v24.16.0** y **npm 11.13.0** (ver `DEVELOPMENT_LOG.md`). Angular 22.x requiere Node.js >= 20.x.
 
 ### Importación de Componentes
-Los 4 componentes principales son **Standalone** y deben importarse directamente en los metadatos `imports` de sus componentes o módulos consumidores:
+Los 4 componentes principales son **Standalone** y deben importarse directamente en los metadatos `imports` de sus componentes consumidores:
 
 ```typescript
 import {
@@ -31,10 +35,12 @@ import {
 
 ## 2. Theming y Sistema de Diseño
 
-La librería está construida sobre tokens semánticos en formato CSS Custom Properties configurables a nivel global o por tema (modo claro y modo oscuro).
+La librería está construida sobre tokens semánticos en formato CSS Custom Properties configurables a nivel global o por tema.
 
 ### Preset de Tailwind CSS
-En el archivo `tailwind.config.js` del proyecto consumidor, integre el preset oficial exportado por la librería:
+El preset exportable se encuentra en `projects/ui-lib/tailwind-preset.cjs`. Su export de CommonJS expone las claves `theme` y `plugins` (verificado con `node -e "console.log(Object.keys(require('@instaleap/ui-lib/preset')))"` sobre el tarball publicado).
+
+En el archivo `tailwind.config.js` del proyecto consumidor:
 
 ```javascript
 module.exports = {
@@ -43,12 +49,11 @@ module.exports = {
     './src/**/*.{html,ts}',
     './node_modules/@instaleap/ui-lib/**/*.{html,ts,mjs,js}',
   ],
-  // ...
 };
 ```
 
 ### Tokens CSS (`--ui-*`)
-Todos los colores de fondo, bordes, estados y tipografías derivan de variables de color con canal alfa dinámico (`rgb(var(--ui-token) / <alpha-value>)`):
+Todos los valores provienen directamente de `projects/ui-lib/tailwind-preset.cjs` (bloque `:root` del plugin `addBase`):
 
 ```css
 :root {
@@ -60,31 +65,31 @@ Todos los colores de fondo, bordes, estados y tipografías derivan de variables 
   --ui-on-surface: 15 23 42;
   --ui-on-surface-muted: 71 85 105;
 
-  /* Bordes accesibles */
+  /* Bordes */
   --ui-border: 226 232 240;
   --ui-border-muted: 241 245 249;
   --ui-border-strong: 100 116 139;
 
-  /* Colores primarios */
+  /* Primarios */
   --ui-primary: 6 95 70;
   --ui-primary-hover: 4 78 57;
   --ui-on-primary: 255 255 255;
 
-  /* Estados de peligro / error */
+  /* Peligro / error */
   --ui-danger: 220 38 38;
   --ui-danger-hover: 185 28 28;
   --ui-on-danger: 255 255 255;
-  --ui-danger-fg: 220 38 38;
+  --ui-danger-fg: 153 27 27;
 
-  /* Anillos de foco y acentos */
-  --ui-accent: 13 148 136;
-  --ui-ring: 13 148 136;
+  /* Foco y acentos */
+  --ui-accent: 8 145 178;
+  --ui-ring: 37 99 235;
 }
 ```
 
 > [!WARNING]
-> **Nota de Accesibilidad sobre `--ui-accent`:**  
-> En el tema claro por defecto, el token `accent` (`13 148 136`) está formulado como color de acento / foco / soporte visual decorativo. **NO debe utilizarse como color de texto plano sobre fondos blancos o claros**, ya que su contraste no garantiza los 4.5:1 exigidos por WCAG AA. Para texto accesible sobre superficie clara, utilice exclusivamente `--ui-on-surface` o `--ui-on-surface-muted`.
+> **Nota de Accesibilidad sobre `--ui-accent`:**
+> En el tema claro por defecto, el token `accent` (`8 145 178`) está formulado como color de acento / foco / soporte visual decorativo. **NO debe utilizarse como color de texto plano sobre fondos blancos o claros**, ya que su contraste no garantiza los 4.5:1 exigidos por WCAG AA. Para texto accesible sobre superficie clara, utilice exclusivamente `--ui-on-surface` o `--ui-on-surface-muted`.
 
 ---
 
@@ -160,7 +165,7 @@ Contenedor visual tipo tarjeta con botón de cabecera accesible y ranura de proy
 ---
 
 ### 3.3. UiSelect (`ui-select`)
-Control selector basado en el elemento nativo `<select>` de HTML5 para garantizar accesibilidad móvil universal (rueda nativa en iOS/Android), compatibilidad con zoom de pantalla y navegación por teclado estándar.
+Control selector basado en el elemento nativo `<select>` de HTML5 para garantizar accesibilidad móvil universal (rueda nativa en iOS/Android), compatibilidad con teclado estándar y cero pérdida de foco.
 
 #### Tabla de Entradas y Salidas
 | Miembro | Tipo | Obligatorio | Valor por Defecto | Descripción |
@@ -190,7 +195,6 @@ import { UiSelect, SelectOption } from '@instaleap/ui-lib';
 
 @Component({
   selector: 'app-filter-example',
-  standalone: true,
   imports: [UiSelect],
   templateUrl: './filter-example.component.html',
 })
@@ -201,8 +205,8 @@ export class FilterExampleComponent {
     { label: 'Desconocido', value: 'unknown' },
   ];
 
-  // El enlace bidireccional [(value)] hace uso del modelo de señales model() de Angular 17+,
-  // por lo que requiere obligatoriamente una señal modificable (WritableSignal):
+  // El enlace bidireccional [(value)] usa model() de Angular 17+,
+  // que requiere obligatoriamente una WritableSignal:
   readonly selectedStatus = signal<string | null>(null);
 
   onFilterApplied(option: SelectOption): void {
