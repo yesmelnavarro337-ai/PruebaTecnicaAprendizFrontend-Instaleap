@@ -1,10 +1,12 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
   ElementRef,
   inject,
+  Injector,
   signal,
   TemplateRef,
   viewChild,
@@ -502,6 +504,7 @@ const TOAST_DURATION_MS = 8000;
 export class AppExplorer {
   readonly store = inject(ExplorerStore);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   // Configuration options
   protected readonly resourceOptions = RESOURCE_OPTIONS;
@@ -625,10 +628,13 @@ export class AppExplorer {
     const willBeFirst = this.store.page() - 1 <= 1;
     this.store.prevPage();
     if (willBeFirst) {
-      queueMicrotask(() => {
-        const nextBtn = this.nextBtnWrapper()?.nativeElement.querySelector('button');
-        nextBtn?.focus();
-      });
+      afterNextRender(
+        () => {
+          const nextBtn = this.nextBtnWrapper()?.nativeElement.querySelector('button');
+          nextBtn?.focus();
+        },
+        { injector: this.injector },
+      );
     }
   }
 
@@ -636,10 +642,13 @@ export class AppExplorer {
     const willBeLast = this.store.page() + 1 >= this.store.totalPages();
     this.store.nextPage();
     if (willBeLast) {
-      queueMicrotask(() => {
-        const prevBtn = this.prevBtnWrapper()?.nativeElement.querySelector('button');
-        prevBtn?.focus();
-      });
+      afterNextRender(
+        () => {
+          const prevBtn = this.prevBtnWrapper()?.nativeElement.querySelector('button');
+          prevBtn?.focus();
+        },
+        { injector: this.injector },
+      );
     }
   }
 

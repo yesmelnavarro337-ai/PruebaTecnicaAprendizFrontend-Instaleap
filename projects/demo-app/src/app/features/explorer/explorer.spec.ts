@@ -584,30 +584,48 @@ describe('AppExplorer Component', () => {
     expect(prevNativeBtn?.disabled).toBe(true);
     expect(nextNativeBtn?.disabled).toBe(false);
 
-    // Clicking Siguiente advances to page 2 (last page)
+    // 1 -> 2: Clicking Siguiente advances to page 2 (last page)
     component.onNextPage();
+    // Angular renders the new state; afterNextRender executes after DOM update
     fixture.detectChanges();
     TestBed.flushEffects();
-    fixture.detectChanges();
 
     expect(component.store.page()).toBe(2);
-    // Microtask moves focus to the opposite button (prevNativeBtn)
-    await Promise.resolve();
+    expect(prevNativeBtn?.disabled).toBe(false);
+    expect(nextNativeBtn?.disabled).toBe(true);
     expect(document.activeElement).toBe(prevNativeBtn);
 
-    // Now clicking Anterior advances back to page 1 (first page)
+    // 2 -> 1: Now clicking Anterior advances back to page 1 (first page)
     component.onPrevPage();
+    // Angular renders the new state; afterNextRender executes after DOM update
     fixture.detectChanges();
     TestBed.flushEffects();
-    fixture.detectChanges();
 
     expect(component.store.page()).toBe(1);
-    // Microtask moves focus to opposite button (nextNativeBtn)
-    await Promise.resolve();
+    expect(prevNativeBtn?.disabled).toBe(true);
+    expect(nextNativeBtn?.disabled).toBe(false);
     expect(document.activeElement).toBe(nextNativeBtn);
   });
 
   describe('Extra 6: Custom cell templates in explorer table', () => {
+    it('renders hidden records notification when hiddenCount > 0 and hides it when 0', () => {
+      // Initially 0 hidden
+      expect(rootEl.querySelector('[role="note"]')).toBeNull();
+
+      // Mock character deletion or simulate hidden count > 0 in store
+      component.store['_deletedByResource'].update((prev) => ({
+        ...prev,
+        character: new Set([1]),
+      }));
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      const note = rootEl.querySelector('[role="note"]');
+      expect(note).not.toBeNull();
+      expect(note?.textContent).toContain('1 registro oculto localmente');
+    });
+
     it('character table renders name cell with img[alt=""] and text, and status cell with StatusBadge in Spanish', () => {
       fixture.detectChanges();
       TestBed.flushEffects();
