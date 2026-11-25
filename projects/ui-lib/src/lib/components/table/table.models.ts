@@ -1,3 +1,5 @@
+import { TemplateRef } from '@angular/core';
+
 /**
  * Column definition contract for the UiTable component.
  * Constrains key to string properties of the row object T.
@@ -12,6 +14,22 @@ export interface TableColumn<T> {
    * Header title displayed in the column's <th> element.
    */
   readonly header: string;
+
+  /**
+   * Optional custom template for rendering cell content.
+   * Receives the full original row item T as `$implicit` in the template context.
+   *
+   * @example
+   * ```html
+   * <ng-template #avatarTpl let-char>
+   *   <div class="flex items-center gap-2">
+   *     <img [src]="char.image" width="32" height="32" alt="" />
+   *     <span>{{ char.name }}</span>
+   *   </div>
+   * </ng-template>
+   * ```
+   */
+  readonly cell?: TemplateRef<{ readonly $implicit: T }>;
 }
 
 /**
