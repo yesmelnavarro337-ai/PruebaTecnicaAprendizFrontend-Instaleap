@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { catchError, map, Observable, of, switchMap, tap } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, switchMap, tap } from 'rxjs';
 import { RickAndMortyApiService } from '../../core/api/rick-and-morty-api.service';
 import { ResourceType, StatusFilter } from '../../core/models/api.model';
 import { Character } from '../../core/models/character.model';
@@ -81,6 +81,11 @@ export class ExplorerStore {
     episode: new Set<number>(),
     location: new Set<number>(),
   });
+  private readonly _counts = signal<Record<ResourceType, number | null>>({
+    character: null,
+    episode: null,
+    location: null,
+  });
 
   // Public readonly signals
   readonly resource = this._resource.asReadonly();
@@ -88,6 +93,7 @@ export class ExplorerStore {
   readonly data = this._data.asReadonly();
   readonly loading = this._loading.asReadonly();
   readonly error = this._error.asReadonly();
+  readonly counts = this._counts.asReadonly();
 
   // Computed views (filtering out locally deleted IDs per resource)
   readonly characters = computed<readonly Character[]>(() => {
@@ -165,6 +171,29 @@ export class ExplorerStore {
           this.resetDataForResource(result.resource);
         }
       });
+
+    this.initGlobalCounts();
+  }
+
+  private initGlobalCounts(): void {
+    forkJoin({
+      episode: this.api.getEpisodes().pipe(
+        map((res) => res.info.count),
+        catchError(() => of(null)),
+      ),
+      location: this.api.getLocations().pipe(
+        map((res) => res.info.count),
+        catchError(() => of(null)),
+      ),
+    })
+      .pipe(takeUntilDestroyed())
+      .subscribe(({ episode, location }) => {
+        this._counts.update((prev) => ({
+          ...prev,
+          episode,
+          location,
+        }));
+      });
   }
 
   /**
@@ -234,6 +263,14 @@ export class ExplorerStore {
   private fetchByQuery(q: QueryState): Observable<FetchResult> {
     if (q.resource === 'character') {
       return this.api.getCharacters(q.status).pipe(
+        tap((res) => {
+          if (q.status === null && this._counts().character === null) {
+            this._counts.update((prev) => ({
+              ...prev,
+              character: res.info.count,
+            }));
+          }
+        }),
         map((res): FetchResult => {
           if (res.results.length === 0) {
             return { kind: 'empty', resource: 'character' };

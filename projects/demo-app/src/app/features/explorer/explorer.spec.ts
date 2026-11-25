@@ -138,7 +138,8 @@ describe('AppExplorer Component', () => {
     TestBed.flushEffects();
     fixture.detectChanges();
 
-    expect(mockApiService.getEpisodes).toHaveBeenCalledTimes(1);
+    // 1 call from initial counts + 1 call from data change = 2 calls
+    expect(mockApiService.getEpisodes).toHaveBeenCalledTimes(2);
 
     // Check episode table headers: ID, Nombre, Código, Fecha de emisión, Acciones
     const ths = rootEl.querySelectorAll('thead th');

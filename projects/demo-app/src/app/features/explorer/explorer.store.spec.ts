@@ -121,7 +121,8 @@ describe('ExplorerStore', () => {
     expect(store.statusFilter()).toBeNull(); // Reset in the same tick
 
     TestBed.flushEffects();
-    expect(mockApiService.getEpisodes).toHaveBeenCalledTimes(1);
+    // 1 from init counts + 1 from resource selection
+    expect(mockApiService.getEpisodes).toHaveBeenCalledTimes(2);
 
     expect(store.episodes().length).toBe(1);
     expect(store.characters().length).toBe(0);
@@ -133,7 +134,8 @@ describe('ExplorerStore', () => {
     store.selectResource('location');
     TestBed.flushEffects();
 
-    expect(mockApiService.getLocations).toHaveBeenCalledTimes(1);
+    // 1 from init counts + 1 from resource selection
+    expect(mockApiService.getLocations).toHaveBeenCalledTimes(2);
     expect(store.locations().length).toBe(1);
     expect(store.locations()[0].name).toBe('Earth (C-137)');
   });
@@ -192,7 +194,8 @@ describe('ExplorerStore', () => {
     // Switch to episode
     store.selectResource('episode');
     TestBed.flushEffects();
-    expect(mockApiService.getEpisodes).toHaveBeenCalledTimes(1);
+    // 1 from init counts + 1 from selectResource
+    expect(mockApiService.getEpisodes).toHaveBeenCalledTimes(2);
     expect(episodeCancelled).toBe(false);
 
     // Switch quickly to location before episode emits
@@ -265,7 +268,8 @@ describe('ExplorerStore', () => {
     recoverStore.selectResource('episode');
     TestBed.flushEffects();
 
-    expect(mockApiService.getEpisodes).toHaveBeenCalledTimes(1);
+    // 1 from initial store counts + 1 from recoverStore counts + 1 from selectResource = 3
+    expect(mockApiService.getEpisodes).toHaveBeenCalledTimes(3);
     expect(recoverStore.resource()).toBe('episode');
     expect(recoverStore.error()).toBeNull();
     expect(recoverStore.episodes().length).toBe(1);
@@ -308,5 +312,45 @@ describe('ExplorerStore', () => {
     expect(afterRestore.length).toBe(1);
     expect(afterRestore[0].name).toBe('Rick Sanchez');
     expect(localStore.isEmpty()).toBe(false);
+  });
+
+  it('initializes counts with values from API info.count', () => {
+    TestBed.flushEffects();
+
+    expect(store.counts()).toEqual({
+      character: 1,
+      episode: 1,
+      location: 1,
+    });
+  });
+
+  it('selectResource and selectStatus do not trigger new counts fetches', () => {
+    TestBed.flushEffects();
+
+    const episodeCallsBefore = mockApiService.getEpisodes.mock.calls.length;
+    const locationCallsBefore = mockApiService.getLocations.mock.calls.length;
+
+    store.selectStatus('alive');
+    TestBed.flushEffects();
+
+    // Counts remain stable
+    expect(mockApiService.getEpisodes.mock.calls.length).toBe(episodeCallsBefore);
+    expect(mockApiService.getLocations.mock.calls.length).toBe(locationCallsBefore);
+    expect(store.counts().character).toBe(1);
+  });
+
+  it('partial failure in counts fetch leaves failed resource as null without breaking store', () => {
+    mockApiService.getLocations.mockReturnValue(
+      throwError(() => new Error('Location fetch failed')),
+    );
+
+    const partialStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+    TestBed.flushEffects();
+
+    expect(partialStore.counts().character).toBe(1);
+    expect(partialStore.counts().episode).toBe(1);
+    expect(partialStore.counts().location).toBeNull();
+    // Main store error is NOT affected by background counts failure
+    expect(partialStore.error()).toBeNull();
   });
 });

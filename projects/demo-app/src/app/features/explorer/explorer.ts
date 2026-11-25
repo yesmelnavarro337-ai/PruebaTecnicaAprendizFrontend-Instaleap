@@ -109,6 +109,31 @@ const TOAST_DURATION_MS = 8000;
             }
           </div>
         </div>
+
+        <!-- Global Resource Counters (Extra 3: info.count en la API) -->
+        <div class="mt-5 grid grid-cols-3 gap-3 border-t border-border/60 pt-4" aria-label="Totales globales de la API">
+          <div class="flex flex-col items-center justify-center rounded-xl border border-border bg-surface/60 p-2.5 text-center">
+            <span class="text-xs text-on-surface-muted">Personajes</span>
+            <span class="font-mono text-sm sm:text-base font-bold text-primary">
+              {{ store.counts().character !== null ? store.counts().character : '—' }}
+            </span>
+            <span class="text-xs text-on-surface-muted">en la API</span>
+          </div>
+          <div class="flex flex-col items-center justify-center rounded-xl border border-border bg-surface/60 p-2.5 text-center">
+            <span class="text-xs text-on-surface-muted">Episodios</span>
+            <span class="font-mono text-sm sm:text-base font-bold text-accent">
+              {{ store.counts().episode !== null ? store.counts().episode : '—' }}
+            </span>
+            <span class="text-xs text-on-surface-muted">en la API</span>
+          </div>
+          <div class="flex flex-col items-center justify-center rounded-xl border border-border bg-surface/60 p-2.5 text-center">
+            <span class="text-xs text-on-surface-muted">Ubicaciones</span>
+            <span class="font-mono text-sm sm:text-base font-bold text-on-surface">
+              {{ store.counts().location !== null ? store.counts().location : '—' }}
+            </span>
+            <span class="text-xs text-on-surface-muted">en la API</span>
+          </div>
+        </div>
       </section>
 
       <!-- Accessible Toast Region: role="status" always mounted in DOM before content -->
