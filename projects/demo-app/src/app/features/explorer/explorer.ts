@@ -839,7 +839,9 @@ export class AppExplorer {
   }
 
   protected onStatusChange(option: SelectOption): void {
-    if (isStatusFilter(option.value)) {
+    if (option.value === 'all') {
+      this.store.selectStatus(null);
+    } else if (isStatusFilter(option.value)) {
       this.store.selectStatus(option.value);
     }
   }

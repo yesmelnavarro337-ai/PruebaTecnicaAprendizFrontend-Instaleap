@@ -37,6 +37,7 @@ export const RESOURCE_OPTIONS: SelectOption[] = [
  * Available status filters for the Characters resource.
  */
 export const STATUS_FILTER_OPTIONS: SelectOption[] = [
+  { label: 'Todos los estados', value: 'all' },
   { label: STATUS_LABELS.Alive, value: 'alive' },
   { label: STATUS_LABELS.Dead, value: 'dead' },
   { label: STATUS_LABELS.unknown, value: 'unknown' },

@@ -347,7 +347,7 @@ export class ExplorerStore {
 
     if (q.resource === 'character') {
       const query: ListQuery = {
-        status: q.status,
+        ...(q.status !== null ? { status: q.status } : {}),
         ...(trimmedSearch ? { name: trimmedSearch } : {}),
         page: q.page,
       };

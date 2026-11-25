@@ -108,7 +108,7 @@ describe('AppExplorer Component', () => {
     TestBed.flushEffects();
     fixture.detectChanges();
 
-    expect(mockApiService.getCharacters).toHaveBeenCalledWith({ status: null, page: 1 });
+    expect(mockApiService.getCharacters).toHaveBeenCalledWith({ page: 1 });
 
     const ths = rootEl.querySelectorAll('thead th');
     // 5 data columns + 1 Acciones column = 6
@@ -167,6 +167,34 @@ describe('AppExplorer Component', () => {
 
     expect(mockApiService.getCharacters).toHaveBeenCalledWith({ status: 'alive', page: 1 });
     expect(component.store.statusFilter()).toBe('alive');
+  });
+
+  it('selecting Todos los estados clears the status filter without status param and keeps counts', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const statusSelect = rootEl.querySelectorAll('select')[1] as HTMLSelectElement;
+    statusSelect.value = 'alive';
+    statusSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(component.store.statusFilter()).toBe('alive');
+    expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ status: 'alive', page: 1 });
+
+    const countsBefore = component.store.counts().character;
+
+    statusSelect.value = 'all';
+    statusSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(component.store.statusFilter()).toBeNull();
+    expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ page: 1 });
+    expect(component.store.counts().character).toBe(countsBefore);
   });
 
   it('404 empty response shows contextual empty message and NO error alert banner', () => {

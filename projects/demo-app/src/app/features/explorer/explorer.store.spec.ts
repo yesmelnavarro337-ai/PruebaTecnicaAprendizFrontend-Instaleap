@@ -92,7 +92,7 @@ describe('ExplorerStore', () => {
     TestBed.flushEffects();
 
     expect(mockApiService.getCharacters).toHaveBeenCalledTimes(1);
-    expect(mockApiService.getCharacters).toHaveBeenCalledWith({ status: null, page: 1 });
+    expect(mockApiService.getCharacters).toHaveBeenCalledWith({ page: 1 });
 
     expect(store.loading()).toBe(false);
     expect(store.error()).toBeNull();
@@ -382,7 +382,6 @@ describe('ExplorerStore', () => {
 
         expect(mockApiService.getCharacters).toHaveBeenCalledTimes(2);
         expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({
-          status: null,
           name: 'rick',
           page: 1,
         });
@@ -524,7 +523,6 @@ describe('ExplorerStore', () => {
         TestBed.flushEffects();
 
         expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({
-          status: null,
           page: 1,
         });
       } finally {
@@ -619,12 +617,12 @@ describe('ExplorerStore', () => {
         TestBed.flushEffects();
         vi.advanceTimersByTime(400);
         TestBed.flushEffects();
-        expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ status: null, name: 'rick', page: 1 });
+        expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ name: 'rick', page: 1 });
 
         // 2. Switch resource (resets searchInput and searchQuery to '' synchronously)
         store.selectResource('episode');
         TestBed.flushEffects();
-        // Switch back to character (loads characters with status: null)
+        // Switch back to character (loads characters without status param)
         store.selectResource('character');
         TestBed.flushEffects();
 
@@ -640,7 +638,7 @@ describe('ExplorerStore', () => {
 
         // Should have fired a NEW request with name: 'rick'; with distinctUntilChanged, it would NOT fire
         expect(mockApiService.getCharacters.mock.calls.length).toBe(callsBeforeTypingAgain + 1);
-        expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ status: null, name: 'rick', page: 1 });
+        expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ name: 'rick', page: 1 });
       } finally {
         vi.useRealTimers();
       }
@@ -667,7 +665,6 @@ describe('ExplorerStore', () => {
 
       expect(paginatedStore.page()).toBe(2);
       expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({
-        status: null,
         page: 2,
       });
       expect(paginatedStore.totalPages()).toBe(2);
@@ -734,7 +731,6 @@ describe('ExplorerStore', () => {
         expect(paginatedStore.page()).toBe(1);
         expect(mockApiService.getCharacters.mock.calls.length).toBe(callsBefore + 1);
         expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({
-          status: null,
           name: 'morty',
           page: 1,
         });
