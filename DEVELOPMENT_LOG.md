@@ -573,4 +573,31 @@ Durante el proceso de auditoría y revisión técnica independiente con Claude, 
 >
 > **Reglas invariantes:** `@instaleap/ui-lib` mantiene exactamente 4 componentes exportados y el contrato base de `UiTable` (`columns`, `rows`, `loading`, `emptyMessage`, `errorMessage`, `actionTriggered`). Cada extra se entrega en un commit atómico con sus tests unitarios y prueba de mutación real.
 
+### 6.1 Modificaciones por Revisión Externa (Alineación de Arquitectura)
+Durante la revisión técnica del plan inicial de extras, se identificaron y aplicaron las siguientes correcciones sobre las propuestas iniciales:
+- **`TableColumn` usa `header`, no `label`:** En `table.models.ts`, el contrato real expone `{ key: keyof T & string, header: string }`. No se modifica ni se renombra ninguna propiedad del contrato de `ui-lib`.
+- **`viewChild` opcional para plantillas:** Se emplea `viewChild<TemplateRef<...>>()` opcional (tolerando `undefined`) y se prohíbe el uso de `viewChild.required` dentro de `computed`.
+- **Debounce aplicado sobre el input, no en `queryState`:** La emisión del evento de búsqueda aplica debounce de 400 ms en la entrada del usuario para no retener cambios inmediatos en el pipeline reactivo del store.
+- **Cuadrícula exclusiva para Characters:** La vista en cuadrícula se habilita exclusivamente para el recurso `character`; al seleccionar otros recursos, el control de vista se oculta y revierte a `table`.
+- **Datos no traducidos:** Los valores de `species`, `type` y `dimension` provienen de la API y no se traducen; se conservan en su representación original.
+- **Foco de modales:** Se documenta técnicamente como "foco contenido por inerción nativa de `showModal()`" de `<dialog>`.
+
+### 6.2 Extra 1: Registro de Interacciones / Event Log Panel
+- **Prompt:** Registrar y auditar cada evento emitido por `UiTable.actionTriggered` en una lista inmutable visible en `demo-app`.
+- **Aceptado:** Panel accesible (`aria-labelledby="event-log-heading"`) con hasta 20 entradas en orden descendente, marca temporal en formato español `HH:mm:ss`, badges de acción (`Ver` en `text-primary bg-primary/10`, `Eliminar` en `text-danger-fg bg-danger/10`) y botón "Limpiar registro".
+- **Prueba de mutación verificada:** Comentar `eventLog.update(...)` en `recordEvent` hace fallar la aserción de adición en `explorer.spec.ts`.
+
+### 6.3 Extra 2: Toast Accesible con Acción "Deshacer"
+- **Prompt:** Notificación de eliminación local con opción de deshacer y persistencia temporal controlada.
+- **Aceptado:**
+  - Contenedor con `role="status"` montado permanentemente en el DOM antes del contenido para anuncios confiables vía lectores de pantalla.
+  - Temporizador de 8000 ms que se pausa en `mouseenter`/`focusin` y reanuda con el tiempo restante exacto en `mouseleave`/`focusout`.
+  - Reemplazo inmediato al eliminar otro elemento mientras hay un toast visible (el elemento anterior ya no es recuperable mediante toast).
+  - Cierre inmediato del toast al cambiar de recurso en `onResourceChange`.
+  - Persistencia de eliminados en `ExplorerStore` mediante `_deletedByResource` (`Record<ResourceType, ReadonlySet<number>>`) para no mutar el conjunto original de datos en memoria.
+- **Pruebas de mutación verificadas:**
+  1. `restoreLocally` como no-op: hace fallar `toast has role="status" ... and supports Deshacer` (`expected 0 to be 1`).
+  2. Alteración del tiempo restante en `pauseToastTimer` (`toastRemainingMs = 0`): hace fallar la aserción de visibilidad tras reanudar en mouseleave (`expected null not to be null`).
+
+
 
