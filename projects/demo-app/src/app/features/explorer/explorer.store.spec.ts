@@ -420,15 +420,7 @@ describe('ExplorerStore', () => {
         vi.advanceTimersByTime(400);
         TestBed.flushEffects();
 
-        // Late rick response arrives
-        rickSubject.next({
-          info: { count: 1, pages: 1, next: null, prev: null },
-          results: [{ ...mockCharacters.results[0], name: 'Old Rick' }],
-        });
-        rickSubject.complete();
-        TestBed.flushEffects();
-
-        // Then morty response arrives
+        // Morty response arrives first
         mortySubject.next({
           info: { count: 1, pages: 1, next: null, prev: null },
           results: [{ ...mockCharacters.results[0], name: 'Morty Smith' }],
@@ -436,7 +428,15 @@ describe('ExplorerStore', () => {
         mortySubject.complete();
         TestBed.flushEffects();
 
-        // Only morty response is rendered
+        // Late rick response arrives after morty (out of order arrival)
+        rickSubject.next({
+          info: { count: 1, pages: 1, next: null, prev: null },
+          results: [{ ...mockCharacters.results[0], name: 'Old Rick' }],
+        });
+        rickSubject.complete();
+        TestBed.flushEffects();
+
+        // Late rick must NOT overwrite morty response
         expect(store.characters().length).toBe(1);
         expect(store.characters()[0].name).toBe('Morty Smith');
       } finally {
@@ -549,6 +549,57 @@ describe('ExplorerStore', () => {
 
         // counts().character is preserved as 1, not overwritten by 99
         expect(store.counts().character).toBe(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('filtering by status does not populate counts().character when initial fetch had failed', () => {
+      mockApiService.getCharacters.mockImplementation((query) => {
+        if (query && typeof query === 'object' && query.status === 'alive') {
+          return of({
+            info: { count: 42, pages: 1, next: null, prev: null },
+            results: [mockCharacters.results[0]],
+          });
+        }
+        return throwError(() => new HttpErrorResponse({ status: 500 }));
+      });
+
+      const freshStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+      TestBed.flushEffects();
+      expect(freshStore.counts().character).toBeNull();
+
+      freshStore.selectStatus('alive');
+      TestBed.flushEffects();
+
+      // Because status is 'alive' (filtered), counts().character must NOT be set to 42
+      expect(freshStore.counts().character).toBeNull();
+    });
+
+    it('searching by name does not populate counts().character when initial fetch had failed', () => {
+      vi.useFakeTimers();
+      try {
+        mockApiService.getCharacters.mockImplementation((query) => {
+          if (query && typeof query === 'object' && query.name === 'rick') {
+            return of({
+              info: { count: 99, pages: 1, next: null, prev: null },
+              results: [mockCharacters.results[0]],
+            });
+          }
+          return throwError(() => new HttpErrorResponse({ status: 500 }));
+        });
+
+        const freshStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+        TestBed.flushEffects();
+        expect(freshStore.counts().character).toBeNull();
+
+        freshStore.setSearch('rick');
+        TestBed.flushEffects();
+        vi.advanceTimersByTime(400);
+        TestBed.flushEffects();
+
+        // Because search is active ('rick'), counts().character must NOT be set to 99
+        expect(freshStore.counts().character).toBeNull();
       } finally {
         vi.useRealTimers();
       }

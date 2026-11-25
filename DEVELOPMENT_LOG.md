@@ -616,9 +616,37 @@ Calculado mediante luminancia relativa sRGB con composición alfa real sobre el 
 - **Prompt:** Mostrar en widgets dedicados los totales globales (`info.count`) de los 3 recursos.
 - **Aceptado:**
   - Carga única paralela (`forkJoin`) en constructor de `ExplorerStore` para `episode` y `location`, con `catchError(() => of(null))` por petición para tolerar fallos parciales de red sin degradar la funcionalidad principal.
-  - El conteo de personajes reutiliza la primera respuesta exitosa sin filtro de personajes (`q.status === null && this._counts().character === null`).
+  - El conteo de personajes reutiliza la primera respuesta exitosa sin filtro de personajes (`q.status === null && trimmedSearch === '' && this._counts().character === null`).
   - `counts` signal inmutable expone `{ character, episode, location }`. Los cambios de filtro y de recurso no vuelven a disparar las peticiones globales.
-- **Prueba de mutación verificada:** Si al cambiar el filtro de estado se vuelve a invocar `initGlobalCounts()`, fallan `selectResource and selectStatus do not trigger new counts fetches` y `changes status filter: triggers 1 request with status param`.
+- **Prueba de mutación verificada:**
+  1. Si al cambiar el filtro de estado se vuelve a invocar `initGlobalCounts()`, fallan `selectResource and selectStatus do not trigger new counts fetches` y `changes status filter: triggers 1 request with status param`.
+  2. Si se elimina `q.status === null` del sincronizador de conteo de personajes, falla `filtering by status does not populate counts().character when initial fetch had failed` (`expected 42 to be null`).
+
+---
+
+### 6.7 Extra 4: Buscador por Nombre con Debounce
+- **Prompt:** Buscador nativo accesible `<input type="search">` con debounce de 400 ms, parámetro `name`, válido para los 3 recursos, 404 tratado como respuesta vacía, combinado con `status` exclusivamente en `character`.
+- **Aceptado:**
+  - Modelo unificado `ListQuery { name?: string; status?: StatusFilter | null; page?: number }` en `api.model.ts`, procesado mediante helper `buildParams()` en `RickAndMortyApiService` para soportar extensiones de paginación (Extra 5) sin alteraciones futuras de firma.
+  - Signal inmediato `searchInput` enlazado bidireccionalmente con `<input type="search">` nativo. Canalizado vía `toObservable(this._searchInput).pipe(debounceTime(400), takeUntilDestroyed())` hacia el signal confirmado `searchQuery`.
+  - Signal derivado `query = computed<QueryState>(...)` reactivo a cambios confirmados de recurso, estado y búsqueda.
+  - Cancelación síncrona en `selectResource()`: restablece inmediatamente `_searchInput.set('')` y `_searchQuery.set('')` en el mismo tick para abortar cualquier emisión pendiente.
+  - Interfaz accesible: región con `role="search"`, `<label for="search-input">` visible ("Buscar por nombre") y tipografía base de 16 px (`text-base sm:text-base`) para evitar el zoom indeseado en dispositivos iOS móviles.
+  - Mensaje contextual `emptyMessage`: muestra `"Sin resultados para «${searchQuery}»."` usando exclusivamente el término confirmado post-debounce (`searchQuery`), garantizando que durante el tecleo activo el mensaje permanezca como `"No hay resultados."`.
+- **Modificado por revisión externa:**
+  - El debounce de 400 ms se aplica estrictamente sobre la entrada del usuario (`searchInput`), manteniendo el pipeline de datos (`query`) libre de temporizadores artificiales para transiciones de recurso o estado inmediatas.
+  - Pipeline de datos basado exclusivamente en `switchMap` para garantizar la cancelación limpia de peticiones HTTP en vuelo.
+- **Bug detectado en revisión — `distinctUntilChanged()` incompatible con reinicio síncrono:**
+  - **Secuencia:** (1) Buscar "rick" $\to$ confirmado; (2) Cambiar de recurso (`selectResource` reinicia `_searchQuery` y `_searchInput` a `''` de forma síncrona fuera del flujo RxJS); (3) Volver a teclear "rick" $\to$ el operador `debounceTime(400)` emite "rick", pero `distinctUntilChanged()` lo descarta silenciosamente porque retiene "rick" como último valor emitido en su estado interno. La vista de personajes permanecía sin filtrar con "rick" visible en el campo.
+  - **Causa raíz:** Desincronización entre el estado interno del operador RxJS y el estado síncrono de los signals de Angular.
+  - **Solución:** Eliminación de `distinctUntilChanged()`. Dado que Angular Signals descarta notificaciones redundantes si el nuevo valor es idéntico por igualdad estricta, el signal ya proporciona la deduplicación requerida sin retener estado obsoleto frente a reinicios externos.
+  - **Prueba de regresión:** Se añadió `re-typing same term after resource switch triggers a new request (distinctUntilChanged bug)` con temporizadores simulados (`vi.useFakeTimers()`). La prueba falló con `distinctUntilChanged()` activo (`expected last call to have been called with [{ status: null, name: 'rick' }]`) y pasó limpiamente tras su eliminación.
+- **Pruebas de mutación verificadas Extra 4:**
+  1. **Quitar `debounceTime(400)`:** Al teclear "r", "ri", "rick" en ráfaga rápida, falla `fast typing "r", "ri", "rick" triggers only 1 HTTP request after 400ms debounce` (se disparan 4 llamadas HTTP en lugar de 1).
+  2. **Reemplazar `switchMap` por `mergeMap` en datos:** Al recibir una respuesta tardía desordenada de búsqueda, falla `race condition: late response from earlier search is discarded by switchMap` (`expected 'Old Rick' to be 'Morty Smith'`).
+  3. **Quitar `trimmedSearch === ''` de `counts().character`:** Si la petición inicial falló y el usuario busca por nombre con éxito, falla `searching by name does not populate counts().character when initial fetch had failed` (`expected 99 to be null`).
+  4. **Evaluar `searchInput` en lugar de `searchQuery` en `emptyMessage`:** Durante el tecleo de 399 ms previo al vencimiento del debounce, falla `emptyMessage uses confirmed searchQuery, not raw searchInput during debounce` (`expected 'No hay resultados.' to not contain 'morty-in-progress'`).
+
 
 
 

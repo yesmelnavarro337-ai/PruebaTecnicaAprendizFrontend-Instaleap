@@ -516,4 +516,47 @@ describe('AppExplorer Component', () => {
       vi.useRealTimers();
     }
   });
+
+  it('emptyMessage uses confirmed searchQuery, not raw searchInput during debounce', () => {
+    vi.useFakeTimers();
+    try {
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      // Mock empty initial results so table displays emptyMessage
+      mockApiService.getCharacters.mockReturnValue(
+        of({
+          info: { count: 0, pages: 0, next: null, prev: null },
+          results: [],
+        }),
+      );
+
+      // User types in search input
+      component.onSearchInput({ target: { value: 'morty-in-progress' } } as unknown as Event);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+
+      // searchInput signal has the raw text immediately
+      expect(component.store.searchInput()).toBe('morty-in-progress');
+      // But debounce of 400ms has not elapsed, so searchQuery is still empty
+      expect(component.store.searchQuery()).toBe('');
+
+      // emptyMessage must NOT display raw searchInput during typing
+      expect(component.emptyMessage()).toBe('No hay resultados.');
+      expect(component.emptyMessage()).not.toContain('morty-in-progress');
+
+      // Now let 400ms debounce elapse
+      vi.advanceTimersByTime(400);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      // After debounce, searchQuery is confirmed
+      expect(component.store.searchQuery()).toBe('morty-in-progress');
+      expect(component.emptyMessage()).toBe('Sin resultados para «morty-in-progress».');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

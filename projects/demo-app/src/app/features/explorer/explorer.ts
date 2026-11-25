@@ -498,7 +498,7 @@ export class AppExplorer {
   /**
    * Computes a contextual empty message based on active status filter and search query.
    */
-  protected readonly emptyMessage = computed<string>(() => {
+  readonly emptyMessage = computed<string>(() => {
     const search = this.store.searchQuery().trim();
     if (search !== '') {
       return `Sin resultados para «${search}».`;
@@ -510,7 +510,7 @@ export class AppExplorer {
     return 'No hay resultados.';
   });
 
-  protected onSearchInput(event: Event): void {
+  onSearchInput(event: Event): void {
     const target = event.target as HTMLInputElement | null;
     if (target) {
       this.store.setSearch(target.value);
