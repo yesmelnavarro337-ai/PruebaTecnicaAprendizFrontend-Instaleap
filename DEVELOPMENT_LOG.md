@@ -587,17 +587,39 @@ Durante la revisión técnica del plan inicial de extras, se identificaron y apl
 - **Aceptado:** Panel accesible (`aria-labelledby="event-log-heading"`) con hasta 20 entradas en orden descendente, marca temporal en formato español `HH:mm:ss`, badges de acción (`Ver` en `text-primary bg-primary/10`, `Eliminar` en `text-danger-fg bg-danger/10`) y botón "Limpiar registro".
 - **Prueba de mutación verificada:** Comentar `eventLog.update(...)` en `recordEvent` hace fallar la aserción de adición en `explorer.spec.ts`.
 
-### 6.3 Extra 2: Toast Accesible con Acción "Deshacer"
-- **Prompt:** Notificación de eliminación local con opción de deshacer y persistencia temporal controlada.
+### 6.4 Mediciones de Contraste — Toast, Event Log y Contadores (WCAG 2.1 AA/AAA)
+Calculado mediante luminancia relativa sRGB con composición alfa real sobre el fondo cósmico `surface` (`[4, 7, 11]` / `#04070B`) y sobre el peor caso de aurora (`[14, 38, 36]` / `#0E2624`):
+
+| Elemento / Rol | Clases reales | Color texto | Fondo efectivo compuesto | Ratio | Umbral WCAG | Estado |
+|---|---|---|---|---|---|---|
+| **Texto Toast** | `text-on-surface bg-surface-muted/95` | `#EAF4F2` (`234, 244, 242`) | `[10, 17, 23]` | **16.93:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Botón "Deshacer" (reposo)** | `text-primary bg-primary/15` | `#97CE4C` (`151, 206, 76`) | `[31, 45, 31]` | **7.74:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Botón "Deshacer" s/ Toast** | `text-primary` s/ Toast | `#97CE4C` (`151, 206, 76`) | `[10, 17, 23]` | **10.18:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Botón "Cerrar" (Toast)** | `text-accent` s/ Toast | `#44D9E6` (`68, 217, 230`) | `[10, 17, 23]` | **11.14:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Texto Event Log** | `text-on-surface bg-surface` | `#EAF4F2` (`234, 244, 242`) | `[4, 7, 11]` | **17.99:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Meta Event Log (hora/recurso)** | `text-on-surface-muted` | `#9EB4BE` (`158, 180, 190`) | `[4, 7, 11]` | **9.35:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Badge "Ver" Event Log** | `text-primary bg-primary/10` | `#97CE4C` (`151, 206, 76`) | `[19, 27, 18]` | **9.43:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Badge "Eliminar" Event Log** | `text-danger-fg bg-danger/10` | `#FF4D5E` (`255, 77, 94`) | `[26, 10, 14]` | **5.92:1** | $\ge 4.5:1$ | Pasa AA |
+| **Etiqueta Contadores ("Personajes"/"en la API")** | `text-xs text-on-surface-muted bg-surface/60` | `#9EB4BE` (`158, 180, 190`) | `[6, 11, 16]` (normal) / `[6, 12, 17]` (aurora) | **9.15:1** / **9.10:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Número Contadores (Personajes)** | `font-bold text-primary` | `#97CE4C` (`151, 206, 76`) | `[6, 11, 16]` (normal) / `[6, 12, 17]` (aurora) | **10.58:1** / **10.53:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Número Contadores (Episodios)** | `font-bold text-accent` | `#44D9E6` (`68, 217, 230`) | `[6, 11, 16]` (normal) / `[6, 12, 17]` (aurora) | **11.58:1** / **11.52:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Número Contadores (Ubicaciones)** | `font-bold text-on-surface` | `#EAF4F2` (`234, 244, 242`) | `[6, 11, 16]` (normal) / `[6, 12, 17]` (aurora) | **17.61:1** / **17.52:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Encabezado Event Log (Eyebrow)** | `font-semibold text-accent` | `#44D9E6` (`68, 217, 230`) | `[10, 16, 23]` (normal) / `[10, 19, 25]` (aurora) | **11.20:1** / **10.99:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Título Event Log** | `font-bold text-on-surface` | `#EAF4F2` (`234, 244, 242`) | `[10, 16, 23]` (normal) / `[10, 19, 25]` (aurora) | **17.03:1** / **16.71:1** | $\ge 4.5:1$ | Pasa AAA |
+| **Botón "Limpiar registro"** | `text-accent hover:text-primary` | `#44D9E6` (`68, 217, 230`) | `[10, 16, 23]` (normal) / `[10, 19, 25]` (aurora) | **11.20:1** / **10.99:1** | $\ge 4.5:1$ | Pasa AAA |
+
+### 6.5 Limitación de Formato de `air_date` y Unificación de Términos
+- **Unificación de términos:** Se estandarizó la etiqueta a `"Fecha de emisión"` (con `e` minúscula) de manera consistente entre `resource-config.ts`, `explorer.ts` (modal `<dt>`) y `explorer.spec.ts`.
+- **Limitación documentada de `air_date`:** El campo `air_date` de episodios retorna cadenas no-ISO como `"December 2, 2013"`. Dicha cadena se expone sin alterar como texto literal de la API, ya que `formatDate` está diseñado exclusivamente para fechas ISO 8601 en UTC (`created`).
+
+### 6.6 Extra 3: Contadores Globales de la API
+- **Prompt:** Mostrar en widgets dedicados los totales globales (`info.count`) de los 3 recursos.
 - **Aceptado:**
-  - Contenedor con `role="status"` montado permanentemente en el DOM antes del contenido para anuncios confiables vía lectores de pantalla.
-  - Temporizador de 8000 ms que se pausa en `mouseenter`/`focusin` y reanuda con el tiempo restante exacto en `mouseleave`/`focusout`.
-  - Reemplazo inmediato al eliminar otro elemento mientras hay un toast visible (el elemento anterior ya no es recuperable mediante toast).
-  - Cierre inmediato del toast al cambiar de recurso en `onResourceChange`.
-  - Persistencia de eliminados en `ExplorerStore` mediante `_deletedByResource` (`Record<ResourceType, ReadonlySet<number>>`) para no mutar el conjunto original de datos en memoria.
-- **Pruebas de mutación verificadas:**
-  1. `restoreLocally` como no-op: hace fallar `toast has role="status" ... and supports Deshacer` (`expected 0 to be 1`).
-  2. Alteración del tiempo restante en `pauseToastTimer` (`toastRemainingMs = 0`): hace fallar la aserción de visibilidad tras reanudar en mouseleave (`expected null not to be null`).
+  - Carga única paralela (`forkJoin`) en constructor de `ExplorerStore` para `episode` y `location`, con `catchError(() => of(null))` por petición para tolerar fallos parciales de red sin degradar la funcionalidad principal.
+  - El conteo de personajes reutiliza la primera respuesta exitosa sin filtro de personajes (`q.status === null && this._counts().character === null`).
+  - `counts` signal inmutable expone `{ character, episode, location }`. Los cambios de filtro y de recurso no vuelven a disparar las peticiones globales.
+- **Prueba de mutación verificada:** Si al cambiar el filtro de estado se vuelve a invocar `initGlobalCounts()`, fallan `selectResource and selectStatus do not trigger new counts fetches` y `changes status filter: triggers 1 request with status param`.
+
 
 
 

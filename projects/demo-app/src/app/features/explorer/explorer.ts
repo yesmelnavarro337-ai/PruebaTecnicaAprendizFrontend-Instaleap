@@ -330,7 +330,7 @@ const TOAST_DURATION_MS = 8000;
                     <dt class="font-bold text-on-surface">Código Episodio:</dt>
                     <dd class="text-on-surface-muted">{{ detail.record.episode }}</dd>
 
-                    <dt class="font-bold text-on-surface">Fecha de Emisión:</dt>
+                    <dt class="font-bold text-on-surface">Fecha de emisión:</dt>
                     <dd class="text-on-surface-muted">{{ detail.record.air_date }}</dd>
 
                     <dt class="font-bold text-on-surface">Personajes:</dt>
