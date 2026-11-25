@@ -879,6 +879,51 @@ describe('AppExplorer Component', () => {
       expect(viewGroup).toBeNull();
     });
 
+    it('view mode is preserved when paginating, searching, or filtering status', () => {
+      // Mock API returning 2 pages
+      mockApiService.getCharacters.mockReturnValue(
+        of({
+          info: { count: 4, pages: 2, next: null, prev: null },
+          results: [
+            mockCharacters.results[0],
+            { ...mockCharacters.results[0], id: 2, name: 'Morty Smith', species: 'Human' },
+          ],
+        }),
+      );
+
+      // Start in character resource and switch to grid
+      component.characterViewMode.set('grid');
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      expect(component.characterViewMode()).toBe('grid');
+
+      // 1. Paginating does NOT reset to table
+      component.store.nextPage();
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      expect(component.characterViewMode()).toBe('grid');
+
+      // 2. Searching does NOT reset to table
+      component.store.setSearch('rick');
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      expect(component.characterViewMode()).toBe('grid');
+
+      // 3. Changing status filter does NOT reset to table
+      component.store.selectStatus('alive');
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      expect(component.characterViewMode()).toBe('grid');
+    });
+
     it('loading, error, and empty states in grid view behave consistently with table', () => {
       component.characterViewMode.set('grid');
 
@@ -924,6 +969,63 @@ describe('AppExplorer Component', () => {
       fixture.detectChanges();
 
       expect(rootEl.textContent).toContain('No hay personajes con estado "unknown".');
+    });
+
+    describe('Viewport-responsive default view mode (<640px)', () => {
+      const originalMatchMedia = window.matchMedia;
+
+      afterEach(() => {
+        window.matchMedia = originalMatchMedia;
+      });
+
+      it('viewport estrecho (<640px) arranca en "grid"', () => {
+        window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+          matches: query === '(max-width: 639.98px)',
+          media: query,
+          onchange: null,
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          dispatchEvent: vi.fn(),
+        }));
+
+        const narrowFixture = TestBed.createComponent(AppExplorer);
+        narrowFixture.detectChanges();
+        TestBed.flushEffects();
+
+        expect(narrowFixture.componentInstance.characterViewMode()).toBe('grid');
+      });
+
+      it('viewport ancho (>=640px) arranca en "table"', () => {
+        window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+          matches: false,
+          media: query,
+          onchange: null,
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          dispatchEvent: vi.fn(),
+        }));
+
+        const wideFixture = TestBed.createComponent(AppExplorer);
+        wideFixture.detectChanges();
+        TestBed.flushEffects();
+
+        expect(wideFixture.componentInstance.characterViewMode()).toBe('table');
+      });
+
+      it('sin matchMedia (entorno restringido/SSR) arranca en "table" de forma segura', () => {
+        // @ts-expect-error simulating environment without matchMedia
+        delete window.matchMedia;
+
+        const safeFixture = TestBed.createComponent(AppExplorer);
+        safeFixture.detectChanges();
+        TestBed.flushEffects();
+
+        expect(safeFixture.componentInstance.characterViewMode()).toBe('table');
+      });
     });
   });
 });

@@ -696,7 +696,7 @@ export class AppExplorer {
   });
 
   // Active interaction modals
-  readonly characterViewMode = signal<'table' | 'grid'>('table');
+  readonly characterViewMode = signal<'table' | 'grid'>(this.initialCharacterViewMode());
   readonly activeDetail = signal<ActiveDetail | null>(null);
   readonly recordToDelete = signal<ActiveDetail | null>(null);
   readonly activeToast = signal<DeleteToastState | null>(null);
@@ -734,6 +734,22 @@ export class AppExplorer {
 
   constructor() {
     this.destroyRef.onDestroy(() => this.clearToastTimer());
+  }
+
+  /**
+   * Evaluates viewport width at initialization.
+   * If < 640px, characters start in 'grid' view; otherwise 'table'.
+   * Safely protects against environments without window or matchMedia (e.g. SSR, test runners).
+   */
+  private initialCharacterViewMode(): 'table' | 'grid' {
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(max-width: 639.98px)').matches
+    ) {
+      return 'grid';
+    }
+    return 'table';
   }
 
   /**
