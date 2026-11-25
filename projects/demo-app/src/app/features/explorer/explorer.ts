@@ -84,8 +84,8 @@ const TOAST_DURATION_MS = 8000;
   imports: [UiSelect, UiTable, UiCard, UiButton, AppModal, StatusBadge],
   template: `
     <div class="space-y-6">
-      <!-- Controls bar: Sticky glass panel with alpha >= 0.92, backdrop blur and strong border -->
-      <section class="sticky top-4 z-20 rounded-2xl border border-border bg-surface-muted/[0.92] p-5 sm:p-6 shadow-2xl backdrop-blur-xl">
+      <!-- Controls bar: glass panel with alpha >= 0.92, backdrop blur and strong border -->
+      <section class="rounded-2xl border border-border bg-surface-muted/[0.92] p-5 sm:p-6 shadow-2xl backdrop-blur-xl">
         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <!-- Resource selection -->
           <div>
