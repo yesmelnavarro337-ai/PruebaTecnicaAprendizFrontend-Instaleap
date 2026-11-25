@@ -738,6 +738,7 @@ Calculado mediante luminancia relativa sRGB con composición alfa real sobre el 
 | **Título de Tarjeta** | `text-on-surface font-bold` | `#EAF4F2` (`234, 244, 242`) | `#04070B` (`4, 7, 11`) | **17.99:1** | $\ge 4.5:1$ | Pasa AAA |
 | **Subtítulo (Especie)** | `text-on-surface-muted` | `#9EB4BE` (`158, 180, 190`) | `#04070B` (`4, 7, 11`) | **9.35:1** | $\ge 4.5:1$ | Pasa AAA |
 
+- **Nota sobre commits del Extra 7:** Los tests del sentido 1->2 y 2->1 del bug de foco de paginación (arreglo previo al Extra 7) se añadieron en el commit `308f214` junto con los tests de vista responsive, **no** en `134bb51` (commit del arreglo de foco). El commit `134bb51` contiene el fix de `afterNextRender` en `explorer.ts`; `308f214` añade los tests de los 2 sentidos de paginación y los 3 tests del bloque viewport-responsive.
 - **Pruebas de mutación verificadas Extra 7:**
   1. **Omitir el reinicio a modo "tabla" al cambiar de recurso:** Al comentar `this.characterViewMode.set('table')` en `onResourceChange`, falla `changing resource resets view mode to table and hides the view selector` (`expected 'grid' to be 'table'`).
   2. **Desconectar el manejador `(clicked)` de "Eliminar" en la tarjeta:** Al omitir el output en el botón Eliminar de la tarjeta, falla `card "Eliminar" button opens confirmation modal, confirms, and shows delete toast` (`expected undefined to be 1`).
