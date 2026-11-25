@@ -23,6 +23,7 @@ import {
   SelectOption,
   TableColumn,
   TableAction,
+  TableActionType,
 } from '@instaleap/ui-lib';
 ```
 
@@ -180,7 +181,37 @@ export interface SelectOption {
 }
 ```
 
-#### Ejemplo de Uso HTML
+#### Ejemplo de Uso HTML y TypeScript
+
+En el componente TypeScript:
+```typescript
+import { Component, signal } from '@angular/core';
+import { UiSelect, SelectOption } from '@instaleap/ui-lib';
+
+@Component({
+  selector: 'app-filter-example',
+  standalone: true,
+  imports: [UiSelect],
+  templateUrl: './filter-example.component.html',
+})
+export class FilterExampleComponent {
+  readonly statusOptions: SelectOption[] = [
+    { label: 'Vivo', value: 'alive' },
+    { label: 'Muerto', value: 'dead' },
+    { label: 'Desconocido', value: 'unknown' },
+  ];
+
+  // El enlace bidireccional [(value)] hace uso del modelo de señales model() de Angular 17+,
+  // por lo que requiere obligatoriamente una señal modificable (WritableSignal):
+  readonly selectedStatus = signal<string | null>(null);
+
+  onFilterApplied(option: SelectOption): void {
+    console.log('Opción seleccionada:', option);
+  }
+}
+```
+
+En la plantilla HTML:
 ```html
 <ui-select
   label="Filtrar por Estado"
@@ -194,7 +225,7 @@ export interface SelectOption {
 ---
 
 ### 3.4. UiTable (`ui-table<T>`)
-Tabla de datos genérica fuertemente tipada con `T extends object`. Incorpora soporte de estados de carga con 5 filas skeleton (`animate-pulse`), manejo semántico de errores con `role="alert"`, ilustración de estado vacío y soporte de celdas con plantillas personalizadas mediante `cell?: TemplateRef`.
+Tabla de datos genérica fuertemente tipada con `T extends object`. Incorpora soporte de estados de carga con 5 filas skeleton (`animate-pulse`), manejo semántico de errores con `role="alert"`, icono SVG de estado vacío y soporte de celdas con plantillas personalizadas mediante `cell?: TemplateRef`.
 
 #### Tabla de Entradas y Salidas
 | Miembro | Tipo | Obligatorio | Valor por Defecto | Descripción |
@@ -206,7 +237,7 @@ Tabla de datos genérica fuertemente tipada con `T extends object`. Incorpora so
 | `emptyMessage` | `string` | No | `'No hay resultados'` | Mensaje mostrado cuando `rows` está vacío y no hay error. |
 | `actionTriggered` | `output<TableAction<T>>()` | No | — | Evento emitido al accionar 'Ver' o 'Eliminar' preservando la referencia original de la fila `T`. |
 
-#### Contrato `TableColumn<T>` y `cell` Opcional
+#### Contrato `TableColumn<T>`, `TableActionType` y `cell` Opcional
 ```typescript
 export interface TableColumn<T> {
   readonly key: keyof T & string;
@@ -214,8 +245,10 @@ export interface TableColumn<T> {
   readonly cell?: TemplateRef<{ readonly $implicit: T }>;
 }
 
+export type TableActionType = 'view' | 'delete';
+
 export interface TableAction<T> {
-  readonly action: 'view' | 'delete';
+  readonly action: TableActionType;
   readonly row: T;
 }
 ```

@@ -83,12 +83,12 @@ npx ng build demo-app
 
 ### Pruebas Unitarias (Vitest)
 ```bash
-# Ejecutar todas las pruebas unitarias del monorepo (107 tests)
+# Ejecutar todas las pruebas unitarias del monorepo (112 tests)
 npm test
 
 # Ejecutar pruebas únicamente de la librería (29 tests)
 npx ng test ui-lib --watch=false
 
-# Ejecutar pruebas únicamente de la aplicación (82 tests)
+# Ejecutar pruebas únicamente de la aplicación (83 tests)
 npx ng test demo-app --watch=false
 ```
