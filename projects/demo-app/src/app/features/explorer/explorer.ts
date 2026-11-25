@@ -110,6 +110,23 @@ const TOAST_DURATION_MS = 8000;
           </div>
         </div>
 
+        <!-- Search by name: Accessible native search input within role="search" -->
+        <div role="search" class="mt-5 border-t border-border/60 pt-4">
+          <label for="search-input" class="block text-xs font-semibold text-on-surface mb-1.5 font-sans">
+            Buscar por nombre
+          </label>
+          <div class="relative w-full">
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Escriba para filtrar por nombre..."
+              [value]="store.searchInput()"
+              (input)="onSearchInput($event)"
+              class="w-full rounded-xl border border-border-strong bg-surface px-4 py-2.5 text-base sm:text-base text-on-surface placeholder:text-on-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-transparent"
+            />
+          </div>
+        </div>
+
         <!-- Global Resource Counters (Extra 3: info.count en la API) -->
         <div class="mt-5 grid grid-cols-3 gap-3 border-t border-border/60 pt-4" aria-label="Totales globales de la API">
           <div class="flex flex-col items-center justify-center rounded-xl border border-border bg-surface/60 p-2.5 text-center">
@@ -479,15 +496,26 @@ export class AppExplorer {
   });
 
   /**
-   * Computes a contextual empty message based on active status filter.
+   * Computes a contextual empty message based on active status filter and search query.
    */
   protected readonly emptyMessage = computed<string>(() => {
+    const search = this.store.searchQuery().trim();
+    if (search !== '') {
+      return `Sin resultados para «${search}».`;
+    }
     const filter = this.store.statusFilter();
     if (this.store.resource() === 'character' && filter !== null) {
       return `No hay personajes con estado "${filter}".`;
     }
     return 'No hay resultados.';
   });
+
+  protected onSearchInput(event: Event): void {
+    const target = event.target as HTMLInputElement | null;
+    if (target) {
+      this.store.setSearch(target.value);
+    }
+  }
 
   protected onResourceChange(option: SelectOption): void {
     if (isResourceType(option.value)) {

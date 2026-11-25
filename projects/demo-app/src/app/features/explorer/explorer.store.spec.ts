@@ -92,7 +92,7 @@ describe('ExplorerStore', () => {
     TestBed.flushEffects();
 
     expect(mockApiService.getCharacters).toHaveBeenCalledTimes(1);
-    expect(mockApiService.getCharacters).toHaveBeenCalledWith(null);
+    expect(mockApiService.getCharacters).toHaveBeenCalledWith({ status: null });
 
     expect(store.loading()).toBe(false);
     expect(store.error()).toBeNull();
@@ -112,7 +112,7 @@ describe('ExplorerStore', () => {
     store.selectStatus('alive');
     TestBed.flushEffects();
     expect(mockApiService.getCharacters).toHaveBeenCalledTimes(2);
-    expect(mockApiService.getCharacters).toHaveBeenLastCalledWith('alive');
+    expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ status: 'alive' });
     expect(store.statusFilter()).toBe('alive');
 
     // Switch to episode
@@ -146,7 +146,7 @@ describe('ExplorerStore', () => {
     TestBed.flushEffects();
 
     expect(mockApiService.getCharacters).toHaveBeenCalledTimes(2);
-    expect(mockApiService.getCharacters).toHaveBeenLastCalledWith('dead');
+    expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ status: 'dead' });
     expect(store.statusFilter()).toBe('dead');
   });
 
@@ -352,5 +352,206 @@ describe('ExplorerStore', () => {
     expect(partialStore.counts().location).toBeNull();
     // Main store error is NOT affected by background counts failure
     expect(partialStore.error()).toBeNull();
+  });
+
+  describe('Search functionality (Extra 4)', () => {
+    it('fast typing "r", "ri", "rick" triggers only 1 HTTP request after 400ms debounce', () => {
+      vi.useFakeTimers();
+      try {
+        TestBed.flushEffects();
+        expect(mockApiService.getCharacters).toHaveBeenCalledTimes(1);
+
+        store.setSearch('r');
+        TestBed.flushEffects();
+        vi.advanceTimersByTime(100);
+
+        store.setSearch('ri');
+        TestBed.flushEffects();
+        vi.advanceTimersByTime(100);
+
+        store.setSearch('rick');
+        TestBed.flushEffects();
+        vi.advanceTimersByTime(100);
+
+        // After 300ms total from last keystroke, debounce has not elapsed
+        expect(mockApiService.getCharacters).toHaveBeenCalledTimes(1);
+
+        // Advance remaining 350ms to cross 400ms threshold from last keystroke
+        vi.advanceTimersByTime(350);
+        TestBed.flushEffects();
+
+        expect(mockApiService.getCharacters).toHaveBeenCalledTimes(2);
+        expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({
+          status: null,
+          name: 'rick',
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('race condition: late response from earlier search is discarded by switchMap', () => {
+      const rickSubject = new Subject<ApiResponse<Character>>();
+      const mortySubject = new Subject<ApiResponse<Character>>();
+
+      mockApiService.getCharacters.mockImplementation((query) => {
+        if (query && typeof query === 'object' && query.name === 'rick') {
+          return rickSubject.asObservable();
+        }
+        if (query && typeof query === 'object' && query.name === 'morty') {
+          return mortySubject.asObservable();
+        }
+        return of(mockCharacters);
+      });
+
+      vi.useFakeTimers();
+      try {
+        TestBed.flushEffects();
+
+        // Search rick
+        store.setSearch('rick');
+        TestBed.flushEffects();
+        vi.advanceTimersByTime(400);
+        TestBed.flushEffects();
+
+        // Search morty
+        store.setSearch('morty');
+        TestBed.flushEffects();
+        vi.advanceTimersByTime(400);
+        TestBed.flushEffects();
+
+        // Late rick response arrives
+        rickSubject.next({
+          info: { count: 1, pages: 1, next: null, prev: null },
+          results: [{ ...mockCharacters.results[0], name: 'Old Rick' }],
+        });
+        rickSubject.complete();
+        TestBed.flushEffects();
+
+        // Then morty response arrives
+        mortySubject.next({
+          info: { count: 1, pages: 1, next: null, prev: null },
+          results: [{ ...mockCharacters.results[0], name: 'Morty Smith' }],
+        });
+        mortySubject.complete();
+        TestBed.flushEffects();
+
+        // Only morty response is rendered
+        expect(store.characters().length).toBe(1);
+        expect(store.characters()[0].name).toBe('Morty Smith');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('switching resource with pending search cancels debounce, leaves input empty, and does not fire old search', () => {
+      vi.useFakeTimers();
+      try {
+        TestBed.flushEffects();
+        expect(mockApiService.getCharacters).toHaveBeenCalledTimes(1);
+
+        // Type search but switch resource before 400ms
+        store.setSearch('pending-term');
+        TestBed.flushEffects();
+        vi.advanceTimersByTime(200);
+
+        // Switch resource
+        store.selectResource('episode');
+        TestBed.flushEffects();
+
+        expect(store.searchInput()).toBe('');
+        expect(store.searchQuery()).toBe('');
+
+        // Let original timer expire
+        vi.advanceTimersByTime(300);
+        TestBed.flushEffects();
+
+        // Episodes was requested with empty query, not pending-term
+        expect(mockApiService.getEpisodes).toHaveBeenLastCalledWith({});
+        expect(mockApiService.getCharacters).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('name query param is combined with status only in character resource', () => {
+      vi.useFakeTimers();
+      try {
+        TestBed.flushEffects();
+
+        store.selectStatus('alive');
+        TestBed.flushEffects();
+
+        store.setSearch('rick');
+        TestBed.flushEffects();
+        vi.advanceTimersByTime(400);
+        TestBed.flushEffects();
+
+        expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({
+          status: 'alive',
+          name: 'rick',
+        });
+
+        // Switch to episode and search
+        store.selectResource('episode');
+        TestBed.flushEffects();
+
+        store.setSearch('pilot');
+        TestBed.flushEffects();
+        vi.advanceTimersByTime(400);
+        TestBed.flushEffects();
+
+        expect(mockApiService.getEpisodes).toHaveBeenLastCalledWith({
+          name: 'pilot',
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('trim: whitespace-only search does not send name query param', () => {
+      vi.useFakeTimers();
+      try {
+        TestBed.flushEffects();
+        expect(mockApiService.getCharacters).toHaveBeenCalledTimes(1);
+
+        store.setSearch('   ');
+        TestBed.flushEffects();
+        vi.advanceTimersByTime(400);
+        TestBed.flushEffects();
+
+        expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({
+          status: null,
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('counts().character does NOT change when searching', () => {
+      vi.useFakeTimers();
+      try {
+        TestBed.flushEffects();
+        expect(store.counts().character).toBe(1);
+
+        // Mock search response with count 99
+        mockApiService.getCharacters.mockReturnValue(
+          of({
+            info: { count: 99, pages: 5, next: null, prev: null },
+            results: [{ ...mockCharacters.results[0], name: 'Filtered Rick' }],
+          }),
+        );
+
+        store.setSearch('Filtered');
+        TestBed.flushEffects();
+        vi.advanceTimersByTime(400);
+        TestBed.flushEffects();
+
+        // counts().character is preserved as 1, not overwritten by 99
+        expect(store.counts().character).toBe(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });

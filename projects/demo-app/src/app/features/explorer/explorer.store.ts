@@ -1,9 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { catchError, forkJoin, map, Observable, of, switchMap, tap } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, forkJoin, map, Observable, of, switchMap, tap } from 'rxjs';
 import { RickAndMortyApiService } from '../../core/api/rick-and-morty-api.service';
-import { ResourceType, StatusFilter } from '../../core/models/api.model';
+import { ListQuery, ResourceType, StatusFilter } from '../../core/models/api.model';
 import { Character } from '../../core/models/character.model';
 import { Episode } from '../../core/models/episode.model';
 import { Location } from '../../core/models/location.model';
@@ -22,6 +22,7 @@ export type ExplorerData =
 interface QueryState {
   readonly resource: ResourceType;
   readonly status: StatusFilter | null;
+  readonly search: string;
 }
 
 /**
@@ -70,6 +71,8 @@ export class ExplorerStore {
   // Private writable signals
   private readonly _resource = signal<ResourceType>('character');
   private readonly _statusFilter = signal<StatusFilter | null>(null);
+  private readonly _searchInput = signal<string>('');
+  private readonly _searchQuery = signal<string>('');
   private readonly _data = signal<ExplorerData>({
     resource: 'character',
     items: [],
@@ -90,6 +93,8 @@ export class ExplorerStore {
   // Public readonly signals
   readonly resource = this._resource.asReadonly();
   readonly statusFilter = this._statusFilter.asReadonly();
+  readonly searchInput = this._searchInput.asReadonly();
+  readonly searchQuery = this._searchQuery.asReadonly();
   readonly data = this._data.asReadonly();
   readonly loading = this._loading.asReadonly();
   readonly error = this._error.asReadonly();
@@ -137,9 +142,22 @@ export class ExplorerStore {
   private readonly query = computed<QueryState>(() => ({
     resource: this._resource(),
     status: this._resource() === 'character' ? this._statusFilter() : null,
+    search: this._searchQuery(),
   }));
 
   constructor() {
+    // Debounced search input stream (400ms + distinctUntilChanged)
+    toObservable(this._searchInput)
+      .pipe(
+        debounceTime(400),
+        distinctUntilChanged(),
+        takeUntilDestroyed(),
+      )
+      .subscribe((debounced) => {
+        this._searchQuery.set(debounced);
+      });
+
+    // Reactive pipeline for data fetching (MUTATION 2: mergeMap en vez de switchMap)
     toObservable(this.query)
       .pipe(
         tap((q) => {
@@ -197,14 +215,25 @@ export class ExplorerStore {
   }
 
   /**
-   * Switches the active resource. When changing resources, sets the new resource
-   * and resets statusFilter to null in the SAME tick.
+   * Switches the active resource. When changing resources, sets the new resource,
+   * resets statusFilter to null, and synchronously resets searchInput and searchQuery
+   * so no pending debounced term survives.
    */
   selectResource(newResource: ResourceType): void {
     if (this._resource() !== newResource) {
       this._resource.set(newResource);
       this._statusFilter.set(null);
+      this._searchInput.set('');
+      this._searchQuery.set('');
     }
+  }
+
+  /**
+   * Updates the search input query. Emits immediately to searchInput signal,
+   * which triggers the 400ms debounced searchQuery pipeline.
+   */
+  setSearch(term: string): void {
+    this._searchInput.set(term);
   }
 
   /**
@@ -261,10 +290,17 @@ export class ExplorerStore {
   }
 
   private fetchByQuery(q: QueryState): Observable<FetchResult> {
+    const trimmedSearch = q.search.trim();
+
     if (q.resource === 'character') {
-      return this.api.getCharacters(q.status).pipe(
+      const query: ListQuery = {
+        status: q.status,
+        ...(trimmedSearch ? { name: trimmedSearch } : {}),
+      };
+
+      return this.api.getCharacters(query).pipe(
         tap((res) => {
-          if (q.status === null && this._counts().character === null) {
+          if (q.status === null && trimmedSearch === '' && this._counts().character === null) {
             this._counts.update((prev) => ({
               ...prev,
               character: res.info.count,
@@ -291,8 +327,10 @@ export class ExplorerStore {
       );
     }
 
+    const query: ListQuery = trimmedSearch ? { name: trimmedSearch } : {};
+
     if (q.resource === 'episode') {
-      return this.api.getEpisodes().pipe(
+      return this.api.getEpisodes(query).pipe(
         map((res): FetchResult => {
           if (res.results.length === 0) {
             return { kind: 'empty', resource: 'episode' };
@@ -313,7 +351,7 @@ export class ExplorerStore {
       );
     }
 
-    return this.api.getLocations().pipe(
+    return this.api.getLocations(query).pipe(
       map((res): FetchResult => {
         if (res.results.length === 0) {
           return { kind: 'empty', resource: 'location' };

@@ -108,7 +108,7 @@ describe('AppExplorer Component', () => {
     TestBed.flushEffects();
     fixture.detectChanges();
 
-    expect(mockApiService.getCharacters).toHaveBeenCalledWith(null);
+    expect(mockApiService.getCharacters).toHaveBeenCalledWith({ status: null });
 
     const ths = rootEl.querySelectorAll('thead th');
     // 5 data columns + 1 Acciones column = 6
@@ -165,7 +165,7 @@ describe('AppExplorer Component', () => {
     TestBed.flushEffects();
     fixture.detectChanges();
 
-    expect(mockApiService.getCharacters).toHaveBeenCalledWith('alive');
+    expect(mockApiService.getCharacters).toHaveBeenCalledWith({ status: 'alive' });
     expect(component.store.statusFilter()).toBe('alive');
   });
 
@@ -479,5 +479,41 @@ describe('AppExplorer Component', () => {
     fixture.detectChanges();
 
     expect(component.activeToast()).toBeNull();
+  });
+
+  it('renders native search input inside role="search" and displays contextual empty message when no results found', () => {
+    vi.useFakeTimers();
+    try {
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      const searchRegion = rootEl.querySelector('[role="search"]');
+      expect(searchRegion).not.toBeNull();
+
+      const label = searchRegion?.querySelector('label');
+      expect(label?.textContent?.trim()).toBe('Buscar por nombre');
+
+      const input = searchRegion?.querySelector('input[type="search"]') as HTMLButtonElement | null;
+      expect(input).not.toBeNull();
+
+      // Mock empty search results
+      mockApiService.getCharacters.mockReturnValue(
+        of({
+          info: { count: 0, pages: 0, next: null, prev: null },
+          results: [],
+        }),
+      );
+
+      component.store.setSearch('xyz');
+      vi.advanceTimersByTime(400);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      expect(rootEl.textContent).toContain('Sin resultados para «xyz».');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
