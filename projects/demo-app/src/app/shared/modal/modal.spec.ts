@@ -100,4 +100,51 @@ describe('AppModal', () => {
 
     expect(host.closedCalled).toBe(true);
   });
+
+  afterEach(() => {
+    document.body.style.overflow = '';
+  });
+
+  it('locks body scroll on open and restores the previous inline value on close', () => {
+    document.body.style.overflow = 'scroll';
+
+    host.isOpen.set(true);
+    fixture.detectChanges();
+    expect(document.body.style.overflow).toBe('hidden');
+
+    host.isOpen.set(false);
+    fixture.detectChanges();
+    expect(document.body.style.overflow).toBe('scroll');
+  });
+
+  it('restores body scroll when destroyed while open', () => {
+    document.body.style.overflow = 'auto';
+
+    host.isOpen.set(true);
+    fixture.detectChanges();
+    expect(document.body.style.overflow).toBe('hidden');
+
+    fixture.destroy();
+    expect(document.body.style.overflow).toBe('auto');
+  });
+
+  it('does not leave body locked after two open and close cycles', () => {
+    expect(document.body.style.overflow).toBe('');
+
+    host.isOpen.set(true);
+    fixture.detectChanges();
+    expect(document.body.style.overflow).toBe('hidden');
+
+    host.isOpen.set(false);
+    fixture.detectChanges();
+    expect(document.body.style.overflow).toBe('');
+
+    host.isOpen.set(true);
+    fixture.detectChanges();
+    expect(document.body.style.overflow).toBe('hidden');
+
+    host.isOpen.set(false);
+    fixture.detectChanges();
+    expect(document.body.style.overflow).toBe('');
+  });
 });
