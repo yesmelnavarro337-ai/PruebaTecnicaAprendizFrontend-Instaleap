@@ -8,6 +8,8 @@ Monorepo Angular 22 con dos proyectos:
 Documentación de la librería y tabla de su API: [projects/ui-lib/README.md](projects/ui-lib/README.md).  
 Decisiones, retos y uso de IA: [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md).
 
+> **Paquete publicado:** `@yesmelnavarro337-ai/ui-lib@0.1.0` en GitHub Packages (`https://npm.pkg.github.com`); ver [§9](#9-publicación-del-paquete-y-storybook-estado).
+
 > **Demo pública (Vercel):** *pendiente de añadir la URL tras el despliegue* (ver [§8](#8-despliegue-en-vercel)).
 
 ---
@@ -150,16 +152,23 @@ Pasos: importar el repositorio de GitHub en Vercel, aplicar los valores anterior
 
 ## 9. Publicación del paquete y Storybook (estado)
 
-**Empaquetado:** `npx ng build ui-lib` genera `dist/ui-lib` con `fesm2022/instaleap-ui-lib.mjs`, `types/instaleap-ui-lib.d.ts`, `tailwind-preset.cjs`, `README.md` y `package.json`; `npm pack --dry-run` lista 6 archivos (19,4 kB) y todos los destinos de `exports` existen.
+**Publicado:** `@yesmelnavarro337-ai/ui-lib@0.1.0` en GitHub Packages (`https://npm.pkg.github.com`), licencia MIT, tag `v0.1.0`. El tarball tiene 7 archivos (21,8 kB): `LICENSE`, `README.md`, `fesm2022/yesmelnavarro337-ai-ui-lib.mjs`, `fesm2022/yesmelnavarro337-ai-ui-lib.mjs.map`, `package.json`, `tailwind-preset.cjs` y `types/yesmelnavarro337-ai-ui-lib.d.ts`. El `package.json` del repositorio ya está en `0.1.1`; la versión publicada es `0.1.0`.
 
-**No publicado.** El nombre `@instaleap/ui-lib` lo exige el enunciado, pero el scope `@instaleap` no corresponde al propietario del repositorio. Para publicar de verdad en **GitHub Packages** harían falta estos cambios en `projects/ui-lib/package.json`:
+Para instalarlo desde otro proyecto hace falta un `.npmrc` con:
 
-1. `name` con el scope del propietario en minúsculas (p. ej. `@yesmelnavarro337-ai/ui-lib`); el alias `@instaleap/ui-lib` de `tsconfig` de la demo no tendría que cambiar.
-2. `repository` con la URL del repositorio, y opcionalmente `description`, `license` y `keywords`.
-3. `publishConfig`: `{ "registry": "https://npm.pkg.github.com" }`, o un `.npmrc` con `@propietario:registry=https://npm.pkg.github.com`.
-4. Un *token* personal (classic) con permiso `write:packages` y `npm publish` ejecutado desde `dist/ui-lib`.
+```ini
+@yesmelnavarro337-ai:registry=https://npm.pkg.github.com
+```
 
-Para **npm público** el scope debe ser un usuario u organización propios en npm y se publica con `npm publish --access public`.
+y un token de GitHub con permiso `read:packages`; después:
+
+```bash
+npm install @yesmelnavarro337-ai/ui-lib
+```
+
+El consumidor importa de `@yesmelnavarro337-ai/ui-lib` y el preset de `@yesmelnavarro337-ai/ui-lib/preset`. Dentro de este monorepo se mantiene el alias de desarrollo `@instaleap/ui-lib` en `tsconfig.json`, y el demo sigue importando de ahí.
+
+**Verificación final:** 179 pruebas (29 en `ui-lib` y 150 en `demo-app`); bundle de `demo-app`: 268,82 kB brutos y 70,80 kB transferidos.
 
 **Storybook:** no se incluyó. A la fecha de esta entrega `@storybook/angular` 10.5 acepta Angular 22 en su framework webpack, pero su `peerDependencies` de TypeScript no admite TypeScript 6, que Angular 22 exige; el ajuste aparece en la 10.6 (alfa). Para no introducir dependencias inestables se dejó como mejora futura.
 
