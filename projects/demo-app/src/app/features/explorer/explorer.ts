@@ -97,10 +97,11 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
   template: `
     <div class="space-y-6">
       <!-- Global API totals: shown just below the hero subtitle -->
+      <!-- Los iconos son decorativos; el SVG conserva aria-hidden. -->
       <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-3" role="group" aria-label="Totales de la API">
         <div class="flex flex-col items-center gap-1 rounded-xl border border-border bg-surface-muted/60 px-2 py-3 text-center sm:flex-row sm:gap-3 sm:px-4 sm:text-left">
-          <div class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <app-resource-icon [resource]="'character'" />
+          <div class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary sm:inline-flex">
+            <app-resource-icon class="hidden sm:block" [resource]="'character'" />
           </div>
           <div class="flex flex-col">
             <span class="font-display text-xl text-on-surface sm:text-2xl">{{ store.counts().character !== null ? store.counts().character : '—' }}</span>
@@ -108,8 +109,8 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
           </div>
         </div>
         <div class="flex flex-col items-center gap-1 rounded-xl border border-border bg-surface-muted/60 px-2 py-3 text-center sm:flex-row sm:gap-3 sm:px-4 sm:text-left">
-          <div class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <app-resource-icon [resource]="'episode'" />
+          <div class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary sm:inline-flex">
+            <app-resource-icon class="hidden sm:block" [resource]="'episode'" />
           </div>
           <div class="flex flex-col">
             <span class="font-display text-xl text-on-surface sm:text-2xl">{{ store.counts().episode !== null ? store.counts().episode : '—' }}</span>
@@ -117,8 +118,8 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
           </div>
         </div>
         <div class="flex flex-col items-center gap-1 rounded-xl border border-border bg-surface-muted/60 px-2 py-3 text-center sm:flex-row sm:gap-3 sm:px-4 sm:text-left">
-          <div class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <app-resource-icon [resource]="'location'" />
+          <div class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary sm:inline-flex">
+            <app-resource-icon class="hidden sm:block" [resource]="'location'" />
           </div>
           <div class="flex flex-col">
             <span class="font-display text-xl text-on-surface sm:text-2xl">{{ store.counts().location !== null ? store.counts().location : '—' }}</span>

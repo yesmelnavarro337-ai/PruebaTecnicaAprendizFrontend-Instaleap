@@ -600,7 +600,7 @@ describe('AppExplorer Component', () => {
     }
   });
 
-  it('shows a visible aria-hidden resource icon in every totals card on mobile', () => {
+  it('hides the aria-hidden resource icon in every totals card on mobile and restores it from sm', () => {
     fixture.detectChanges();
     TestBed.flushEffects();
     fixture.detectChanges();
@@ -615,13 +615,35 @@ describe('AppExplorer Component', () => {
 
       expect(svg).not.toBeNull();
       expect(svg?.getAttribute('aria-hidden')).toBe('true');
-      expect(iconTile?.classList.contains('inline-flex')).toBe(true);
+      expect(iconTile?.classList.contains('hidden')).toBe(true);
+      expect(iconTile?.className).toContain('sm:inline-flex');
       expect(iconTile?.classList.contains('h-9')).toBe(true);
       expect(iconTile?.classList.contains('w-9')).toBe(true);
-      expect(iconTile?.className).not.toContain('hidden');
-      expect(iconTile?.className).not.toContain('invisible');
-      expect(icon?.className).not.toContain('hidden');
-      expect(icon?.className).not.toContain('invisible');
+      expect(icon?.classList.contains('hidden')).toBe(true);
+      expect(icon?.className).toContain('sm:block');
+    }
+  });
+
+  it('keeps the totals numbers and labels visible in a three-column mobile grid', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const totals = rootEl.querySelector('[role="group"][aria-label="Totales de la API"]');
+    const cards = counterCards(rootEl);
+
+    expect(totals?.classList.contains('grid-cols-3')).toBe(true);
+    expect(cards.length).toBe(3);
+    for (const card of cards) {
+      const spans = card.querySelectorAll<HTMLElement>('span');
+
+      expect(spans.length).toBe(2);
+      for (const span of spans) {
+        expect(span.className).not.toContain('hidden');
+        expect(span.className).not.toContain('invisible');
+      }
+      expect(spans[0]?.classList.contains('text-xs')).toBe(false);
+      expect(spans[1]?.classList.contains('text-xs')).toBe(true);
     }
   });
 
