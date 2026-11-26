@@ -143,7 +143,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
 
           <!-- Status filter -->
           <div class="relative min-w-0 shrink-0 lg:w-56">
-            <div class="relative [&_select]:pl-9 lg:[&_select]:h-10">
+            <div class="relative [&_select]:h-10 [&_select]:pl-9">
               <ui-select
                 label="Filtro de Estado"
                 placeholder="Todos los estados"
@@ -154,7 +154,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
               />
               <span
                 aria-hidden="true"
-                class="pointer-events-none absolute left-3 top-1/2 z-10 h-2.5 w-2.5 -translate-y-1/2 rounded-full {{ statusFilterDotClasses(store.statusFilter()) }}"
+                class="pointer-events-none absolute bottom-5 left-3 z-10 h-2.5 w-2.5 translate-y-1/2 rounded-full {{ statusFilterDotClasses(store.statusFilter()) }}"
                 [class.opacity-50]="!store.statusFilterEnabled()"
               ></span>
             </div>

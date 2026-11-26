@@ -687,8 +687,33 @@ describe('AppExplorer Component', () => {
     );
     const statusInner = statusSelect?.parentElement ?? null;
 
-    expect(statusInner?.className).toContain('[&_select]:pl-9');
-    expect(statusInner?.className).toContain('lg:[&_select]:h-10');
+    expect(statusInner?.classList.contains('[&_select]:pl-9')).toBe(true);
+    expect(statusInner?.classList.contains('[&_select]:h-10')).toBe(true);
+    expect(statusInner?.classList.contains('lg:' + '[&_select]:h-10')).toBe(false);
+  });
+
+  it('anchors the status dot to the select bottom at every breakpoint', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const statusSelect = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('ui-select'),
+    ).find(
+      (select) =>
+        select.querySelector('label')?.textContent?.trim() === 'Filtro de Estado',
+    );
+    const dot = statusSelect?.parentElement?.querySelector<HTMLElement>(
+      'span[aria-hidden="true"]',
+    );
+
+    expect(dot?.classList.contains('top-1/2')).toBe(false);
+    expect(dot?.classList.contains('-translate-y-1/2')).toBe(false);
+    expect(dot?.classList.contains('bottom-5')).toBe(true);
+    expect(dot?.classList.contains('translate-y-1/2')).toBe(true);
+    expect(dot?.classList.contains('left-3')).toBe(true);
+    expect(dot?.classList.contains('z-10')).toBe(true);
+    expect(dot?.classList.contains('pointer-events-none')).toBe(true);
   });
 
   it('places the status dot after the select with z-10 so it stays visible', () => {
