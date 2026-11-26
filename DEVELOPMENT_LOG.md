@@ -16,9 +16,10 @@ Esta bitácora resume, de forma breve, **qué se decidió, qué problemas aparec
 | Librería `ui-lib` | 4 componentes exportados: `UiButton`, `UiCard`, `UiSelect`, `UiTable`. Signals (`input()`, `output()`, `model()`), `OnPush`, cero `any`. Desacoplada de Rick and Morty. |
 | `demo-app` | Explorador de Personajes, Episodios y Ubicaciones: `ui-select` de Recurso y de Estado, búsqueda, paginación, tabla con carga/vacío/error, modal de detalle con todos los campos, eliminación con confirmación y deshacer, registro de eventos, vista tabla/cuadrícula. |
 | Estado global | `ExplorerStore` con signals + RxJS `switchMap`. |
-| Pruebas | **180 pruebas en verde** al commit `9da473b` (29 en `ui-lib`, 151 en `demo-app`). Ver §9 para la cifra final. |
-| Bundle `demo-app` | 270,71 kB brutos (70,88 kB transferidos) al commit `9da473b`. |
-| Deseables | Vitest: hecho. Despliegue en Vercel: ver README. Publicación de paquete y Storybook: no realizados (§8). |
+| Pruebas | **179 pruebas en verde**: 29 en `ui-lib` y 150 en `demo-app`. Ver §9. |
+| Bundle `demo-app` | 268,82 kB brutos (70,80 kB transferidos). |
+| Publicación | `@yesmelnavarro337-ai/ui-lib@0.1.0` publicado en GitHub Packages (`https://npm.pkg.github.com`), tag `v0.1.0`, 7 archivos / 21,8 kB (§8 y §9). |
+| Deseables | Vitest: hecho. Publicación: hecha. Despliegue en Vercel: ver README. Storybook: no realizado (§8). |
 
 ---
 
@@ -118,6 +119,8 @@ Esta bitácora resume, de forma breve, **qué se decidió, qué problemas aparec
 
 **15. Pruebas débiles.** Algunas usaban `toContain('1')`. *Solución:* reforzadas con prueba de mutación (`6565ced`).
 
+**16. Publicación en GitHub Packages.** El scope `@instaleap` del enunciado no corresponde al propietario del repositorio (`yesmelnavarro337-ai`), que es obligatorio en GitHub Packages; por eso se publicó como `@yesmelnavarro337-ai/ui-lib@0.1.0` y se mantuvo el alias `@instaleap/ui-lib` del monorepo en `tsconfig.json` para no tocar los imports del demo. Hubo dos intentos fallidos de `npm login`: uno cancelado y otro con `403` por usuario mal escrito; el tercer intento funcionó. Durante la publicación npm avisó de que normalizó `repository.url`; en `projects/ui-lib/package.json` quedó escrito como `git+https://github.com/yesmelnavarro337-ai/PruebaTecnicaAprendizFrontend-Instaleap.git`. El resultado fue un tarball de 7 archivos (21,8 kB) con `LICENSE`, `README.md`, `fesm2022/yesmelnavarro337-ai-ui-lib.mjs`, su `.map`, `package.json`, `tailwind-preset.cjs` y `types/yesmelnavarro337-ai-ui-lib.d.ts`; el tag de GitHub es `v0.1.0` (`f9f56e7`, `2bd25df`).
+
 ---
 
 ## 6. Prototipo de Figma Make: qué se adoptó y qué no
@@ -170,7 +173,7 @@ La prueba pide un `ui-select` de Recurso, un `ui-select` de Estado y componentes
 **Deseables**
 - **Vitest:** hecho.
 - **Despliegue:** en Vercel (instrucciones en el README).
-- **Publicación del paquete:** el paquete es empaquetable (`ng build ui-lib` y `npm pack --dry-run` muestran 6 archivos, 19,4 kB, con preset, `.mjs` y `.d.ts`), pero **no se publicó**: el scope `@instaleap` no corresponde a mi usuario de GitHub (`yesmelnavarro337-ai`) y en GitHub Packages el scope debe coincidir con el propietario; además, publicar bajo el nombre de la empresa desde una cuenta personal no sería correcto. El README describe los cambios necesarios.
+- **Publicación del paquete:** **hecha** en GitHub Packages como `@yesmelnavarro337-ai/ui-lib@0.1.0` (`https://npm.pkg.github.com`, MIT, tag `v0.1.0`), con 7 archivos y 21,8 kB. Se usó el scope del propietario porque `@instaleap` no corresponde a la cuenta de GitHub; el alias `@instaleap/ui-lib` sigue vivo solo dentro del monorepo. Los consumidores necesitan un `.npmrc` con `@yesmelnavarro337-ai:registry=https://npm.pkg.github.com` y un token con `read:packages`. El detalle está en el reto 16 y en el README.
 - **Storybook:** no realizado. A noviembre de 2026 `@storybook/angular` 10.5 declara soporte de Angular 22 en su framework webpack, pero su `peerDependencies` de TypeScript no admite la versión 6 que Angular 22 exige; el ajuste figura en la versión 10.6 (alfa). No se quiso introducir dependencias inestables en la entrega.
 
 ---
@@ -185,9 +188,9 @@ npm test            # ui-lib + demo-app
 npx ng serve demo-app   # también: npm start
 ```
 
-- Al commit `9da473b`: `ui-lib` 4 archivos / 29 pruebas; `demo-app` 9 archivos / 151 pruebas.
-- Builds correctos; `dist/ui-lib` incluye `fesm2022`, `types` y `tailwind-preset.cjs`.
-- Después de ese commit, la Tarea 24 retiró el atajo de las tarjetas y ocultó sus iconos en móvil; las cifras finales se leen con `npm test`.
+- Cifras finales: `ui-lib` 4 archivos / 29 pruebas; `demo-app` 9 archivos / 150 pruebas; total **179 pruebas**.
+- Builds correctos; `dist/ui-lib` incluye `LICENSE`, `README.md`, `tailwind-preset.cjs`, `fesm2022/yesmelnavarro337-ai-ui-lib.mjs`, su `.map` y `types/yesmelnavarro337-ai-ui-lib.d.ts`.
+- La Tarea 24 retiró el atajo de las tarjetas y ocultó sus iconos en móvil; las cifras de arriba son las de `npm test` final.
 - `git grep` de aislamiento: `ui-lib` no importa nada de la API ni de `demo-app`; `demo-app` importa solo de `@instaleap/ui-lib`.
 
 ---
@@ -205,5 +208,6 @@ npx ng serve demo-app   # también: npm start
 | Correcciones y pulido | `49ee858` insignias · `063f921` errores · `ce7f822` reintentar · `e65b44f` anillos · `4f7e440` total en vivo · `3fed881` foco (25/26-nov) |
 | Barra y totales | `64c3d7a` barra única · `e3d64b4`, `6590518` tarjetas · `f8f76cb`, `77f0999`, `55d4585`, `b09f873` · `47d0012` Recurso vuelve a `ui-select` (26-nov) |
 | Cierre | `9d8dce4` encabezado · `b73ebac` JSDoc · `71f6515` modal completo · `97b19b4`, `7b74d58` OnPush en specs · `3d2a2ff` punto del estado · `10e2bf9` atajo (retirado después) · `65b50cc` URLs · `568182c` scroll · `553cbd8` `npm start` · `9da473b` reintentos automáticos |
+| Publicación y cierre documental | `b180a2a` fusión de extras 1–7, pulido y documentación · `f9f56e7` metadatos del paquete · `2bd25df` bitácora · tag `v0.1.0` (26-nov) |
 
-Etiquetas: `estable-figma`, `estable-extras-1-7`. Ramas: `master`, `feat/extras`, `design/figma-make`, `design/polish-2`, `respaldo/segmentos` (conserva los segmentos retirados).
+Etiquetas: `estable-figma`, `estable-extras-1-7`, `v0.1.0`. Ramas: `master`, `feat/extras`, `design/figma-make`, `design/polish-2`, `respaldo/segmentos` (conserva los segmentos retirados).
