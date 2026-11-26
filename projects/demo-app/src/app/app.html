@@ -7,30 +7,30 @@
 </div>
 
 <div class="min-h-screen p-4 sm:p-6 md:p-8 text-on-surface relative isolate">
+  <!-- Topbar Navigation & Status -->
+  <header class="mb-8 flex w-full items-center justify-between border-b border-border/80 pb-4">
+    <!-- Abstract Brand Logo (Concentric Rings in SVG, Bangers Display Font) -->
+    <div class="flex items-center gap-3">
+      <div class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-muted/90 border border-border-strong shadow-[0_0_15px_rgba(151,206,76,0.15)]" aria-hidden="true">
+        <svg class="h-6 w-6 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="9" stroke-dasharray="3 2" class="opacity-50 animate-spin motion-reduce:animate-none" style="animation-duration: 25s;" />
+          <circle cx="12" cy="12" r="5" stroke="rgb(var(--ui-accent))" />
+          <circle cx="12" cy="12" r="2" fill="currentColor" />
+        </svg>
+      </div>
+      <span class="font-display text-2xl tracking-wider text-on-surface">
+        M<span class="text-primary drop-shadow-[0_0_8px_rgba(151,206,76,0.4)]">//</span>E
+      </span>
+    </div>
+
+    <!-- Neutral header badge (>= 12px) -->
+    <div class="flex items-center gap-2 font-mono text-xs tracking-wider text-on-surface-muted">
+      <span class="inline-block h-2 w-2 rounded-full bg-primary shadow-[0_0_8px_rgba(151,206,76,0.8)]"></span>
+      <span class="hidden sm:inline">ARCHIVO MULTIVERSAL // CONSULTA</span>
+    </div>
+  </header>
+
   <div class="mx-auto max-w-7xl space-y-8">
-    <!-- Topbar Navigation & Status -->
-    <header class="flex items-center justify-between border-b border-border/80 pb-4">
-      <!-- Abstract Brand Logo (Concentric Rings in SVG, Bangers Display Font) -->
-      <div class="flex items-center gap-3">
-        <div class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-muted/90 border border-border-strong shadow-[0_0_15px_rgba(151,206,76,0.15)]" aria-hidden="true">
-          <svg class="h-6 w-6 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <circle cx="12" cy="12" r="9" stroke-dasharray="3 2" class="opacity-50 animate-spin motion-reduce:animate-none" style="animation-duration: 25s;" />
-            <circle cx="12" cy="12" r="5" stroke="rgb(var(--ui-accent))" />
-            <circle cx="12" cy="12" r="2" fill="currentColor" />
-          </svg>
-        </div>
-        <span class="font-display text-2xl tracking-wider text-on-surface">
-          M<span class="text-primary drop-shadow-[0_0_8px_rgba(151,206,76,0.4)]">//</span>E
-        </span>
-      </div>
-
-      <!-- Neutral header badge (>= 12px) -->
-      <div class="flex items-center gap-2 font-mono text-xs tracking-wider text-on-surface-muted">
-        <span class="inline-block h-2 w-2 rounded-full bg-primary shadow-[0_0_8px_rgba(151,206,76,0.8)]"></span>
-        <span class="hidden sm:inline">ARCHIVO MULTIVERSAL // CONSULTA</span>
-      </div>
-    </header>
-
     <!-- Hero Section (Portal inside hero, absolute, scrolls with hero) -->
     <section class="relative flex flex-col items-center text-center py-10 sm:py-14 overflow-hidden rounded-3xl">
       <!-- Abstract Multi-ring Portal inside Hero (CSS animate-spin — se detiene con motion-reduce:animate-none en Tailwind CSS) -->
