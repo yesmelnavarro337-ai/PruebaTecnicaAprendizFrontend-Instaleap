@@ -294,18 +294,20 @@ describe('AppExplorer Component', () => {
       expect(card.classList.contains('border')).toBe(true);
       expect(card.classList.contains('border-border')).toBe(true);
       expect(card.classList.contains('bg-surface-muted/60')).toBe(true);
-      expect(card.classList.contains('px-4')).toBe(true);
+      expect(card.classList.contains('px-2')).toBe(true);
+      expect(card.classList.contains('sm:px-4')).toBe(true);
       expect(card.classList.contains('py-3')).toBe(true);
       expect(card.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
 
       const spans = card.querySelectorAll('span');
       expect(spans.length).toBe(2);
       expect(spans[0]?.classList.contains('font-display')).toBe(true);
-      expect(spans[0]?.classList.contains('text-2xl')).toBe(true);
+      expect(spans[0]?.classList.contains('text-xl')).toBe(true);
+      expect(spans[0]?.classList.contains('sm:text-2xl')).toBe(true);
       expect(spans[0]?.classList.contains('text-on-surface')).toBe(true);
       expect(spans[1]?.classList.contains('text-xs')).toBe(true);
-      expect(spans[1]?.classList.contains('uppercase')).toBe(true);
-      expect(spans[1]?.classList.contains('tracking-wide')).toBe(true);
+      expect(spans[1]?.classList.contains('sm:uppercase')).toBe(true);
+      expect(spans[1]?.classList.contains('sm:tracking-wide')).toBe(true);
       expect(spans[1]?.classList.contains('text-on-surface-muted')).toBe(true);
       expect(spans[1]?.classList.contains('text-[9px]')).toBe(false);
       expect(spans[1]?.classList.contains('text-[10px]')).toBe(false);
@@ -486,6 +488,98 @@ describe('AppExplorer Component', () => {
     expect(fieldset?.querySelectorAll('app-resource-icon').length).toBe(3);
   });
 
+  it('renders totals with a three-column grid on small screens', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const totals = rootEl.querySelector<HTMLElement>('[aria-label="Totales de la API"]');
+
+    expect(totals?.classList.contains('grid')).toBe(true);
+    expect(totals?.classList.contains('grid-cols-3')).toBe(true);
+    expect(totals?.classList.contains('gap-2')).toBe(true);
+    expect(totals?.classList.contains('sm:flex')).toBe(true);
+  });
+
+  it('keeps base total cards without flex-1', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const cards = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('[aria-label="Totales de la API"] > div'),
+    );
+
+    expect(cards.length).toBe(3);
+    for (const card of cards) {
+      expect(card.classList.contains('flex-1')).toBe(false);
+      expect(card.classList.contains('flex-col')).toBe(true);
+      expect(card.classList.contains('items-center')).toBe(true);
+      expect(card.classList.contains('text-center')).toBe(true);
+      expect(card.classList.contains('sm:flex-row')).toBe(true);
+    }
+  });
+
+  it('puts segment padding and checked colors on the span, not the input', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const inputs = Array.from(
+      rootEl.querySelectorAll<HTMLInputElement>('input[type="radio"][name="resource"]'),
+    );
+
+    expect(inputs.length).toBe(3);
+    for (const input of inputs) {
+      const span = input.nextElementSibling;
+      expect(span?.classList.contains('flex-col')).toBe(true);
+      expect(span?.classList.contains('min-h-11')).toBe(true);
+      expect(span?.classList.contains('px-2')).toBe(true);
+      expect(span?.classList.contains('peer-checked:bg-primary')).toBe(true);
+      expect(span?.classList.contains('peer-checked:text-on-primary')).toBe(true);
+      expect(input.className).not.toContain('px-');
+      expect(input.className).not.toContain('bg-');
+    }
+  });
+
+  it('keeps the fieldset min-w-0 and the group grid-cols-3', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const fieldset = rootEl.querySelector('fieldset');
+    const group = fieldset?.querySelector<HTMLElement>('div');
+
+    expect(fieldset?.classList.contains('m-0')).toBe(true);
+    expect(fieldset?.classList.contains('min-w-0')).toBe(true);
+    expect(fieldset?.classList.contains('border-0')).toBe(true);
+    expect(fieldset?.classList.contains('p-0')).toBe(true);
+    expect(group?.classList.contains('grid')).toBe(true);
+    expect(group?.classList.contains('grid-cols-3')).toBe(true);
+    expect(group?.classList.contains('lg:inline-grid')).toBe(true);
+  });
+
+  it('keeps every segment free of truncation and clipped text', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const inputs = Array.from(
+      rootEl.querySelectorAll<HTMLInputElement>('input[type="radio"][name="resource"]'),
+    );
+
+    expect(inputs.length).toBe(3);
+    for (const input of inputs) {
+      const label = input.parentElement;
+      const span = input.nextElementSibling;
+      expect(label?.classList.contains('truncate')).toBe(false);
+      expect(label?.classList.contains('overflow-hidden')).toBe(false);
+      expect(span?.classList.contains('truncate')).toBe(false);
+      expect(span?.classList.contains('overflow-hidden')).toBe(false);
+      expect(span?.classList.contains('whitespace-nowrap')).toBe(true);
+    }
+  });
+
   it('uses the same solid active class set on the selected resource segment and the view button', () => {
     fixture.detectChanges();
     TestBed.flushEffects();
@@ -498,8 +592,10 @@ describe('AppExplorer Component', () => {
       'button[aria-pressed="true"]',
     );
 
-    for (const className of ['bg-primary', 'text-on-primary', 'shadow']) {
+    for (const className of ['peer-checked:bg-primary', 'peer-checked:text-on-primary']) {
       expect(activeSegment?.classList.contains(className)).toBe(true);
+    }
+    for (const className of ['bg-primary', 'text-on-primary', 'shadow']) {
       expect(activeButton?.classList.contains(className)).toBe(true);
     }
     expect(activeSegment?.className).not.toContain('gradient');
@@ -512,7 +608,7 @@ describe('AppExplorer Component', () => {
 
     const segments = Array.from(
       rootEl.querySelectorAll<HTMLInputElement>('input[type="radio"][name="resource"]'),
-    ).map((radio) => radio.parentElement);
+    ).map((radio) => radio.nextElementSibling);
 
     expect(segments.length).toBe(3);
     for (const segment of segments) {

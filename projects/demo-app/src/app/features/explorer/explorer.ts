@@ -96,32 +96,32 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
   template: `
     <div class="space-y-6">
       <!-- Global API totals: shown just below the hero subtitle -->
-      <div class="flex flex-wrap justify-center gap-3" role="group" aria-label="Totales de la API">
-        <div class="flex flex-1 items-center gap-3 rounded-xl border border-border bg-surface-muted/60 px-4 py-3 sm:flex-none sm:min-w-36">
+      <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-3" role="group" aria-label="Totales de la API">
+        <div class="flex flex-col items-center gap-1 rounded-xl border border-border bg-surface-muted/60 px-2 py-3 text-center sm:flex-row sm:gap-3 sm:px-4 sm:text-left">
           <div class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <app-resource-icon [resource]="'character'" />
           </div>
           <div class="flex flex-col">
-            <span class="font-display text-2xl text-on-surface">{{ store.counts().character !== null ? store.counts().character : '—' }}</span>
-            <span class="text-xs uppercase tracking-wide text-on-surface-muted">Personajes</span>
+            <span class="font-display text-xl text-on-surface sm:text-2xl">{{ store.counts().character !== null ? store.counts().character : '—' }}</span>
+            <span class="text-xs text-on-surface-muted sm:uppercase sm:tracking-wide">Personajes</span>
           </div>
         </div>
-        <div class="flex flex-1 items-center gap-3 rounded-xl border border-border bg-surface-muted/60 px-4 py-3 sm:flex-none sm:min-w-36">
+        <div class="flex flex-col items-center gap-1 rounded-xl border border-border bg-surface-muted/60 px-2 py-3 text-center sm:flex-row sm:gap-3 sm:px-4 sm:text-left">
           <div class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <app-resource-icon [resource]="'episode'" />
           </div>
           <div class="flex flex-col">
-            <span class="font-display text-2xl text-on-surface">{{ store.counts().episode !== null ? store.counts().episode : '—' }}</span>
-            <span class="text-xs uppercase tracking-wide text-on-surface-muted">Episodios</span>
+            <span class="font-display text-xl text-on-surface sm:text-2xl">{{ store.counts().episode !== null ? store.counts().episode : '—' }}</span>
+            <span class="text-xs text-on-surface-muted sm:uppercase sm:tracking-wide">Episodios</span>
           </div>
         </div>
-        <div class="flex flex-1 items-center gap-3 rounded-xl border border-border bg-surface-muted/60 px-4 py-3 sm:flex-none sm:min-w-36">
+        <div class="flex flex-col items-center gap-1 rounded-xl border border-border bg-surface-muted/60 px-2 py-3 text-center sm:flex-row sm:gap-3 sm:px-4 sm:text-left">
           <div class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <app-resource-icon [resource]="'location'" />
           </div>
           <div class="flex flex-col">
-            <span class="font-display text-2xl text-on-surface">{{ store.counts().location !== null ? store.counts().location : '—' }}</span>
-            <span class="text-xs uppercase tracking-wide text-on-surface-muted">Ubicaciones</span>
+            <span class="font-display text-xl text-on-surface sm:text-2xl">{{ store.counts().location !== null ? store.counts().location : '—' }}</span>
+            <span class="text-xs text-on-surface-muted sm:uppercase sm:tracking-wide">Ubicaciones</span>
           </div>
         </div>
       </div>
@@ -130,11 +130,11 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
       <section class="rounded-2xl border border-border bg-surface-muted/[0.92] p-5 sm:p-6 shadow-2xl backdrop-blur-xl">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
           <!-- Resource selection: native radio group -->
-          <fieldset class="min-w-0 shrink-0 lg:w-auto">
+          <fieldset class="m-0 min-w-0 w-full border-0 p-0 lg:w-auto">
             <legend class="sr-only">Recurso</legend>
-            <div class="grid w-full grid-cols-3 gap-2 lg:flex lg:w-auto">
+            <div class="grid grid-cols-3 gap-1 rounded-xl border border-border bg-surface/60 p-1 lg:inline-grid lg:h-10 lg:w-auto">
               @for (option of resourceOptions; track option.value) {
-                <label class="flex min-w-0 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 whitespace-nowrap px-2 py-2 text-xs font-medium sm:flex-row sm:gap-2 sm:px-4 sm:text-sm lg:shrink-0">
+                <label class="relative block">
                   <input
                     type="radio"
                     name="resource"
@@ -143,14 +143,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                     [checked]="store.resource() === option.value"
                     (change)="onResourceChange({ label: option.label, value: option.value })"
                   />
-                  <span
-                    class="flex items-center gap-2 rounded-lg border border-border transition-colors peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-ring"
-                    [class]="
-                      store.resource() === option.value
-                        ? 'bg-primary text-on-primary shadow'
-                        : 'text-on-surface-muted hover:text-on-surface'
-                    "
-                  >
+                  <span class="flex h-full w-full min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium whitespace-nowrap text-on-surface-muted transition-colors peer-checked:bg-primary peer-checked:text-on-primary peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-ring lg:min-h-0 lg:flex-row lg:gap-2 lg:px-4 lg:text-sm">
                     @switch (option.value) {
                       @case ('character') {
                         <app-resource-icon [resource]="'character'" />
@@ -170,7 +163,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
           </fieldset>
 
           <!-- Status filter -->
-          <div class="relative shrink-0 [&_label]:sr-only [&_select]:pl-9 lg:w-56">
+          <div class="relative shrink-0 [&_label]:sr-only [&_select]:pl-9 lg:w-56 lg:[&_select]:h-10">
             <div class="relative">
               <ui-select
                 label="Filtro de Estado"
@@ -215,7 +208,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                 [placeholder]="searchPlaceholder()"
                 [value]="store.searchInput()"
                 (input)="onSearchInput($event)"
-                class="w-full rounded-xl border border-border-strong bg-surface pl-10 pr-4 py-2 text-sm text-on-surface placeholder:text-on-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-transparent"
+                class="h-10 w-full rounded-xl border border-border-strong bg-surface pl-10 pr-4 py-2 text-sm text-on-surface placeholder:text-on-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-transparent"
               />
             </div>
           </div>
