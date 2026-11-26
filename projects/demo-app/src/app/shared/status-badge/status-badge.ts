@@ -31,6 +31,25 @@ const DEFAULT_STYLE: StatusStyle = {
 };
 
 /**
+ * Single source of truth for status-driven avatar ring colors.
+ */
+export const STATUS_RING_CLASSES: Readonly<Record<CharacterStatus, string>> = {
+  Alive: 'ring-primary',
+  Dead: 'ring-danger-fg',
+  unknown: 'ring-on-surface-muted',
+};
+
+const DEFAULT_RING_CLASS = 'ring-border';
+const RING_BASE_CLASSES = 'ring-2 ring-offset-2 ring-offset-surface';
+
+export function statusRingClasses(status: CharacterStatus | string): string {
+  if (status === 'Alive' || status === 'Dead' || status === 'unknown') {
+    return `${STATUS_RING_CLASSES[status]} ${RING_BASE_CLASSES}`;
+  }
+  return `${DEFAULT_RING_CLASS} ${RING_BASE_CLASSES}`;
+}
+
+/**
  * Accessible semantic status badge component.
  * Displays localized text alongside an aria-hidden dot indicator.
  * Status information is conveyed primarily through readable text, never color alone.

@@ -25,7 +25,10 @@ import { Episode } from '../../core/models/episode.model';
 import { Location } from '../../core/models/location.model';
 import { ResourceType } from '../../core/models/api.model';
 import { AppModal } from '../../shared/modal/modal';
-import { StatusBadge } from '../../shared/status-badge/status-badge';
+import {
+  StatusBadge,
+  statusRingClasses,
+} from '../../shared/status-badge/status-badge';
 import { ExplorerStore } from './explorer.store';
 import {
   CHARACTER_COLUMNS,
@@ -267,6 +270,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                     height="32"
                     loading="lazy"
                     alt=""
+                    [class]="ringClassesFor(char.status)"
                     class="h-8 w-8 shrink-0 rounded-full object-cover border border-border"
                   />
                   <span class="font-medium text-on-surface">{{ char.name }}</span>
@@ -379,6 +383,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                               height="300"
                               loading="lazy"
                               alt=""
+                              [class]="ringClassesFor(char.status)"
                               class="w-full aspect-square object-cover rounded-md border border-border"
                             />
                             <div class="flex items-center justify-between">
@@ -556,6 +561,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                     <img
                       [src]="detail.record.image"
                       [alt]="detail.record.name"
+                      [class]="ringClassesFor(detail.record.status)"
                       class="h-32 w-32 rounded-lg border border-border-strong object-cover shadow-sm"
                     />
                     <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
@@ -743,6 +749,10 @@ export class AppExplorer {
       return STATUS_LABELS[status as keyof typeof STATUS_LABELS];
     }
     return status;
+  }
+
+  protected ringClassesFor(status: CharacterStatus | string): string {
+    return statusRingClasses(status);
   }
 
   protected translateGender(gender: string): string {

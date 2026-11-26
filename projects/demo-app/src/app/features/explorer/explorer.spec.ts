@@ -1181,4 +1181,86 @@ describe('AppExplorer Component', () => {
     expect(gridScope).not.toBeNull();
     assertBadgeStyles(gridScope as Element);
   });
+
+  it('table avatars use ring classes from the raw character status', () => {
+    const characters: Character[] = [
+      { ...mockCharacters.results[0], status: 'Alive' },
+      { ...mockCharacters.results[0], id: 2, name: 'Morty Smith', status: 'Dead' },
+      { ...mockCharacters.results[0], id: 3, name: 'Summer Smith', status: 'unknown' },
+    ];
+    mockApiService.getCharacters.mockReturnValue(
+      of({
+        info: { count: characters.length, pages: 1, next: null, prev: null },
+        results: characters,
+      }),
+    );
+
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const images = rootEl.querySelectorAll('ui-table img');
+    expect(images.length).toBe(3);
+    expect(images[0].classList.contains('ring-primary')).toBe(true);
+    expect(images[1].classList.contains('ring-danger-fg')).toBe(true);
+    expect(images[2].classList.contains('ring-on-surface-muted')).toBe(true);
+    expect(images[0].classList.contains('ring-2')).toBe(true);
+    expect(images[0].classList.contains('ring-offset-2')).toBe(true);
+    expect(images[0].classList.contains('ring-offset-surface')).toBe(true);
+  });
+
+  it('grid avatars use ring classes from the raw character status', () => {
+    const characters: Character[] = [
+      { ...mockCharacters.results[0], status: 'Alive' },
+      { ...mockCharacters.results[0], id: 2, name: 'Morty Smith', status: 'Dead' },
+      { ...mockCharacters.results[0], id: 3, name: 'Summer Smith', status: 'unknown' },
+    ];
+    mockApiService.getCharacters.mockReturnValue(
+      of({
+        info: { count: characters.length, pages: 1, next: null, prev: null },
+        results: characters,
+      }),
+    );
+
+    component.characterViewMode.set('grid');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const images = rootEl.querySelectorAll('ul[role="list"] img');
+    expect(images.length).toBe(3);
+    expect(images[0].classList.contains('ring-primary')).toBe(true);
+    expect(images[1].classList.contains('ring-danger-fg')).toBe(true);
+    expect(images[2].classList.contains('ring-on-surface-muted')).toBe(true);
+    expect(images[0].classList.contains('ring-2')).toBe(true);
+    expect(images[0].classList.contains('ring-offset-2')).toBe(true);
+    expect(images[0].classList.contains('ring-offset-surface')).toBe(true);
+  });
+
+  it('detail modal avatar uses the ring class from the raw character status', () => {
+    const characters: Character[] = [
+      { ...mockCharacters.results[0], status: 'Alive' },
+      { ...mockCharacters.results[0], id: 2, name: 'Morty Smith', status: 'Dead' },
+      { ...mockCharacters.results[0], id: 3, name: 'Summer Smith', status: 'unknown' },
+    ];
+    const expectedClasses = ['ring-primary', 'ring-danger-fg', 'ring-on-surface-muted'];
+
+    characters.forEach((character, index) => {
+      component.activeDetail.set({ resource: 'character', record: character });
+      fixture.detectChanges();
+
+      const dialog = rootEl.querySelector('dialog');
+      expect(dialog).not.toBeNull();
+      const img = dialog?.querySelector('img');
+      expect(img?.classList.contains(expectedClasses[index])).toBe(true);
+      expect(img?.classList.contains('ring-2')).toBe(true);
+      expect(img?.classList.contains('ring-offset-2')).toBe(true);
+      expect(img?.classList.contains('ring-offset-surface')).toBe(true);
+
+      const closeButton = dialog?.querySelector('ui-button button');
+      expect(closeButton).not.toBeNull();
+      closeButton?.dispatchEvent(new Event('click'));
+      fixture.detectChanges();
+    });
+  });
 });
