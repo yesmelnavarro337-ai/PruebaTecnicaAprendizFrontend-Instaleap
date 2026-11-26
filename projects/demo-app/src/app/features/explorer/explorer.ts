@@ -93,6 +93,53 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
   imports: [UiSelect, UiTable, UiCard, UiButton, AppModal, StatusBadge],
   template: `
     <div class="space-y-6">
+      <!-- Global API totals: shown just below the hero subtitle -->
+      <div class="flex flex-wrap justify-center gap-3" role="group" aria-label="Totales de la API">
+        <div class="flex items-center gap-2 rounded-full border border-border bg-surface-muted/60 px-3 py-1.5 text-on-surface">
+          <svg
+            class="h-4 w-4 shrink-0 text-primary"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="2"
+            stroke="currentColor"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.25a7.5 7.5 0 0 1 15 0" />
+          </svg>
+          <span class="font-display text-sm sm:text-base font-bold text-primary">{{ store.counts().character !== null ? store.counts().character : '—' }}</span>&nbsp;<span class="text-xs text-on-surface-muted">Personajes</span>
+        </div>
+        <div class="flex items-center gap-2 rounded-full border border-border bg-surface-muted/60 px-3 py-1.5 text-on-surface">
+          <svg
+            class="h-4 w-4 shrink-0 text-primary"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="2"
+            stroke="currentColor"
+            aria-hidden="true"
+          >
+            <rect x="3" y="5.25" width="18" height="13.5" rx="2.25" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9h18M8.25 5.25 10.5 9m5.25-3.75L18 9" />
+          </svg>
+          <span class="font-display text-sm sm:text-base font-bold text-primary">{{ store.counts().episode !== null ? store.counts().episode : '—' }}</span>&nbsp;<span class="text-xs text-on-surface-muted">Episodios</span>
+        </div>
+        <div class="flex items-center gap-2 rounded-full border border-border bg-surface-muted/60 px-3 py-1.5 text-on-surface">
+          <svg
+            class="h-4 w-4 shrink-0 text-primary"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="2"
+            stroke="currentColor"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM12 21s6.75-5.25 6.75-10.5a6.75 6.75 0 1 0-13.5 0C5.25 15.75 12 21 12 21Z" />
+          </svg>
+          <span class="font-display text-sm sm:text-base font-bold text-primary">{{ store.counts().location !== null ? store.counts().location : '—' }}</span>&nbsp;<span class="text-xs text-on-surface-muted">Ubicaciones</span>
+        </div>
+      </div>
+
       <!-- Controls bar: glass panel with alpha >= 0.92, backdrop blur and strong border -->
       <section class="rounded-2xl border border-border bg-surface-muted/[0.92] p-5 sm:p-6 shadow-2xl backdrop-blur-xl">
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
@@ -151,31 +198,6 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                 class="w-full rounded-xl border border-border-strong bg-surface pl-10 pr-4 py-2.5 text-base sm:text-base text-on-surface placeholder:text-on-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-transparent"
               />
             </div>
-          </div>
-        </div>
-
-        <!-- Global Resource Counters (Extra 3: info.count en la API) -->
-        <div class="mt-5 grid grid-cols-3 gap-3 border-t border-border/60 pt-4" aria-label="Totales globales de la API">
-          <div class="flex flex-col items-center justify-center rounded-xl border border-border bg-surface/60 p-2.5 text-center">
-            <span class="text-xs text-on-surface-muted">Personajes</span>
-            <span class="font-mono text-sm sm:text-base font-bold text-primary">
-              {{ store.counts().character !== null ? store.counts().character : '—' }}
-            </span>
-            <span class="text-xs text-on-surface-muted">en la API</span>
-          </div>
-          <div class="flex flex-col items-center justify-center rounded-xl border border-border bg-surface/60 p-2.5 text-center">
-            <span class="text-xs text-on-surface-muted">Episodios</span>
-            <span class="font-mono text-sm sm:text-base font-bold text-accent">
-              {{ store.counts().episode !== null ? store.counts().episode : '—' }}
-            </span>
-            <span class="text-xs text-on-surface-muted">en la API</span>
-          </div>
-          <div class="flex flex-col items-center justify-center rounded-xl border border-border bg-surface/60 p-2.5 text-center">
-            <span class="text-xs text-on-surface-muted">Ubicaciones</span>
-            <span class="font-mono text-sm sm:text-base font-bold text-on-surface">
-              {{ store.counts().location !== null ? store.counts().location : '—' }}
-            </span>
-            <span class="text-xs text-on-surface-muted">en la API</span>
           </div>
         </div>
       </section>

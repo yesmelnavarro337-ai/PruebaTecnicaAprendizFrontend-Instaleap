@@ -23,6 +23,11 @@ describe('AppExplorer Component', () => {
       .find((heading) => heading.textContent?.includes('Personajes'))
       ?.closest('section') ?? undefined;
 
+  const counterChipTexts = (root: HTMLElement): string[] =>
+    Array.from(
+      root.querySelectorAll('[aria-label="Totales de la API"] > div'),
+    ).map((chip) => (chip.textContent ?? '').replace(/\s+/g, ' ').trim());
+
   let mockApiService: {
     getCharacters: ReturnType<typeof vi.fn>;
     getEpisodes: ReturnType<typeof vi.fn>;
@@ -244,6 +249,127 @@ describe('AppExplorer Component', () => {
     const alert = errorFixture.nativeElement.querySelector('[role="alert"]');
     expect(alert).not.toBeNull();
     expect(alert?.textContent).toContain('Error del servidor (500)');
+  });
+
+  it('renders the three global counters outside the role="search" filters panel', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const counterGroup = rootEl.querySelector('[aria-label="Totales de la API"]');
+    const chips = counterGroup ? Array.from(counterGroup.children) : [];
+
+    expect(counterGroup).not.toBeNull();
+    expect(chips.length).toBe(3);
+    expect(counterGroup?.closest('[role="search"]')).toBeNull();
+    for (const chip of chips) {
+      expect(chip.closest('[role="search"]')).toBeNull();
+    }
+  });
+
+  it('shows 826 Personajes, 51 Episodios and 126 Ubicaciones from store.counts()', () => {
+    mockApiService.getCharacters.mockReturnValue(
+      of({
+        info: { count: 826, pages: 1, next: null, prev: null },
+        results: mockCharacters.results,
+      }),
+    );
+    mockApiService.getEpisodes.mockReturnValue(
+      of({
+        info: { count: 51, pages: 1, next: null, prev: null },
+        results: mockEpisodes.results,
+      }),
+    );
+    mockApiService.getLocations.mockReturnValue(
+      of({
+        info: { count: 126, pages: 1, next: null, prev: null },
+        results: mockLocations.results,
+      }),
+    );
+
+    const totalsFixture = TestBed.createComponent(AppExplorer);
+    totalsFixture.detectChanges();
+    TestBed.flushEffects();
+    totalsFixture.detectChanges();
+    const totalsRoot: HTMLElement = totalsFixture.nativeElement;
+
+    expect(counterChipTexts(totalsRoot)).toEqual([
+      '826 Personajes',
+      '51 Episodios',
+      '126 Ubicaciones',
+    ]);
+  });
+
+  it('shows an em dash for every global counter while counts() is null', () => {
+    mockApiService.getCharacters.mockReturnValue(NEVER);
+    mockApiService.getEpisodes.mockReturnValue(NEVER);
+    mockApiService.getLocations.mockReturnValue(NEVER);
+
+    const pendingFixture = TestBed.createComponent(AppExplorer);
+    pendingFixture.detectChanges();
+    TestBed.flushEffects();
+    pendingFixture.detectChanges();
+    const pendingRoot: HTMLElement = pendingFixture.nativeElement;
+
+    expect(counterChipTexts(pendingRoot)).toEqual([
+      '— Personajes',
+      '— Episodios',
+      '— Ubicaciones',
+    ]);
+  });
+
+  it('does not change the global counters after a search', () => {
+    vi.useFakeTimers();
+    try {
+      mockApiService.getCharacters.mockReturnValue(
+        of({
+          info: { count: 826, pages: 1, next: null, prev: null },
+          results: mockCharacters.results,
+        }),
+      );
+      mockApiService.getEpisodes.mockReturnValue(
+        of({
+          info: { count: 51, pages: 1, next: null, prev: null },
+          results: mockEpisodes.results,
+        }),
+      );
+      mockApiService.getLocations.mockReturnValue(
+        of({
+          info: { count: 126, pages: 1, next: null, prev: null },
+          results: mockLocations.results,
+        }),
+      );
+
+      const totalsFixture = TestBed.createComponent(AppExplorer);
+      totalsFixture.detectChanges();
+      TestBed.flushEffects();
+      totalsFixture.detectChanges();
+      const totalsRoot: HTMLElement = totalsFixture.nativeElement;
+      const beforeSearch = counterChipTexts(totalsRoot);
+
+      expect(beforeSearch).toEqual([
+        '826 Personajes',
+        '51 Episodios',
+        '126 Ubicaciones',
+      ]);
+
+      mockApiService.getCharacters.mockReturnValue(
+        of({
+          info: { count: 0, pages: 0, next: null, prev: null },
+          results: [],
+        }),
+      );
+      totalsFixture.componentInstance.store.setSearch('xyz');
+      vi.advanceTimersByTime(400);
+      TestBed.flushEffects();
+      totalsFixture.detectChanges();
+      TestBed.flushEffects();
+      totalsFixture.detectChanges();
+
+      expect(counterChipTexts(totalsRoot)).toEqual(beforeSearch);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows a Reintentar ui-button only while an error is present and retries the failed request', () => {
