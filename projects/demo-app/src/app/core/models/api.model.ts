@@ -25,3 +25,12 @@ export type ResourceType = 'character' | 'episode' | 'location';
  * Query parameter values for character status filtering (lowercase in query string).
  */
 export type StatusFilter = 'alive' | 'dead' | 'unknown';
+
+/**
+ * Unified query parameters supported by Rick and Morty collection endpoints.
+ */
+export interface ListQuery {
+  readonly name?: string;
+  readonly status?: StatusFilter | null;
+  readonly page?: number;
+}

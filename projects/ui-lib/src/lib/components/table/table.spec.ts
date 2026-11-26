@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, signal, TemplateRef, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { UiTable } from './table';
 import { TableAction, TableColumn } from './table.models';
@@ -22,6 +22,7 @@ interface Product {
 
 @Component({
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [UiTable],
   template: `
     <ui-table
@@ -61,6 +62,7 @@ class PersonTestHostComponent {
 
 @Component({
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [UiTable],
   template: `
     <ui-table
@@ -296,6 +298,85 @@ describe('UiTable', () => {
       expect(tds[3].textContent?.trim()).toBe('true');
       // tags is string[] -> array formatted as em-dash
       expect(tds[4].textContent?.trim()).toBe('—');
+    });
+  });
+
+  describe('Custom cell templates', () => {
+    @Component({
+      standalone: true,
+      changeDetection: ChangeDetectionStrategy.OnPush,
+      imports: [UiTable],
+      template: `
+        <ng-template #nameTpl let-person>
+          <span class="custom-name">Custom: {{ person.name }} (ID: {{ person.id }})</span>
+        </ng-template>
+
+        <ui-table
+          [columns]="columns()"
+          [rows]="rows()"
+        />
+      `,
+    })
+    class CustomCellTestHostComponent {
+      readonly nameTpl = viewChild.required<TemplateRef<{ readonly $implicit: Person }>>('nameTpl');
+
+      readonly columns = computed<readonly TableColumn<Person>[]>(() => [
+        { key: 'name', header: 'Nombre', cell: this.nameTpl() },
+        { key: 'age', header: 'Edad' }, // Fallback sin plantilla
+      ]);
+
+      readonly rows = signal<readonly Person[]>([
+        { id: 10, name: 'Charlie', age: 40, active: true, address: null, notes: null },
+        { id: 20, name: 'Dana', age: 35, active: false, address: null, notes: null },
+      ]);
+    }
+
+    let fixture: ComponentFixture<CustomCellTestHostComponent>;
+    let rootEl: HTMLElement;
+
+    beforeEach(async () => {
+      await TestBed.configureTestingModule({
+        imports: [CustomCellTestHostComponent],
+      }).compileComponents();
+
+      fixture = TestBed.createComponent(CustomCellTestHostComponent);
+      rootEl = fixture.nativeElement;
+      fixture.detectChanges();
+    });
+
+    it('(1) con cell, recibe $implicit = la fila original', () => {
+      const customCells = rootEl.querySelectorAll('.custom-name');
+      expect(customCells.length).toBe(2);
+      expect(customCells[0].textContent).toBe('Custom: Charlie (ID: 10)');
+      expect(customCells[1].textContent).toBe('Custom: Dana (ID: 20)');
+    });
+
+    it('(2) sin cell, texto igual que antes (fallback funcional)', () => {
+      const rows = rootEl.querySelectorAll('tbody tr');
+      expect(rows.length).toBe(2);
+
+      const cellsRow1 = rows[0].querySelectorAll('td');
+      // Columna 1 (Edad) sin cell renderiza string '40'
+      expect(cellsRow1[1].textContent?.trim()).toBe('40');
+
+      const cellsRow2 = rows[1].querySelectorAll('td');
+      expect(cellsRow2[1].textContent?.trim()).toBe('35');
+    });
+
+    it('(3) columnas mezcladas: columna con cell y columna con fallback en la misma fila', () => {
+      const firstRowTds = rootEl.querySelectorAll('tbody tr:first-child td');
+      // Celda 0: personalizada
+      expect(firstRowTds[0].querySelector('.custom-name')?.textContent).toBe('Custom: Charlie (ID: 10)');
+      // Celda 1: fallback texto plano
+      expect(firstRowTds[1].textContent?.trim()).toBe('40');
+    });
+
+    it('(4) las cabeceras <th> siguen asociadas correctamente con las columnas', () => {
+      const ths = rootEl.querySelectorAll('thead th');
+      expect(ths.length).toBe(3); // Nombre, Edad, Acciones
+      expect(ths[0].textContent?.trim()).toBe('Nombre');
+      expect(ths[1].textContent?.trim()).toBe('Edad');
+      expect(ths[2].textContent?.trim()).toBe('Acciones');
     });
   });
 });

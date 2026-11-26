@@ -83,6 +83,44 @@ describe('RickAndMortyApiService', () => {
     });
   });
 
+  it('requests /character with name and status in ListQuery, trimming whitespace', () => {
+    service.getCharacters({ name: '  rick  ', status: 'alive' }).subscribe();
+
+    const req = httpTesting.expectOne((r) => r.url === `${testBaseUrl}/character`);
+    expect(req.request.params.get('name')).toBe('rick');
+    expect(req.request.params.get('status')).toBe('alive');
+    expect(req.request.params.keys()).toEqual(['name', 'status']);
+
+    req.flush({
+      info: { count: 0, pages: 0, next: null, prev: null },
+      results: [],
+    });
+  });
+
+  it('omits name param when name is empty string or only whitespace', () => {
+    service.getCharacters({ name: '   ', status: null }).subscribe();
+
+    const req = httpTesting.expectOne(`${testBaseUrl}/character`);
+    expect(req.request.params.keys().length).toBe(0);
+
+    req.flush({
+      info: { count: 0, pages: 0, next: null, prev: null },
+      results: [],
+    });
+  });
+
+  it('requests /episode and /location with trimmed name in ListQuery', () => {
+    service.getEpisodes({ name: 'pilot' }).subscribe();
+    const reqEp = httpTesting.expectOne((r) => r.url === `${testBaseUrl}/episode`);
+    expect(reqEp.request.params.get('name')).toBe('pilot');
+    reqEp.flush({ info: { count: 0, pages: 0, next: null, prev: null }, results: [] });
+
+    service.getLocations({ name: 'earth' }).subscribe();
+    const reqLoc = httpTesting.expectOne((r) => r.url === `${testBaseUrl}/location`);
+    expect(reqLoc.request.params.get('name')).toBe('earth');
+    reqLoc.flush({ info: { count: 0, pages: 0, next: null, prev: null }, results: [] });
+  });
+
   it('requests /episode without status query parameter', () => {
     let response: ApiResponse<Episode> | undefined;
 

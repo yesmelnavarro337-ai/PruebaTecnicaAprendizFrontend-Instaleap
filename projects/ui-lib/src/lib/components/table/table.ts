@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -45,6 +46,7 @@ interface RenderedRow<T> {
 @Component({
   selector: 'ui-table',
   standalone: true,
+  imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block w-full',
@@ -141,9 +143,15 @@ interface RenderedRow<T> {
             <!-- Data rows -->
             @for (r of renderedRows(); track r.row) {
               <tr class="transition-colors duration-150 hover:bg-surface-muted">
-                @for (cell of r.cells; track $index) {
+                @for (col of columns(); track col.key; let colIdx = $index) {
                   <td class="px-4 py-3 whitespace-nowrap">
-                    {{ cell }}
+                    @if (col.cell) {
+                      <ng-container
+                        *ngTemplateOutlet="col.cell; context: { $implicit: r.row }"
+                      />
+                    } @else {
+                      {{ r.cells[colIdx] }}
+                    }
                   </td>
                 }
                 <td class="px-4 py-3 text-right whitespace-nowrap">

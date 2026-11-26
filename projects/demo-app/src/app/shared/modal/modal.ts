@@ -1,9 +1,12 @@
+import { DOCUMENT } from '@angular/common';
 import {
   afterRenderEffect,
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
+  inject,
   input,
   output,
   viewChild,
@@ -21,7 +24,7 @@ import {
     <dialog
       #dlg
       [attr.aria-label]="label()"
-      class="w-full max-w-lg rounded-xl border border-border-strong bg-surface p-0 shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm fixed inset-0 m-auto focus-visible:outline-none"
+      class="max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-xl border border-border-strong bg-surface p-0 shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm fixed inset-0 m-auto focus-visible:outline-none"
       (click)="onBackdropClick($event)"
       (cancel)="onCancel($event)"
     >
@@ -52,13 +55,20 @@ export class AppModal {
    */
   readonly closed = output<void>();
 
+  private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
+  private previousBodyOverflow: string | null = null;
+
   constructor() {
+    this.destroyRef.onDestroy(() => this.restoreBodyScroll());
     afterRenderEffect(() => {
       this.syncDialog();
     });
   }
 
   private syncDialog(): void {
+    this.syncBodyScroll();
+
     const el = this.dialogRef()?.nativeElement;
     if (!el) {
       return;
@@ -81,6 +91,26 @@ export class AppModal {
         }
       }
     }
+  }
+
+  private syncBodyScroll(): void {
+    const body = this.document.body;
+    if (this.open()) {
+      if (this.previousBodyOverflow === null) {
+        this.previousBodyOverflow = body.style.overflow;
+        body.style.overflow = 'hidden';
+      }
+      return;
+    }
+    this.restoreBodyScroll();
+  }
+
+  private restoreBodyScroll(): void {
+    if (this.previousBodyOverflow === null) {
+      return;
+    }
+    this.document.body.style.overflow = this.previousBodyOverflow;
+    this.previousBodyOverflow = null;
   }
 
   /**

@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, Observable, of, throwError } from 'rxjs';
-import { ApiResponse, StatusFilter } from '../models/api.model';
+import { ApiResponse, ListQuery, StatusFilter } from '../models/api.model';
 import { Character } from '../models/character.model';
 import { Episode } from '../models/episode.model';
 import { Location } from '../models/location.model';
@@ -56,15 +56,40 @@ export class RickAndMortyApiService {
   private readonly baseUrl = inject(API_BASE_URL);
 
   /**
-   * Fetches characters, optionally filtering by status.
-   *
-   * @param status Status filter in lowercase ('alive' | 'dead' | 'unknown') or null.
+   * Helper to build HttpParams from a ListQuery, trimming strings and omitting empty/null keys.
    */
-  getCharacters(status: StatusFilter | null): Observable<ApiResponse<Character>> {
+  private buildParams(query?: ListQuery | StatusFilter | null): HttpParams {
     let params = new HttpParams();
-    if (status !== null) {
-      params = params.set('status', status);
+    if (!query) {
+      return params;
     }
+
+    if (typeof query === 'string') {
+      return params.set('status', query);
+    }
+
+    if (query.name && query.name.trim() !== '') {
+      params = params.set('name', query.name.trim());
+    }
+
+    if (query.status) {
+      params = params.set('status', query.status);
+    }
+
+    if (query.page && query.page > 1) {
+      params = params.set('page', query.page.toString());
+    }
+
+    return params;
+  }
+
+  /**
+   * Fetches characters, optionally filtering by status and/or name search.
+   *
+   * @param query ListQuery object or legacy StatusFilter | null.
+   */
+  getCharacters(query?: ListQuery | StatusFilter | null): Observable<ApiResponse<Character>> {
+    const params = this.buildParams(query);
 
     return this.http
       .get<ApiResponse<Character>>(`${this.baseUrl}/character`, { params })
@@ -72,20 +97,28 @@ export class RickAndMortyApiService {
   }
 
   /**
-   * Fetches episodes without status filter (API ignores status on episodes).
+   * Fetches episodes, optionally filtering by name search.
+   *
+   * @param query ListQuery object.
    */
-  getEpisodes(): Observable<ApiResponse<Episode>> {
+  getEpisodes(query?: ListQuery | null): Observable<ApiResponse<Episode>> {
+    const params = this.buildParams(query);
+
     return this.http
-      .get<ApiResponse<Episode>>(`${this.baseUrl}/episode`)
+      .get<ApiResponse<Episode>>(`${this.baseUrl}/episode`, { params })
       .pipe(catchError((err: unknown) => this.handleError<Episode>(err)));
   }
 
   /**
-   * Fetches locations without status filter (API ignores status on locations).
+   * Fetches locations, optionally filtering by name search.
+   *
+   * @param query ListQuery object.
    */
-  getLocations(): Observable<ApiResponse<Location>> {
+  getLocations(query?: ListQuery | null): Observable<ApiResponse<Location>> {
+    const params = this.buildParams(query);
+
     return this.http
-      .get<ApiResponse<Location>>(`${this.baseUrl}/location`)
+      .get<ApiResponse<Location>>(`${this.baseUrl}/location`, { params })
       .pipe(catchError((err: unknown) => this.handleError<Location>(err)));
   }
 

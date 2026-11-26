@@ -1,25 +1,46 @@
 import { SelectOption, TableColumn } from '@instaleap/ui-lib';
 import { ResourceType, StatusFilter } from '../../core/models/api.model';
-import { Character } from '../../core/models/character.model';
+import { Character, CharacterStatus } from '../../core/models/character.model';
 import { Episode } from '../../core/models/episode.model';
 import { Location } from '../../core/models/location.model';
+
+/**
+ * Single source of truth for character status labels in Spanish.
+ * Used by the status filter and by table/modal display.
+ */
+export const STATUS_LABELS: Readonly<Record<CharacterStatus, string>> = {
+  Alive: 'Vivo',
+  Dead: 'Muerto',
+  unknown: 'Desconocido',
+};
+
+/**
+ * Single source of truth for character gender labels in Spanish.
+ */
+export const GENDER_LABELS: Readonly<Record<string, string>> = {
+  Male: 'Masculino',
+  Female: 'Femenino',
+  Genderless: 'Sin género',
+  unknown: 'Desconocido',
+};
 
 /**
  * Available top-level resources in the Rick and Morty Explorer.
  */
 export const RESOURCE_OPTIONS: SelectOption[] = [
-  { label: 'Characters', value: 'character' },
-  { label: 'Episodes', value: 'episode' },
-  { label: 'Locations', value: 'location' },
+  { label: 'Personajes', value: 'character' },
+  { label: 'Episodios', value: 'episode' },
+  { label: 'Ubicaciones', value: 'location' },
 ];
 
 /**
  * Available status filters for the Characters resource.
  */
 export const STATUS_FILTER_OPTIONS: SelectOption[] = [
-  { label: 'Alive', value: 'alive' },
-  { label: 'Dead', value: 'dead' },
-  { label: 'Unknown', value: 'unknown' },
+  { label: 'Todos los estados', value: 'all' },
+  { label: STATUS_LABELS.Alive, value: 'alive' },
+  { label: STATUS_LABELS.Dead, value: 'dead' },
+  { label: STATUS_LABELS.unknown, value: 'unknown' },
 ];
 
 /**

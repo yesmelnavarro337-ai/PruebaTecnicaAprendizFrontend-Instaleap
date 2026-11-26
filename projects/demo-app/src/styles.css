@@ -7,6 +7,10 @@
 @tailwind components;
 @tailwind utilities;
 
+html {
+  scrollbar-gutter: stable;
+}
+
 :root {
   /* Figma Make Dark Space Palette Token Overrides */
   --ui-surface: 4 7 11;            /* #04070B (--void) */
