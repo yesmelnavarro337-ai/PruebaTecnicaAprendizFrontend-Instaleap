@@ -632,7 +632,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                       [class]="ringClassesFor(detail.record.status)"
                       class="h-32 w-32 rounded-lg border border-border-strong object-cover shadow-sm"
                     />
-                    <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                    <dl class="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-xs">
                       <dt class="font-bold text-on-surface">ID:</dt>
                       <dd data-field="character-id" class="text-on-surface-muted">{{ detail.record.id }}</dd>
 
@@ -652,14 +652,14 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                       <dd data-field="character-gender" class="text-on-surface-muted">{{ translateGender(detail.record.gender) }}</dd>
 
                       <dt class="font-bold text-on-surface">Origen:</dt>
-                      <dd data-field="character-origin" class="text-on-surface-muted">
+                      <dd data-field="character-origin" class="min-w-0 text-on-surface-muted">
                         @if (detail.record.origin.url !== '') {
                           <a
                             data-field-role="link"
                             [href]="detail.record.origin.url"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
+                            class="[overflow-wrap:anywhere] text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
                           >{{ detail.record.origin.name || '—' }}</a>
                         } @else {
                           {{ detail.record.origin.name || '—' }}
@@ -667,14 +667,14 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                       </dd>
 
                       <dt class="font-bold text-on-surface">Ubicación:</dt>
-                      <dd data-field="character-location" class="text-on-surface-muted">
+                      <dd data-field="character-location" class="min-w-0 text-on-surface-muted">
                         @if (detail.record.location.url !== '') {
                           <a
                             data-field-role="link"
                             [href]="detail.record.location.url"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
+                            class="[overflow-wrap:anywhere] text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
                           >{{ detail.record.location.name || '—' }}</a>
                         } @else {
                           {{ detail.record.location.name || '—' }}
@@ -691,14 +691,14 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                       </dd>
 
                       <dt class="font-bold text-on-surface">URL:</dt>
-                      <dd data-field="character-url" class="text-on-surface-muted">
+                      <dd data-field="character-url" class="min-w-0 text-on-surface-muted">
                         @if (detail.record.url !== '') {
                           <a
                             data-field-role="link"
                             [href]="detail.record.url"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
+                            class="[overflow-wrap:anywhere] text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
                           >{{ detail.record.url }}</a>
                         } @else {
                           —
@@ -711,7 +711,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                   </div>
                 }
                 @case ('episode') {
-                  <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                  <dl class="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-xs">
                     <dt class="font-bold text-on-surface">ID:</dt>
                     <dd data-field="episode-id" class="text-on-surface-muted">{{ detail.record.id }}</dd>
 
@@ -734,14 +734,14 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                     </dd>
 
                     <dt class="font-bold text-on-surface">URL:</dt>
-                    <dd data-field="episode-url" class="text-on-surface-muted">
+                    <dd data-field="episode-url" class="min-w-0 text-on-surface-muted">
                       @if (detail.record.url !== '') {
                         <a
                           data-field-role="link"
                           [href]="detail.record.url"
                           target="_blank"
                           rel="noopener noreferrer"
-                          class="text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
+                          class="[overflow-wrap:anywhere] text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
                         >{{ detail.record.url }}</a>
                       } @else {
                         —
@@ -753,7 +753,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                   </dl>
                 }
                 @case ('location') {
-                  <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                  <dl class="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-xs">
                     <dt class="font-bold text-on-surface">ID:</dt>
                     <dd data-field="location-id" class="text-on-surface-muted">{{ detail.record.id }}</dd>
 
@@ -776,14 +776,14 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                     </dd>
 
                     <dt class="font-bold text-on-surface">URL:</dt>
-                    <dd data-field="location-url" class="text-on-surface-muted">
+                    <dd data-field="location-url" class="min-w-0 text-on-surface-muted">
                       @if (detail.record.url !== '') {
                         <a
                           data-field-role="link"
                           [href]="detail.record.url"
                           target="_blank"
                           rel="noopener noreferrer"
-                          class="text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
+                          class="[overflow-wrap:anywhere] text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
                         >{{ detail.record.url }}</a>
                       } @else {
                         —

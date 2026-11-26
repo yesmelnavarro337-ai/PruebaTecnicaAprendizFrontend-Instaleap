@@ -1265,6 +1265,68 @@ describe('AppExplorer Component', () => {
     expect(link?.rel).toBe('noopener noreferrer');
   });
 
+  it('wraps every detail URL value and keeps its container shrinkable', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const expectWrappedLinks = (expected: number): void => {
+      const links = Array.from(
+        detailDialog()?.querySelectorAll<HTMLAnchorElement>('a[data-field-role="link"]') ?? [],
+      );
+      expect(links.length).toBe(expected);
+      for (const link of links) {
+        expect(link.classList.contains('[overflow-wrap:anywhere]')).toBe(true);
+        expect(link.classList.contains('truncate')).toBe(false);
+        expect(link.classList.contains('whitespace-nowrap')).toBe(false);
+
+        const valueContainer = link.closest('dd');
+        expect(valueContainer?.classList.contains('min-w-0')).toBe(true);
+        expect(valueContainer?.classList.contains('truncate')).toBe(false);
+        expect(valueContainer?.classList.contains('whitespace-nowrap')).toBe(false);
+        expect(valueContainer?.closest('dl')?.classList.contains('min-w-0')).toBe(true);
+
+        expect(link.getAttribute('target')).toBe('_blank');
+        expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+        expect(link.classList.contains('focus-visible:ring-2')).toBe(true);
+      }
+    };
+
+    component.activeDetail.set({
+      resource: 'character',
+      record: {
+        ...mockCharacters.results[0],
+        origin: {
+          name: 'Earth (C-137)',
+          url: 'https://rickandmortyapi.com/api/location/1',
+        },
+        location: {
+          name: 'Citadel of Ricks',
+          url: 'https://rickandmortyapi.com/api/location/3',
+        },
+      },
+    });
+    fixture.detectChanges();
+    expectWrappedLinks(3);
+
+    component.activeDetail.set({
+      resource: 'episode',
+      record: mockEpisodes.results[0],
+    });
+    fixture.detectChanges();
+    expectWrappedLinks(1);
+
+    component.activeDetail.set({
+      resource: 'location',
+      record: {
+        ...mockLocations.results[0],
+        url: 'https://rickandmortyapi.com/api/location/1',
+      },
+    });
+    fixture.detectChanges();
+    expectWrappedLinks(1);
+  });
+
   it('renders dashes for empty fields and no links for empty URLs', () => {
     fixture.detectChanges();
     TestBed.flushEffects();
