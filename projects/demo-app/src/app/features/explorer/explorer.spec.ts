@@ -1263,4 +1263,105 @@ describe('AppExplorer Component', () => {
       fixture.detectChanges();
     });
   });
+
+  it('shows the live response total next to the results heading', () => {
+    mockApiService.getCharacters.mockReturnValue(
+      of({
+        info: { count: 107, pages: 2, next: null, prev: null },
+        results: mockCharacters.results,
+      }),
+    );
+
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const heading = rootEl.querySelectorAll('h2')[0];
+    expect(heading.textContent).toContain('Personajes');
+    expect(heading.textContent).toContain('107');
+    expect(heading.querySelector('.sr-only')?.textContent?.trim()).toBe('resultados');
+  });
+
+  it('shows 0 next to the heading after an empty search', () => {
+    vi.useFakeTimers();
+    try {
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      mockApiService.getCharacters.mockReturnValue(
+        of({
+          info: { count: 0, pages: 0, next: null, prev: null },
+          results: [],
+        }),
+      );
+      component.store.setSearch('xyz');
+      vi.advanceTimersByTime(400);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      const heading = rootEl.querySelectorAll('h2')[0];
+      expect(heading.textContent).toContain('Personajes');
+      expect(heading.textContent).toContain('0');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not show a number in the heading while the response is in error', () => {
+    mockApiService.getCharacters.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 500,
+            statusText: 'Internal Server Error',
+          }),
+      ),
+    );
+
+    const errorFixture = TestBed.createComponent(AppExplorer);
+    errorFixture.detectChanges();
+    TestBed.flushEffects();
+    errorFixture.detectChanges();
+
+    const errorRoot: HTMLElement = errorFixture.nativeElement;
+    const heading = errorRoot.querySelectorAll('h2')[0];
+    expect(heading.textContent).not.toContain('Multiversales');
+    expect(heading.textContent).not.toMatch(/\d/);
+  });
+
+  it('updates the heading title and total when the resource changes', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const initialHeading = rootEl.querySelectorAll('h2')[0];
+    expect(initialHeading.textContent).toContain('Personajes');
+    expect(initialHeading.textContent).toContain('1');
+
+    mockApiService.getEpisodes.mockReturnValue(
+      of({
+        info: { count: 51, pages: 1, next: null, prev: null },
+        results: mockEpisodes.results,
+      }),
+    );
+    component['onResourceChange']({ label: 'Episodios', value: 'episode' });
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const heading = rootEl.querySelectorAll('h2')[0];
+    expect(heading.textContent).toContain('Episodios');
+    expect(heading.textContent).toContain('51');
+    expect(heading.textContent).not.toContain('Personajes');
+  });
+
+  it('results heading uses the short resource name without Multiversales', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(rootEl.querySelectorAll('h2')[0].textContent).not.toContain('Multiversales');
+  });
 });

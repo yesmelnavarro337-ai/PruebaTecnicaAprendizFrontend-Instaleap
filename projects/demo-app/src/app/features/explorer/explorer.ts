@@ -215,6 +215,9 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
             </span>
             <h2 class="text-base sm:text-lg font-bold text-on-surface font-sans">
               {{ currentResourceTitle() }}
+              @if (!store.loading() && !store.error()) {
+                <span class="text-sm font-semibold text-primary">{{ store.totalCount() }}</span><span class="sr-only"> resultados</span>
+              }
             </h2>
           </div>
           <div class="flex items-center gap-3">
@@ -785,11 +788,11 @@ export class AppExplorer {
   protected readonly currentResourceTitle = computed<string>(() => {
     switch (this.store.resource()) {
       case 'character':
-        return 'Personajes Multiversales';
+        return 'Personajes';
       case 'episode':
-        return 'Episodios y Transmisiones';
+        return 'Episodios';
       case 'location':
-        return 'Ubicaciones y Dimensiones';
+        return 'Ubicaciones';
       default:
         return 'Explorador';
     }
