@@ -27,6 +27,7 @@ import { ResourceType } from '../../core/models/api.model';
 import { AppModal } from '../../shared/modal/modal';
 import {
   StatusBadge,
+  statusFilterDotClasses,
   statusRingClasses,
 } from '../../shared/status-badge/status-badge';
 import { ExplorerStore } from './explorer.store';
@@ -152,27 +153,87 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
       <!-- Controls bar: glass panel with alpha >= 0.92, backdrop blur and strong border -->
       <section class="rounded-2xl border border-border bg-surface-muted/[0.92] p-5 sm:p-6 shadow-2xl backdrop-blur-xl">
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
-          <!-- Resource selection -->
-          <div>
-            <ui-select
-              label="Recurso"
-              placeholder="Seleccione recurso"
-              [options]="resourceOptions"
-              [value]="store.resource()"
-              (selectionChange)="onResourceChange($event)"
-            />
-          </div>
+          <!-- Resource selection: native radio group -->
+          <fieldset class="min-w-0">
+            <legend class="sr-only">Recurso</legend>
+            <div class="flex flex-wrap gap-2">
+              @for (option of resourceOptions; track option.value) {
+                <label class="min-w-0 flex-1 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="resource"
+                    class="peer sr-only"
+                    [value]="option.value"
+                    [checked]="store.resource() === option.value"
+                    (change)="onResourceChange({ label: option.label, value: option.value })"
+                  />
+                  <span class="flex items-center gap-2 rounded-lg border border-border bg-surface-muted/60 px-3 py-2 text-sm font-semibold text-on-surface-muted transition-colors peer-checked:border-transparent peer-checked:bg-gradient-to-r peer-checked:from-primary peer-checked:to-accent peer-checked:text-on-primary peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                    @switch (option.value) {
+                      @case ('character') {
+                        <svg
+                          class="h-4 w-4 shrink-0"
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke-width="2"
+                          stroke="currentColor"
+                          aria-hidden="true"
+                        >
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.25a7.5 7.5 0 0 1 15 0" />
+                        </svg>
+                      }
+                      @case ('episode') {
+                        <svg
+                          class="h-4 w-4 shrink-0"
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke-width="2"
+                          stroke="currentColor"
+                          aria-hidden="true"
+                        >
+                          <rect x="3" y="5.25" width="18" height="13.5" rx="2.25" />
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M3 9h18M8.25 5.25 10.5 9m5.25-3.75L18 9" />
+                        </svg>
+                      }
+                      @case ('location') {
+                        <svg
+                          class="h-4 w-4 shrink-0"
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke-width="2"
+                          stroke="currentColor"
+                          aria-hidden="true"
+                        >
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM12 21s6.75-5.25 6.75-10.5a6.75 6.75 0 1 0-13.5 0C5.25 15.75 12 21 12 21Z" />
+                        </svg>
+                      }
+                    }
+                    <span>{{ option.label }}</span>
+                  </span>
+                </label>
+              }
+            </div>
+          </fieldset>
 
           <!-- Status filter -->
-          <div>
-            <ui-select
-              label="Filtro de Estado"
-              placeholder="Todos los estados"
-              [options]="statusFilterOptions"
-              [value]="store.statusFilter()"
-              [disabled]="!store.statusFilterEnabled()"
-              (selectionChange)="onStatusChange($event)"
-            />
+          <div class="relative [&_label]:sr-only [&_select]:pl-9">
+            <div class="relative">
+              <span
+                aria-hidden="true"
+                class="pointer-events-none absolute left-3 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full {{ statusFilterDotClasses(store.statusFilter()) }}"
+                [class.opacity-50]="!store.statusFilterEnabled()"
+              ></span>
+              <ui-select
+                label="Filtro de Estado"
+                placeholder="Todos los estados"
+                [options]="statusFilterOptions"
+                [value]="store.statusFilter()"
+                [disabled]="!store.statusFilterEnabled()"
+                (selectionChange)="onStatusChange($event)"
+              />
+            </div>
 
             @if (!store.statusFilterEnabled()) {
               <p class="mt-2 text-xs font-medium text-on-surface-muted">
@@ -183,9 +244,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
 
           <!-- Search by name: Accessible native search input within role="search" -->
           <div role="search" class="sm:col-span-2 lg:col-span-2">
-            <label for="search-input" class="block text-xs font-semibold text-on-surface mb-1.5 font-sans">
-              Buscar por nombre
-            </label>
+            <label for="search-input" class="sr-only">Buscar por nombre</label>
             <div class="relative w-full">
               <svg
                 class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-muted"
@@ -201,10 +260,10 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
               <input
                 id="search-input"
                 type="search"
-                placeholder="Escriba para filtrar por nombre..."
+                [placeholder]="searchPlaceholder()"
                 [value]="store.searchInput()"
                 (input)="onSearchInput($event)"
-                class="w-full rounded-xl border border-border-strong bg-surface pl-10 pr-4 py-2.5 text-base sm:text-base text-on-surface placeholder:text-on-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-transparent"
+                class="w-full rounded-xl border border-border-strong bg-surface pl-10 pr-4 py-2 text-sm text-on-surface placeholder:text-on-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-transparent"
               />
             </div>
           </div>
@@ -740,6 +799,7 @@ export class AppExplorer {
   private readonly injector = inject(Injector);
 
   // Configuration options
+  protected readonly statusFilterDotClasses = statusFilterDotClasses;
   protected readonly resourceOptions = RESOURCE_OPTIONS;
   protected readonly resourceSingularLabels = RESOURCE_SINGULAR_LABELS;
   protected readonly statusFilterOptions = STATUS_FILTER_OPTIONS;
@@ -842,6 +902,22 @@ export class AppExplorer {
         return 'Ubicaciones';
       default:
         return 'Explorador';
+    }
+  });
+
+  /**
+   * Placeholder for the search input, contextual to the active resource.
+   */
+  protected readonly searchPlaceholder = computed<string>(() => {
+    switch (this.store.resource()) {
+      case 'character':
+        return 'Buscar personajes…';
+      case 'episode':
+        return 'Buscar episodios…';
+      case 'location':
+        return 'Buscar ubicaciones…';
+      default:
+        return 'Buscar personajes…';
     }
   });
 

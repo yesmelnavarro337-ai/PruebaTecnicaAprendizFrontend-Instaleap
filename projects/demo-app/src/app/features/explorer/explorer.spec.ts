@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NEVER, of, throwError } from 'rxjs';
 import { RickAndMortyApiService } from '../../core/api/rick-and-morty-api.service';
-import { ApiResponse } from '../../core/models/api.model';
+import { ApiResponse, StatusFilter } from '../../core/models/api.model';
 import { Character } from '../../core/models/character.model';
 import { Episode } from '../../core/models/episode.model';
 import { Location } from '../../core/models/location.model';
@@ -201,7 +201,10 @@ describe('AppExplorer Component', () => {
     TestBed.flushEffects();
     fixture.detectChanges();
 
-    const statusSelect = rootEl.querySelectorAll('select')[1] as HTMLSelectElement;
+    const statusSelect = rootEl.querySelector<HTMLSelectElement>('select');
+    if (!statusSelect) {
+      throw new Error('Missing status select');
+    }
     statusSelect.value = 'alive';
     statusSelect.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -412,6 +415,123 @@ describe('AppExplorer Component', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('renders Recurso with native radios and an sr-only legend, changing the store on selection', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const fieldset = rootEl.querySelector('fieldset');
+    const legend = fieldset?.querySelector('legend');
+    const radios = Array.from(
+      rootEl.querySelectorAll<HTMLInputElement>('input[type="radio"][name="resource"]'),
+    );
+    const statusSelect = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('ui-select'),
+    ).find(
+      (select) =>
+        select.querySelector('label')?.textContent?.trim() === 'Filtro de Estado',
+    );
+    const searchRegion = rootEl.querySelector<HTMLElement>('[role="search"]');
+    const controls = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('fieldset, ui-select, [role="search"]'),
+    );
+    const resourceIndex = controls.findIndex((el) => el.tagName === 'FIELDSET');
+    const statusIndex = statusSelect ? controls.indexOf(statusSelect) : -1;
+    const searchIndex = searchRegion ? controls.indexOf(searchRegion) : -1;
+
+    expect(legend?.textContent?.trim()).toBe('Recurso');
+    expect(legend?.classList.contains('sr-only')).toBe(true);
+    expect(radios.length).toBe(3);
+    expect(radios.map((radio) => radio.value)).toEqual([
+      'character',
+      'episode',
+      'location',
+    ]);
+    expect(radios.filter((radio) => radio.checked).length).toBe(1);
+    expect(radios[0]?.checked).toBe(true);
+    for (const radio of radios) {
+      expect(radio.classList.contains('peer')).toBe(true);
+      expect(radio.classList.contains('sr-only')).toBe(true);
+    }
+    expect(resourceIndex).toBeLessThan(statusIndex);
+    expect(statusIndex).toBeLessThan(searchIndex);
+    expect(rootEl.querySelector('[role="tablist"]')).toBeNull();
+
+    radios[1]?.click();
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(component.store.resource()).toBe('episode');
+  });
+
+  it('shows the status filter dot classes for every status and dims it when disabled', () => {
+    const statusDot = (): HTMLElement | null => {
+      const statusSelect = Array.from(
+        rootEl.querySelectorAll<HTMLElement>('ui-select'),
+      ).find(
+        (select) =>
+          select.querySelector('label')?.textContent?.trim() === 'Filtro de Estado',
+      );
+      return (
+        statusSelect?.parentElement?.querySelector<HTMLElement>(
+          'span[aria-hidden="true"]',
+        ) ?? null
+      );
+    };
+
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(statusDot()?.classList.contains('border')).toBe(true);
+    expect(statusDot()?.classList.contains('border-border-strong')).toBe(true);
+    expect(statusDot()?.classList.contains('bg-primary')).toBe(false);
+
+    const statuses: StatusFilter[] = ['alive', 'dead', 'unknown'];
+    for (const status of statuses) {
+      component.store.selectStatus(status);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+      const expected =
+        status === 'alive'
+          ? 'bg-primary'
+          : status === 'dead'
+            ? 'bg-danger-fg'
+            : 'bg-on-surface-muted';
+      expect(statusDot()?.classList.contains(expected)).toBe(true);
+    }
+
+    component.store.selectResource('episode');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(statusDot()?.classList.contains('opacity-50')).toBe(true);
+  });
+
+  it('updates the search placeholder with the selected resource', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const input = rootEl.querySelector<HTMLInputElement>('input[type="search"]');
+    expect(input?.getAttribute('placeholder')).toBe('Buscar personajes…');
+
+    component.store.selectResource('episode');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(input?.getAttribute('placeholder')).toBe('Buscar episodios…');
+
+    component.store.selectResource('location');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(input?.getAttribute('placeholder')).toBe('Buscar ubicaciones…');
   });
 
   it('shows a Reintentar ui-button only while an error is present and retries the failed request', () => {
@@ -816,18 +936,17 @@ describe('AppExplorer Component', () => {
     TestBed.flushEffects();
     fixture.detectChanges();
 
-    const selects = Array.from(rootEl.querySelectorAll('ui-select'));
-    const resourceSelect = selects.find(
-      (select) => select.querySelector('label')?.textContent?.trim() === 'Recurso',
-    );
-    const statusSelect = selects.find(
+    const fieldset = rootEl.querySelector('fieldset');
+    const statusSelect = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('ui-select'),
+    ).find(
       (select) =>
         select.querySelector('label')?.textContent?.trim() === 'Filtro de Estado',
     );
-    const searchRegion = rootEl.querySelector('[role="search"]');
-    const grid = resourceSelect?.closest('.grid');
+    const searchRegion = rootEl.querySelector<HTMLElement>('[role="search"]');
+    const grid = fieldset?.closest('.grid');
 
-    expect(resourceSelect).toBeDefined();
+    expect(fieldset).not.toBeNull();
     expect(statusSelect).toBeDefined();
     expect(searchRegion).not.toBeNull();
     expect(statusSelect?.closest('.grid')).toBe(grid);
@@ -848,15 +967,22 @@ describe('AppExplorer Component', () => {
     fixture.detectChanges();
 
     const controls = Array.from(
-      rootEl.querySelectorAll('select, input[type="search"]'),
+      rootEl.querySelectorAll<HTMLElement>(
+        'input[type="radio"], select, input[type="search"]',
+      ),
     );
     const labels = controls.map(
       (control) =>
-        rootEl.querySelector(`label[for="${control.id}"]`)?.textContent?.trim(),
+        control.closest('label')?.textContent?.trim() ??
+        rootEl
+          .querySelector<HTMLElement>(`label[for="${control.id}"]`)
+          ?.textContent?.trim(),
     );
 
     expect(labels).toEqual([
-      'Recurso',
+      'Personajes',
+      'Episodios',
+      'Ubicaciones',
       'Filtro de Estado',
       'Buscar por nombre',
     ]);

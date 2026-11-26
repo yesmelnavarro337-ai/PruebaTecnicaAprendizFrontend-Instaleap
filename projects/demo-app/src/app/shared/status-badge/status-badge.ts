@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { StatusFilter } from '../../core/models/api.model';
 import { CharacterStatus } from '../../core/models/character.model';
 import { STATUS_LABELS } from '../../features/explorer/resource-config';
 
@@ -29,6 +30,25 @@ const DEFAULT_STYLE: StatusStyle = {
   container: 'bg-surface-muted/60 text-on-surface-muted border-border',
   dot: 'bg-on-surface-muted',
 };
+
+const EMPTY_STATUS_FILTER_DOT_CLASSES =
+  'border border-border-strong text-on-surface-muted';
+
+/**
+ * Dot classes for the status filter, sourced from the same styles of the badge.
+ */
+export function statusFilterDotClasses(filter: StatusFilter | null): string {
+  if (filter === null) {
+    return EMPTY_STATUS_FILTER_DOT_CLASSES;
+  }
+  if (filter === 'alive') {
+    return STATUS_STYLES.Alive.dot;
+  }
+  if (filter === 'dead') {
+    return STATUS_STYLES.Dead.dot;
+  }
+  return STATUS_STYLES.unknown.dot;
+}
 
 /**
  * Single source of truth for status-driven avatar ring colors.
