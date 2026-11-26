@@ -13,6 +13,14 @@ describe('AppExplorer Component', () => {
   let component: AppExplorer;
   let rootEl: HTMLElement;
 
+  const detailDialog = (): HTMLElement | null => rootEl.querySelector('dialog');
+
+  const detailField = (name: string): HTMLElement | undefined =>
+    detailDialog()?.querySelector<HTMLElement>(`[data-field="${name}"]`) ?? undefined;
+
+  const detailFieldText = (name: string): string =>
+    detailField(name)?.textContent?.trim() ?? '';
+
   const findRetryButton = (root: HTMLElement): HTMLButtonElement | undefined =>
     Array.from(root.querySelectorAll('button')).find(
       (button) => button.textContent?.trim() === 'Reintentar',
@@ -944,6 +952,145 @@ describe('AppExplorer Component', () => {
     fixture.detectChanges();
 
     expect(component.activeDetail()).toBeNull();
+  });
+
+  it('shows every character field with links and episode IDs in the detail modal', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const record = {
+      ...mockCharacters.results[0],
+      type: '',
+      origin: {
+        name: 'Earth (C-137)',
+        url: 'https://rickandmortyapi.com/api/location/1',
+      },
+      location: {
+        name: 'Citadel of Ricks',
+        url: 'https://rickandmortyapi.com/api/location/3',
+      },
+      episode: [
+        'https://rickandmortyapi.com/api/episode/1',
+        'https://rickandmortyapi.com/api/episode/25',
+      ],
+    };
+    component.activeDetail.set({ resource: 'character', record });
+    fixture.detectChanges();
+
+    expect(detailFieldText('character-id')).toBe('1');
+    expect(detailFieldText('character-name')).toBe('Rick Sanchez');
+    expect(detailFieldText('character-status')).toBe('Vivo');
+    expect(detailFieldText('character-species')).toBe('Human');
+    expect(detailFieldText('character-type')).toBe('—');
+    expect(detailFieldText('character-gender')).toBe('Masculino');
+    expect(detailFieldText('character-origin')).toContain('Earth (C-137)');
+    expect(detailFieldText('character-location')).toContain('Citadel of Ricks');
+    expect(
+      detailDialog()
+        ?.querySelector<HTMLImageElement>('img[data-field="character-image"]')
+        ?.getAttribute('src'),
+    ).toBe(record.image);
+    expect(detailFieldText('character-episodes')).toContain('2 apariciones');
+    expect(detailFieldText('character-episode-ids')).toContain('1, 25');
+    expect(detailFieldText('character-url')).toContain(record.url);
+    expect(detailFieldText('character-created')).not.toBe('');
+
+    const links = Array.from(
+      detailDialog()?.querySelectorAll<HTMLAnchorElement>('a[data-field-role="link"]') ?? [],
+    );
+    expect(links.length).toBe(3);
+    for (const link of links) {
+      expect(link.target).toBe('_blank');
+      expect(link.rel).toBe('noopener noreferrer');
+    }
+  });
+
+  it('shows every episode field with character IDs in the detail modal', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const record = {
+      ...mockEpisodes.results[0],
+      characters: [
+        'https://rickandmortyapi.com/api/character/1',
+        'https://rickandmortyapi.com/api/character/25',
+      ],
+    };
+    component.activeDetail.set({ resource: 'episode', record });
+    fixture.detectChanges();
+
+    expect(detailFieldText('episode-id')).toBe('1');
+    expect(detailFieldText('episode-name')).toBe('Pilot');
+    expect(detailFieldText('episode-air-date')).toBe('December 2, 2013');
+    expect(detailFieldText('episode-code')).toBe('S01E01');
+    expect(detailFieldText('episode-characters')).toContain('2 personajes');
+    expect(detailFieldText('episode-character-ids')).toContain('1, 25');
+    expect(detailFieldText('episode-url')).toContain(record.url);
+    expect(detailFieldText('episode-created')).not.toBe('');
+
+    const link = detailDialog()?.querySelector<HTMLAnchorElement>(
+      'a[data-field-role="link"]',
+    );
+    expect(link?.target).toBe('_blank');
+    expect(link?.rel).toBe('noopener noreferrer');
+  });
+
+  it('shows every location field with resident IDs in the detail modal', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const record = {
+      ...mockLocations.results[0],
+      residents: [
+        'https://rickandmortyapi.com/api/character/1',
+        'https://rickandmortyapi.com/api/character/25',
+      ],
+      url: 'https://rickandmortyapi.com/api/location/1',
+    };
+    component.activeDetail.set({ resource: 'location', record });
+    fixture.detectChanges();
+
+    expect(detailFieldText('location-id')).toBe('1');
+    expect(detailFieldText('location-name')).toBe('Earth (C-137)');
+    expect(detailFieldText('location-type')).toBe('Planet');
+    expect(detailFieldText('location-dimension')).toBe('Dimension C-137');
+    expect(detailFieldText('location-residents')).toContain('2 residentes');
+    expect(detailFieldText('location-resident-ids')).toContain('1, 25');
+    expect(detailFieldText('location-url')).toContain(record.url);
+    expect(detailFieldText('location-created')).not.toBe('');
+
+    const link = detailDialog()?.querySelector<HTMLAnchorElement>(
+      'a[data-field-role="link"]',
+    );
+    expect(link?.target).toBe('_blank');
+    expect(link?.rel).toBe('noopener noreferrer');
+  });
+
+  it('renders dashes for empty fields and no links for empty URLs', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    component.activeDetail.set({
+      resource: 'location',
+      record: {
+        ...mockLocations.results[0],
+        type: '',
+        dimension: '',
+        created: '',
+      },
+    });
+    fixture.detectChanges();
+
+    expect(detailFieldText('location-type')).toBe('—');
+    expect(detailFieldText('location-dimension')).toBe('—');
+    expect(detailFieldText('location-created')).toBe('—');
+    expect(
+      detailDialog()?.querySelector('a[data-field-role="link"]') ?? null,
+    ).toBeNull();
   });
 
   it('"delete" action opens confirmation modal and confirming removes record locally and shows summary', () => {

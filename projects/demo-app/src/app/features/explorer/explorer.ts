@@ -24,6 +24,7 @@ import { Character, CharacterStatus } from '../../core/models/character.model';
 import { Episode } from '../../core/models/episode.model';
 import { Location } from '../../core/models/location.model';
 import { ResourceType } from '../../core/models/api.model';
+import { idFromUrl } from '../../core/utils/resource-id';
 import { AppModal } from '../../shared/modal/modal';
 import { ResourceIcon } from '../../shared/resource-icon/resource-icon';
 import {
@@ -592,6 +593,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                 @case ('character') {
                   <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
                     <img
+                      data-field="character-image"
                       [src]="detail.record.image"
                       [alt]="detail.record.name"
                       [class]="ringClassesFor(detail.record.status)"
@@ -599,68 +601,164 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                     />
                     <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
                       <dt class="font-bold text-on-surface">ID:</dt>
-                      <dd class="text-on-surface-muted">{{ detail.record.id }}</dd>
+                      <dd data-field="character-id" class="text-on-surface-muted">{{ detail.record.id }}</dd>
+
+                      <dt class="font-bold text-on-surface">Nombre:</dt>
+                      <dd data-field="character-name" class="text-on-surface-muted">{{ detail.record.name }}</dd>
 
                       <dt class="font-bold text-on-surface">Estado:</dt>
-                      <dd class="text-on-surface-muted">{{ translateStatus(detail.record.status) }}</dd>
+                      <dd data-field="character-status" class="text-on-surface-muted">{{ translateStatus(detail.record.status) }}</dd>
 
                       <dt class="font-bold text-on-surface">Especie:</dt>
-                      <dd class="text-on-surface-muted">{{ detail.record.species || '—' }}</dd>
-
-                      <dt class="font-bold text-on-surface">Género:</dt>
-                      <dd class="text-on-surface-muted">{{ translateGender(detail.record.gender) }}</dd>
+                      <dd data-field="character-species" class="text-on-surface-muted">{{ detail.record.species || '—' }}</dd>
 
                       <dt class="font-bold text-on-surface">Tipo:</dt>
-                      <dd class="text-on-surface-muted">{{ detail.record.type || '—' }}</dd>
+                      <dd data-field="character-type" class="text-on-surface-muted">{{ detail.record.type || '—' }}</dd>
+
+                      <dt class="font-bold text-on-surface">Género:</dt>
+                      <dd data-field="character-gender" class="text-on-surface-muted">{{ translateGender(detail.record.gender) }}</dd>
 
                       <dt class="font-bold text-on-surface">Origen:</dt>
-                      <dd class="text-on-surface-muted">{{ detail.record.origin.name || '—' }}</dd>
+                      <dd data-field="character-origin" class="text-on-surface-muted">
+                        @if (detail.record.origin.url !== '') {
+                          <a
+                            data-field-role="link"
+                            [href]="detail.record.origin.url"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
+                          >{{ detail.record.origin.name || '—' }}</a>
+                        } @else {
+                          {{ detail.record.origin.name || '—' }}
+                        }
+                      </dd>
 
                       <dt class="font-bold text-on-surface">Ubicación:</dt>
-                      <dd class="text-on-surface-muted">{{ detail.record.location.name || '—' }}</dd>
+                      <dd data-field="character-location" class="text-on-surface-muted">
+                        @if (detail.record.location.url !== '') {
+                          <a
+                            data-field-role="link"
+                            [href]="detail.record.location.url"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
+                          >{{ detail.record.location.name || '—' }}</a>
+                        } @else {
+                          {{ detail.record.location.name || '—' }}
+                        }
+                      </dd>
 
                       <dt class="font-bold text-on-surface">Episodios:</dt>
-                      <dd class="text-on-surface-muted">{{ detail.record.episode.length }} apariciones</dd>
+                      <dd data-field="character-episodes" class="text-on-surface-muted">
+                        {{ detail.record.episode.length }} apariciones
+                        <details class="text-xs">
+                          <summary class="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">Ver IDs</summary>
+                          <span data-field="character-episode-ids" class="font-mono">{{ detailIds(detail.record.episode).join(', ') }}</span>
+                        </details>
+                      </dd>
+
+                      <dt class="font-bold text-on-surface">URL:</dt>
+                      <dd data-field="character-url" class="text-on-surface-muted">
+                        @if (detail.record.url !== '') {
+                          <a
+                            data-field-role="link"
+                            [href]="detail.record.url"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
+                          >{{ detail.record.url }}</a>
+                        } @else {
+                          —
+                        }
+                      </dd>
 
                       <dt class="font-bold text-on-surface">Fecha creación:</dt>
-                      <dd class="text-on-surface-muted">{{ formatDate(detail.record.created) }}</dd>
+                      <dd data-field="character-created" class="text-on-surface-muted">{{ formatDate(detail.record.created) }}</dd>
                     </dl>
                   </div>
                 }
                 @case ('episode') {
                   <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
                     <dt class="font-bold text-on-surface">ID:</dt>
-                    <dd class="text-on-surface-muted">{{ detail.record.id }}</dd>
+                    <dd data-field="episode-id" class="text-on-surface-muted">{{ detail.record.id }}</dd>
+
+                    <dt class="font-bold text-on-surface">Nombre:</dt>
+                    <dd data-field="episode-name" class="text-on-surface-muted">{{ detail.record.name }}</dd>
 
                     <dt class="font-bold text-on-surface">Código Episodio:</dt>
-                    <dd class="text-on-surface-muted">{{ detail.record.episode }}</dd>
+                    <dd data-field="episode-code" class="text-on-surface-muted">{{ detail.record.episode }}</dd>
 
                     <dt class="font-bold text-on-surface">Fecha de emisión:</dt>
-                    <dd class="text-on-surface-muted">{{ detail.record.air_date }}</dd>
+                    <dd data-field="episode-air-date" class="text-on-surface-muted">{{ detail.record.air_date || '—' }}</dd>
 
                     <dt class="font-bold text-on-surface">Personajes:</dt>
-                    <dd class="text-on-surface-muted">{{ detail.record.characters.length }} personajes</dd>
+                    <dd data-field="episode-characters" class="text-on-surface-muted">
+                      {{ detail.record.characters.length }} personajes
+                      <details class="text-xs">
+                        <summary class="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">Ver IDs</summary>
+                        <span data-field="episode-character-ids" class="font-mono">{{ detailIds(detail.record.characters).join(', ') }}</span>
+                      </details>
+                    </dd>
+
+                    <dt class="font-bold text-on-surface">URL:</dt>
+                    <dd data-field="episode-url" class="text-on-surface-muted">
+                      @if (detail.record.url !== '') {
+                        <a
+                          data-field-role="link"
+                          [href]="detail.record.url"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
+                        >{{ detail.record.url }}</a>
+                      } @else {
+                        —
+                      }
+                    </dd>
 
                     <dt class="font-bold text-on-surface">Fecha creación:</dt>
-                    <dd class="text-on-surface-muted">{{ formatDate(detail.record.created) }}</dd>
+                    <dd data-field="episode-created" class="text-on-surface-muted">{{ formatDate(detail.record.created) }}</dd>
                   </dl>
                 }
                 @case ('location') {
                   <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
                     <dt class="font-bold text-on-surface">ID:</dt>
-                    <dd class="text-on-surface-muted">{{ detail.record.id }}</dd>
+                    <dd data-field="location-id" class="text-on-surface-muted">{{ detail.record.id }}</dd>
+
+                    <dt class="font-bold text-on-surface">Nombre:</dt>
+                    <dd data-field="location-name" class="text-on-surface-muted">{{ detail.record.name }}</dd>
 
                     <dt class="font-bold text-on-surface">Tipo:</dt>
-                    <dd class="text-on-surface-muted">{{ detail.record.type || '—' }}</dd>
+                    <dd data-field="location-type" class="text-on-surface-muted">{{ detail.record.type || '—' }}</dd>
 
                     <dt class="font-bold text-on-surface">Dimensión:</dt>
-                    <dd class="text-on-surface-muted">{{ detail.record.dimension || '—' }}</dd>
+                    <dd data-field="location-dimension" class="text-on-surface-muted">{{ detail.record.dimension || '—' }}</dd>
 
                     <dt class="font-bold text-on-surface">Residentes:</dt>
-                    <dd class="text-on-surface-muted">{{ detail.record.residents.length }} residentes</dd>
+                    <dd data-field="location-residents" class="text-on-surface-muted">
+                      {{ detail.record.residents.length }} residentes
+                      <details class="text-xs">
+                        <summary class="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">Ver IDs</summary>
+                        <span data-field="location-resident-ids" class="font-mono">{{ detailIds(detail.record.residents).join(', ') }}</span>
+                      </details>
+                    </dd>
+
+                    <dt class="font-bold text-on-surface">URL:</dt>
+                    <dd data-field="location-url" class="text-on-surface-muted">
+                      @if (detail.record.url !== '') {
+                        <a
+                          data-field-role="link"
+                          [href]="detail.record.url"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
+                        >{{ detail.record.url }}</a>
+                      } @else {
+                        —
+                      }
+                    </dd>
 
                     <dt class="font-bold text-on-surface">Fecha creación:</dt>
-                    <dd class="text-on-surface-muted">{{ formatDate(detail.record.created) }}</dd>
+                    <dd data-field="location-created" class="text-on-surface-muted">{{ formatDate(detail.record.created) }}</dd>
                   </dl>
                 }
               }
@@ -807,6 +905,12 @@ export class AppExplorer {
 
   protected ringClassesFor(status: CharacterStatus | string): string {
     return statusRingClasses(status);
+  }
+
+  protected detailIds(urls: readonly string[]): readonly string[] {
+    return urls
+      .map((url) => idFromUrl(url))
+      .filter((id): id is string => id !== null);
   }
 
   protected translateGender(gender: string): string {
