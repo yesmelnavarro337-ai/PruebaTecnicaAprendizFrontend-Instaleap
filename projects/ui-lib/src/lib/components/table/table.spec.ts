@@ -1,4 +1,4 @@
-import { Component, computed, signal, TemplateRef, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, signal, TemplateRef, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { UiTable } from './table';
 import { TableAction, TableColumn } from './table.models';
@@ -22,6 +22,7 @@ interface Product {
 
 @Component({
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [UiTable],
   template: `
     <ui-table
@@ -61,6 +62,7 @@ class PersonTestHostComponent {
 
 @Component({
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [UiTable],
   template: `
     <ui-table
@@ -302,6 +304,7 @@ describe('UiTable', () => {
   describe('Custom cell templates', () => {
     @Component({
       standalone: true,
+      changeDetection: ChangeDetectionStrategy.OnPush,
       imports: [UiTable],
       template: `
         <ng-template #nameTpl let-person>
