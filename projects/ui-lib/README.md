@@ -15,6 +15,12 @@ Los requisitos derivan de `peerDependencies` en `projects/ui-lib/package.json`:
 > [!NOTE]
 > El entorno de desarrollo usa Node.js v24.16.0 y npm 11.13.0 (ver DEVELOPMENT_LOG.md). La versión mínima la define `engines` en node_modules/@angular/core/package.json.
 
+### Instalación
+
+- **Dentro de este monorepo** no hace falta instalar nada: el `tsconfig.json` raíz mapea `@instaleap/ui-lib` a `projects/ui-lib/src/public-api.ts`.
+- **Empaquetado:** `npx ng build ui-lib` genera `dist/ui-lib` (`fesm2022/instaleap-ui-lib.mjs`, `types/instaleap-ui-lib.d.ts`, `tailwind-preset.cjs`, `README.md` y `package.json`). Con `npm pack --dry-run` dentro de `dist/ui-lib` se ven 6 archivos (19,4 kB).
+- **Instalación como paquete:** `npm install @instaleap/ui-lib` solo funcionará si se publica; hoy **no está publicado** (ver §5). Para probarlo en otro proyecto se puede generar un tarball con `npm pack` en `dist/ui-lib` e instalarlo con `npm install ./instaleap-ui-lib-0.0.1.tgz`. Esa instalación en un proyecto externo no se ha probado todavía.
+
 ### Importación de Componentes
 Los 4 componentes principales son **Standalone** y deben importarse directamente en los metadatos `imports` de sus componentes consumidores:
 
@@ -96,6 +102,19 @@ Todos los valores provienen directamente de `projects/ui-lib/tailwind-preset.cjs
 ## 3. Catálogo de Componentes y API de Signals
 
 Todos los componentes están desarrollados usando **Angular Signals** (`input`, `input.required`, `output`, `model`), detección de cambios `OnPush` estricta y tipado fuerte (cero `any`).
+
+---
+
+### Matriz de estados por componente
+
+| Componente | Normal | Deshabilitado | Cargando | Error | Vacío |
+|---|---|---|---|---|---|
+| `UiButton` | Emite `clicked` | No emite `clicked` | Spinner SVG; no emite `clicked` | — | — |
+| `UiCard` | Título, subtítulo opcional y contenido proyectado | — | — | — | — |
+| `UiSelect` | Opciones nativas; el *placeholder* se muestra si `value` es `null` | `<select>` nativo deshabilitado | Deshabilitado, `aria-busy` y spinner en lugar del chevrón | — (no incluye estado de error) | Solo el *placeholder* si `options` está vacío |
+| `UiTable` | Filas con acciones Ver y Eliminar | — | 5 filas *skeleton* con `animate-pulse`, `aria-busy` y texto `sr-only` | Panel con `role="alert"` y `errorMessage` | `emptyMessage` con icono SVG |
+
+Prioridad de estados en `UiTable`: **cargando > error > vacío > datos**. El encabezado de la tabla (`<thead>`) permanece visible en todos los estados.
 
 ---
 
@@ -310,3 +329,14 @@ npx ng build ui-lib
 # Ejecutar las pruebas unitarias de la librería con Vitest
 npx ng test ui-lib --watch=false
 ```
+
+---
+
+## 5. Notas de diseño y estado de publicación
+
+- **Prefijo:** los componentes usan el prefijo `ui-` (`ui-button`, `ui-card`, `ui-select`, `ui-table`); la aplicación de ejemplo usa `app-`.
+- **Extensión aditiva de `TableColumn<T>`:** además de `key` y `header`, admite `cell?: TemplateRef<{ readonly $implicit: T }>` para celdas personalizadas. Es opcional y no cambia el contrato base de `UiTable` (`columns`, `rows`, `loading`, `emptyMessage`, `errorMessage`, `actionTriggered`); sin `cell` se usa el texto formateado por defecto (`null`, `undefined`, objetos y arreglos se muestran como «—»). Los tipos del modelo son `readonly`.
+- **Tabla responsive:** el contenedor de `UiTable` tiene `overflow-x-auto`, así que en pantallas estrechas la tabla se desplaza dentro de su caja, no la página.
+- **Genéricos:** `UiTable<T extends object>` valida las claves de las columnas con `keyof T & string`.
+- **Sin dependencias del dominio:** la librería no conoce la API de Rick and Morty; solo exporta `UiButton`, `UiCard`, `UiSelect`, `UiTable` y sus tipos.
+- **Publicación:** el paquete se genera y se empaqueta correctamente, pero **no está publicado**. El nombre `@instaleap/ui-lib` lo pide el enunciado y su scope no corresponde al usuario de GitHub del autor, así que no se publicó. Los pasos para hacerlo bajo un scope propio (GitHub Packages o npm) están en el [README raíz](../../README.md#9-publicación-del-paquete-y-storybook-estado).
