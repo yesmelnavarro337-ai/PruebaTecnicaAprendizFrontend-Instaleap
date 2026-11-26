@@ -467,6 +467,25 @@ describe('AppExplorer Component', () => {
     expect(component.store.resource()).toBe('episode');
   });
 
+  it('renders exactly six shared resource icons between counter cards and the selector', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const icons = rootEl.querySelectorAll<HTMLElement>('app-resource-icon');
+    const cards = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('[aria-label="Totales de la API"] > div'),
+    );
+    const fieldset = rootEl.querySelector('fieldset');
+
+    expect(icons.length).toBe(6);
+    expect(cards.length).toBe(3);
+    for (const card of cards) {
+      expect(card.querySelectorAll('app-resource-icon').length).toBe(1);
+    }
+    expect(fieldset?.querySelectorAll('app-resource-icon').length).toBe(3);
+  });
+
   it('shows the status filter dot classes for every status and dims it when disabled', () => {
     const statusDot = (): HTMLElement | null => {
       const statusSelect = Array.from(

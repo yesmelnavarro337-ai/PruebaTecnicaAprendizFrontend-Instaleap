@@ -25,6 +25,7 @@ import { Episode } from '../../core/models/episode.model';
 import { Location } from '../../core/models/location.model';
 import { ResourceType } from '../../core/models/api.model';
 import { AppModal } from '../../shared/modal/modal';
+import { ResourceIcon } from '../../shared/resource-icon/resource-icon';
 import {
   StatusBadge,
   statusFilterDotClasses,
@@ -91,58 +92,27 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ExplorerStore],
-  imports: [UiSelect, UiTable, UiCard, UiButton, AppModal, StatusBadge],
+  imports: [UiSelect, UiTable, UiCard, UiButton, AppModal, StatusBadge, ResourceIcon],
   template: `
     <div class="space-y-6">
       <!-- Global API totals: shown just below the hero subtitle -->
       <div class="flex flex-wrap justify-center gap-3" role="group" aria-label="Totales de la API">
         <div class="flex items-start gap-3 rounded-xl border border-border bg-surface-muted/60 px-4 py-3">
-          <svg
-            class="h-4 w-4 shrink-0 text-primary"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke-width="2"
-            stroke="currentColor"
-            aria-hidden="true"
-          >
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.25a7.5 7.5 0 0 1 15 0" />
-          </svg>
+          <app-resource-icon [resource]="'character'" />
           <div class="flex flex-col">
             <span class="font-display text-2xl text-on-surface">{{ store.counts().character !== null ? store.counts().character : '—' }}</span>
             <span class="text-xs uppercase tracking-wide text-on-surface-muted">Personajes</span>
           </div>
         </div>
         <div class="flex items-start gap-3 rounded-xl border border-border bg-surface-muted/60 px-4 py-3">
-          <svg
-            class="h-4 w-4 shrink-0 text-primary"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke-width="2"
-            stroke="currentColor"
-            aria-hidden="true"
-          >
-            <rect x="3" y="5.25" width="18" height="13.5" rx="2.25" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9h18M8.25 5.25 10.5 9m5.25-3.75L18 9" />
-          </svg>
+          <app-resource-icon [resource]="'episode'" />
           <div class="flex flex-col">
             <span class="font-display text-2xl text-on-surface">{{ store.counts().episode !== null ? store.counts().episode : '—' }}</span>
             <span class="text-xs uppercase tracking-wide text-on-surface-muted">Episodios</span>
           </div>
         </div>
         <div class="flex items-start gap-3 rounded-xl border border-border bg-surface-muted/60 px-4 py-3">
-          <svg
-            class="h-4 w-4 shrink-0 text-primary"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke-width="2"
-            stroke="currentColor"
-            aria-hidden="true"
-          >
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM12 21s6.75-5.25 6.75-10.5a6.75 6.75 0 1 0-13.5 0C5.25 15.75 12 21 12 21Z" />
-          </svg>
+          <app-resource-icon [resource]="'location'" />
           <div class="flex flex-col">
             <span class="font-display text-2xl text-on-surface">{{ store.counts().location !== null ? store.counts().location : '—' }}</span>
             <span class="text-xs uppercase tracking-wide text-on-surface-muted">Ubicaciones</span>
@@ -170,44 +140,13 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                   <span class="flex items-center gap-2 rounded-lg border border-border bg-surface-muted/60 px-3 py-2 text-sm font-semibold text-on-surface-muted transition-colors peer-checked:border-transparent peer-checked:bg-gradient-to-r peer-checked:from-primary peer-checked:to-accent peer-checked:text-on-primary peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
                     @switch (option.value) {
                       @case ('character') {
-                        <svg
-                          class="h-4 w-4 shrink-0"
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke-width="2"
-                          stroke="currentColor"
-                          aria-hidden="true"
-                        >
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.25a7.5 7.5 0 0 1 15 0" />
-                        </svg>
+                        <app-resource-icon [resource]="'character'" />
                       }
                       @case ('episode') {
-                        <svg
-                          class="h-4 w-4 shrink-0"
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke-width="2"
-                          stroke="currentColor"
-                          aria-hidden="true"
-                        >
-                          <rect x="3" y="5.25" width="18" height="13.5" rx="2.25" />
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M3 9h18M8.25 5.25 10.5 9m5.25-3.75L18 9" />
-                        </svg>
+                        <app-resource-icon [resource]="'episode'" />
                       }
                       @case ('location') {
-                        <svg
-                          class="h-4 w-4 shrink-0"
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke-width="2"
-                          stroke="currentColor"
-                          aria-hidden="true"
-                        >
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM12 21s6.75-5.25 6.75-10.5a6.75 6.75 0 1 0-13.5 0C5.25 15.75 12 21 12 21Z" />
-                        </svg>
+                        <app-resource-icon [resource]="'location'" />
                       }
                     }
                     <span>{{ option.label }}</span>
