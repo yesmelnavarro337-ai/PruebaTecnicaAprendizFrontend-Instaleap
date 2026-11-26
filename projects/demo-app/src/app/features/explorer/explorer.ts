@@ -213,7 +213,11 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
             <span class="font-mono text-xs font-semibold tracking-wider text-accent uppercase">
               RESULTADOS DE EXPLORACIÓN
             </span>
-            <h2 class="text-base sm:text-lg font-bold text-on-surface font-sans">
+            <h2
+              #resultsHeading
+              tabindex="-1"
+              class="text-base sm:text-lg font-bold text-on-surface font-sans"
+            >
               {{ currentResourceTitle() }}
               @if (!store.loading() && !store.error()) {
                 <span class="text-sm font-semibold text-primary">{{ store.totalCount() }}</span><span class="sr-only"> resultados</span>
@@ -446,7 +450,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
               label="Reintentar"
               variant="secondary"
               size="sm"
-              (clicked)="store.retry()"
+              (clicked)="onRetry()"
             />
           </div>
         }
@@ -730,6 +734,7 @@ export class AppExplorer {
   readonly eventLog = signal<readonly ExplorerEventLogEntry[]>([]);
   readonly prevBtnWrapper = viewChild<ElementRef<HTMLElement>>('prevBtnWrapper');
   readonly nextBtnWrapper = viewChild<ElementRef<HTMLElement>>('nextBtnWrapper');
+  readonly resultsHeading = viewChild<ElementRef<HTMLElement>>('resultsHeading');
   private nextLogId = 1;
   private toastTimerId: ReturnType<typeof setTimeout> | null = null;
   private toastDeadline = 0;
@@ -830,6 +835,16 @@ export class AppExplorer {
     if (target) {
       this.store.setSearch(target.value);
     }
+  }
+
+  onRetry(): void {
+    this.store.retry();
+    afterNextRender(
+      () => {
+        this.resultsHeading()?.nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   onPrevPage(): void {

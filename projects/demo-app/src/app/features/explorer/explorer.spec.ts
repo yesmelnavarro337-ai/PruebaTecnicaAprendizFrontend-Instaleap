@@ -12,6 +12,17 @@ describe('AppExplorer Component', () => {
   let fixture: ComponentFixture<AppExplorer>;
   let component: AppExplorer;
   let rootEl: HTMLElement;
+
+  const findRetryButton = (root: HTMLElement): HTMLButtonElement | undefined =>
+    Array.from(root.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Reintentar',
+    );
+
+  const resultsSectionFor = (root: HTMLElement): HTMLElement | undefined =>
+    Array.from(root.querySelectorAll('h2'))
+      .find((heading) => heading.textContent?.includes('Personajes'))
+      ?.closest('section') ?? undefined;
+
   let mockApiService: {
     getCharacters: ReturnType<typeof vi.fn>;
     getEpisodes: ReturnType<typeof vi.fn>;
@@ -274,6 +285,86 @@ describe('AppExplorer Component', () => {
 
     expect(mockApiService.getCharacters.mock.calls.length).toBe(callsBeforeClick + 1);
     expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ page: 1 });
+  });
+
+  it('keeps keyboard focus inside results after a successful retry', () => {
+    mockApiService.getCharacters.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 500,
+            statusText: 'Internal Server Error',
+          }),
+      ),
+    );
+
+    const retryFixture = TestBed.createComponent(AppExplorer);
+    retryFixture.detectChanges();
+    TestBed.flushEffects();
+    retryFixture.detectChanges();
+    const retryRoot: HTMLElement = retryFixture.nativeElement;
+
+    const retryButton = findRetryButton(retryRoot);
+    const resultsSection = resultsSectionFor(retryRoot);
+    expect(retryButton).toBeDefined();
+    expect(resultsSection).not.toBeUndefined();
+    retryButton?.focus();
+    expect(document.activeElement).toBe(retryButton);
+
+    mockApiService.getCharacters.mockReturnValue(of(mockCharacters));
+    retryButton?.click();
+    TestBed.flushEffects();
+    retryFixture.detectChanges();
+    TestBed.flushEffects();
+    retryFixture.detectChanges();
+
+    expect(findRetryButton(retryRoot)).toBeUndefined();
+    expect(document.activeElement).not.toBe(document.body);
+    expect(resultsSection?.contains(document.activeElement)).toBe(true);
+  });
+
+  it('keeps keyboard focus inside results when retry fails again', () => {
+    mockApiService.getCharacters.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 500,
+            statusText: 'Internal Server Error',
+          }),
+      ),
+    );
+
+    const retryFixture = TestBed.createComponent(AppExplorer);
+    retryFixture.detectChanges();
+    TestBed.flushEffects();
+    retryFixture.detectChanges();
+    const retryRoot: HTMLElement = retryFixture.nativeElement;
+
+    const retryButton = findRetryButton(retryRoot);
+    const resultsSection = resultsSectionFor(retryRoot);
+    expect(retryButton).toBeDefined();
+    expect(resultsSection).not.toBeUndefined();
+    retryButton?.focus();
+    expect(document.activeElement).toBe(retryButton);
+
+    mockApiService.getCharacters.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 500,
+            statusText: 'Internal Server Error',
+          }),
+      ),
+    );
+    retryButton?.click();
+    TestBed.flushEffects();
+    retryFixture.detectChanges();
+    TestBed.flushEffects();
+    retryFixture.detectChanges();
+
+    expect(findRetryButton(retryRoot)).toBeDefined();
+    expect(document.activeElement).not.toBe(document.body);
+    expect(resultsSection?.contains(document.activeElement)).toBe(true);
   });
 
   it('"view" action opens modal displaying all resource fields and close button closes it', () => {
