@@ -643,6 +643,71 @@ describe('AppExplorer Component', () => {
     expect(component.activeToast()).toBeNull();
   });
 
+  it('places Recurso, Filtro de Estado and Buscar por nombre in one grid container', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const selects = Array.from(rootEl.querySelectorAll('ui-select'));
+    const resourceSelect = selects.find(
+      (select) => select.querySelector('label')?.textContent?.trim() === 'Recurso',
+    );
+    const statusSelect = selects.find(
+      (select) =>
+        select.querySelector('label')?.textContent?.trim() === 'Filtro de Estado',
+    );
+    const searchRegion = rootEl.querySelector('[role="search"]');
+    const grid = resourceSelect?.closest('.grid');
+
+    expect(resourceSelect).toBeDefined();
+    expect(statusSelect).toBeDefined();
+    expect(searchRegion).not.toBeNull();
+    expect(statusSelect?.closest('.grid')).toBe(grid);
+    expect(searchRegion?.closest('.grid')).toBe(grid);
+    expect(grid?.classList.contains('grid')).toBe(true);
+    expect(grid?.classList.contains('grid-cols-1')).toBe(true);
+    expect(grid?.classList.contains('gap-3')).toBe(true);
+    expect(grid?.classList.contains('sm:grid-cols-2')).toBe(true);
+    expect(grid?.classList.contains('lg:grid-cols-4')).toBe(true);
+    expect(grid?.classList.contains('items-end')).toBe(true);
+    expect(searchRegion?.classList.contains('sm:col-span-2')).toBe(true);
+    expect(searchRegion?.classList.contains('lg:col-span-2')).toBe(true);
+  });
+
+  it('focuses Recurso, Filtro de Estado and Buscar por nombre in DOM order', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const controls = Array.from(
+      rootEl.querySelectorAll('select, input[type="search"]'),
+    );
+    const labels = controls.map(
+      (control) =>
+        rootEl.querySelector(`label[for="${control.id}"]`)?.textContent?.trim(),
+    );
+
+    expect(labels).toEqual([
+      'Recurso',
+      'Filtro de Estado',
+      'Buscar por nombre',
+    ]);
+  });
+
+  it('shows an aria-hidden magnifier inside the search field', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const searchRegion = rootEl.querySelector('[role="search"]');
+    const magnifier = searchRegion?.querySelector('svg[aria-hidden="true"]');
+    const input = searchRegion?.querySelector('input[type="search"]');
+
+    expect(magnifier).not.toBeNull();
+    expect(magnifier?.getAttribute('aria-hidden')).toBe('true');
+    expect(input?.classList.contains('pl-10')).toBe(true);
+  });
+
   it('renders native search input inside role="search" and displays contextual empty message when no results found', () => {
     vi.useFakeTimers();
     try {

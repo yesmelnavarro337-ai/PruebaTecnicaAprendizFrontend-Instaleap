@@ -95,7 +95,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
     <div class="space-y-6">
       <!-- Controls bar: glass panel with alpha >= 0.92, backdrop blur and strong border -->
       <section class="rounded-2xl border border-border bg-surface-muted/[0.92] p-5 sm:p-6 shadow-2xl backdrop-blur-xl">
-        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
           <!-- Resource selection -->
           <div>
             <ui-select
@@ -124,22 +124,33 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
               </p>
             }
           </div>
-        </div>
 
-        <!-- Search by name: Accessible native search input within role="search" -->
-        <div role="search" class="mt-5 border-t border-border/60 pt-4">
-          <label for="search-input" class="block text-xs font-semibold text-on-surface mb-1.5 font-sans">
-            Buscar por nombre
-          </label>
-          <div class="relative w-full">
-            <input
-              id="search-input"
-              type="search"
-              placeholder="Escriba para filtrar por nombre..."
-              [value]="store.searchInput()"
-              (input)="onSearchInput($event)"
-              class="w-full rounded-xl border border-border-strong bg-surface px-4 py-2.5 text-base sm:text-base text-on-surface placeholder:text-on-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-transparent"
-            />
+          <!-- Search by name: Accessible native search input within role="search" -->
+          <div role="search" class="sm:col-span-2 lg:col-span-2">
+            <label for="search-input" class="block text-xs font-semibold text-on-surface mb-1.5 font-sans">
+              Buscar por nombre
+            </label>
+            <div class="relative w-full">
+              <svg
+                class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-muted"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke-width="2"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" d="m20.25 20.25-4.7-4.7m2.45-6.05a8.25 8.25 0 1 1-16.5 0 8.25 8.25 0 0 1 16.5 0Z" />
+              </svg>
+              <input
+                id="search-input"
+                type="search"
+                placeholder="Escriba para filtrar por nombre..."
+                [value]="store.searchInput()"
+                (input)="onSearchInput($event)"
+                class="w-full rounded-xl border border-border-strong bg-surface pl-10 pr-4 py-2.5 text-base sm:text-base text-on-surface placeholder:text-on-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-transparent"
+              />
+            </div>
           </div>
         </div>
 
