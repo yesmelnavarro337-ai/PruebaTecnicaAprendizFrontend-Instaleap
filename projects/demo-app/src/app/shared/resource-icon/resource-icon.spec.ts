@@ -1,10 +1,11 @@
-import { Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ResourceType } from '../../core/models/api.model';
 import { ResourceIcon } from './resource-icon';
 
 @Component({
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ResourceIcon],
   template: `<app-resource-icon [resource]="resource()" />`,
 })
