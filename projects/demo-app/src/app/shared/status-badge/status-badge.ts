@@ -32,7 +32,7 @@ const DEFAULT_STYLE: StatusStyle = {
 };
 
 const EMPTY_STATUS_FILTER_DOT_CLASSES =
-  'border border-border-strong text-on-surface-muted';
+  'border border-on-surface-muted text-on-surface-muted';
 
 /**
  * Dot classes for the status filter, sourced from the same styles of the badge.

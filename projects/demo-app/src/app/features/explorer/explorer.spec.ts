@@ -486,6 +486,74 @@ describe('AppExplorer Component', () => {
     expect(fieldset?.querySelectorAll('app-resource-icon').length).toBe(3);
   });
 
+  it('uses the same solid active class set on the selected resource segment and the view button', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const activeSegment = rootEl.querySelector<HTMLElement>(
+      'input[type="radio"]:checked + span',
+    );
+    const activeButton = rootEl.querySelector<HTMLElement>(
+      'button[aria-pressed="true"]',
+    );
+
+    for (const className of ['bg-primary', 'text-on-primary', 'shadow']) {
+      expect(activeSegment?.classList.contains(className)).toBe(true);
+      expect(activeButton?.classList.contains(className)).toBe(true);
+    }
+    expect(activeSegment?.className).not.toContain('gradient');
+  });
+
+  it('keeps every resource segment without truncation or clipped text', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const segments = Array.from(
+      rootEl.querySelectorAll<HTMLInputElement>('input[type="radio"][name="resource"]'),
+    ).map((radio) => radio.parentElement);
+
+    expect(segments.length).toBe(3);
+    for (const segment of segments) {
+      expect(segment?.classList.contains('truncate')).toBe(false);
+      expect(segment?.classList.contains('overflow-hidden')).toBe(false);
+      expect(segment?.classList.contains('whitespace-nowrap')).toBe(true);
+    }
+  });
+
+  it('places the status dot after the select with z-10 so it stays visible', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const statusSelect = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('ui-select'),
+    ).find(
+      (select) =>
+        select.querySelector('label')?.textContent?.trim() === 'Filtro de Estado',
+    );
+    const dot = statusSelect?.parentElement?.querySelector<HTMLElement>(
+      'span[aria-hidden="true"]',
+    );
+
+    expect(statusSelect?.nextElementSibling).toBe(dot);
+    expect(dot?.classList.contains('z-10')).toBe(true);
+  });
+
+  it('uses a responsive flex filter bar without a four-column grid', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const filterBar = rootEl.querySelector('fieldset')?.parentElement;
+
+    expect(filterBar?.classList.contains('flex')).toBe(true);
+    expect(filterBar?.classList.contains('flex-col')).toBe(true);
+    expect(filterBar?.classList.contains('lg:flex-row')).toBe(true);
+    expect(filterBar?.classList.contains('grid-cols-4')).toBe(false);
+  });
+
   it('shows the status filter dot classes for every status and dims it when disabled', () => {
     const statusDot = (): HTMLElement | null => {
       const statusSelect = Array.from(
@@ -506,7 +574,7 @@ describe('AppExplorer Component', () => {
     fixture.detectChanges();
 
     expect(statusDot()?.classList.contains('border')).toBe(true);
-    expect(statusDot()?.classList.contains('border-border-strong')).toBe(true);
+    expect(statusDot()?.classList.contains('border-on-surface-muted')).toBe(true);
     expect(statusDot()?.classList.contains('bg-primary')).toBe(false);
 
     const statuses: StatusFilter[] = ['alive', 'dead', 'unknown'];
@@ -950,7 +1018,7 @@ describe('AppExplorer Component', () => {
     expect(component.activeToast()).toBeNull();
   });
 
-  it('places Recurso, Filtro de Estado and Buscar por nombre in one grid container', () => {
+  it('places Recurso, Filtro de Estado and Buscar por nombre in one responsive filter bar', () => {
     fixture.detectChanges();
     TestBed.flushEffects();
     fixture.detectChanges();
@@ -963,21 +1031,21 @@ describe('AppExplorer Component', () => {
         select.querySelector('label')?.textContent?.trim() === 'Filtro de Estado',
     );
     const searchRegion = rootEl.querySelector<HTMLElement>('[role="search"]');
-    const grid = fieldset?.closest('.grid');
+    const filterBar = fieldset?.parentElement;
 
     expect(fieldset).not.toBeNull();
     expect(statusSelect).toBeDefined();
     expect(searchRegion).not.toBeNull();
-    expect(statusSelect?.closest('.grid')).toBe(grid);
-    expect(searchRegion?.closest('.grid')).toBe(grid);
-    expect(grid?.classList.contains('grid')).toBe(true);
-    expect(grid?.classList.contains('grid-cols-1')).toBe(true);
-    expect(grid?.classList.contains('gap-3')).toBe(true);
-    expect(grid?.classList.contains('sm:grid-cols-2')).toBe(true);
-    expect(grid?.classList.contains('lg:grid-cols-4')).toBe(true);
-    expect(grid?.classList.contains('items-end')).toBe(true);
-    expect(searchRegion?.classList.contains('sm:col-span-2')).toBe(true);
-    expect(searchRegion?.classList.contains('lg:col-span-2')).toBe(true);
+    expect(filterBar?.contains(statusSelect ?? null)).toBe(true);
+    expect(filterBar?.contains(searchRegion ?? null)).toBe(true);
+    expect(filterBar?.classList.contains('flex')).toBe(true);
+    expect(filterBar?.classList.contains('flex-col')).toBe(true);
+    expect(filterBar?.classList.contains('gap-3')).toBe(true);
+    expect(filterBar?.classList.contains('lg:flex-row')).toBe(true);
+    expect(filterBar?.classList.contains('lg:items-center')).toBe(true);
+    expect(filterBar?.classList.contains('grid-cols-4')).toBe(false);
+    expect(searchRegion?.classList.contains('min-w-0')).toBe(true);
+    expect(searchRegion?.classList.contains('flex-1')).toBe(true);
   });
 
   it('focuses Recurso, Filtro de Estado and Buscar por nombre in DOM order', () => {
