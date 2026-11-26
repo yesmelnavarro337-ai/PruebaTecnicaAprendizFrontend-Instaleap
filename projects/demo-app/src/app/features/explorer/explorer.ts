@@ -128,43 +128,21 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
 
       <!-- Controls bar: glass panel with alpha >= 0.92, backdrop blur and strong border -->
       <section class="rounded-2xl border border-border bg-surface-muted/[0.92] p-5 sm:p-6 shadow-2xl backdrop-blur-xl">
-        <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <!-- Resource selection: native radio group -->
-          <fieldset class="m-0 min-w-0 w-full border-0 p-0 lg:w-auto">
-            <legend class="sr-only">Recurso</legend>
-            <div class="grid grid-cols-3 gap-1 rounded-xl border border-border bg-surface/60 p-1 lg:inline-grid lg:h-10 lg:w-auto">
-              @for (option of resourceOptions; track option.value) {
-                <label class="relative block">
-                  <input
-                    type="radio"
-                    name="resource"
-                    class="peer sr-only"
-                    [value]="option.value"
-                    [checked]="store.resource() === option.value"
-                    (change)="onResourceChange({ label: option.label, value: option.value })"
-                  />
-                  <span class="flex h-full w-full min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium whitespace-nowrap text-on-surface-muted transition-colors peer-checked:bg-primary peer-checked:text-on-primary peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-ring lg:min-h-0 lg:flex-row lg:gap-2 lg:px-4 lg:text-sm">
-                    @switch (option.value) {
-                      @case ('character') {
-                        <app-resource-icon [resource]="'character'" />
-                      }
-                      @case ('episode') {
-                        <app-resource-icon [resource]="'episode'" />
-                      }
-                      @case ('location') {
-                        <app-resource-icon [resource]="'location'" />
-                      }
-                    }
-                    <span>{{ option.label }}</span>
-                  </span>
-                </label>
-              }
-            </div>
-          </fieldset>
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-end">
+          <!-- Resource selection -->
+          <div class="min-w-0 lg:w-56">
+            <ui-select
+              label="Recurso"
+              placeholder="Seleccione recurso"
+              [options]="resourceOptions"
+              [value]="store.resource()"
+              (selectionChange)="onResourceChange($event)"
+            />
+          </div>
 
           <!-- Status filter -->
-          <div class="relative shrink-0 [&_label]:sr-only [&_select]:pl-9 lg:w-56 lg:[&_select]:h-10">
-            <div class="relative">
+          <div class="relative min-w-0 shrink-0 lg:w-56">
+            <div class="relative [&_select]:pl-9 lg:[&_select]:h-10">
               <ui-select
                 label="Filtro de Estado"
                 placeholder="Todos los estados"
@@ -179,17 +157,13 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                 [class.opacity-50]="!store.statusFilterEnabled()"
               ></span>
             </div>
-
-            @if (!store.statusFilterEnabled()) {
-              <p class="mt-2 text-xs font-medium text-on-surface-muted">
-                El filtro de estado solo está disponible para Personajes.
-              </p>
-            }
           </div>
 
           <!-- Search by name: Accessible native search input within role="search" -->
           <div role="search" class="min-w-0 flex-1">
-            <label for="search-input" class="sr-only">Buscar por nombre</label>
+            <label for="search-input" class="block text-xs font-semibold text-on-surface mb-1.5 font-sans">
+              Buscar por nombre
+            </label>
             <div class="relative w-full">
               <svg
                 class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-muted"
@@ -213,6 +187,12 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
             </div>
           </div>
         </div>
+
+        @if (!store.statusFilterEnabled()) {
+          <p id="status-filter-hint" role="note" class="mt-2 text-xs text-on-surface-muted">
+            El filtro de estado solo está disponible para Personajes.
+          </p>
+        }
       </section>
 
       <!-- Accessible Toast Region: role="status" always mounted in DOM before content -->
