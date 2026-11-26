@@ -66,6 +66,12 @@ describe('ExplorerStore', () => {
     ],
   };
 
+  const exhaustTransientRetries = (): void => {
+    vi.advanceTimersByTime(800);
+    vi.advanceTimersByTime(1600);
+    TestBed.flushEffects();
+  };
+
   beforeEach(() => {
     mockApiService = {
       getCharacters: vi.fn().mockReturnValue(of(mockCharacters)),
@@ -228,52 +234,70 @@ describe('ExplorerStore', () => {
   });
 
   it('handles real HTTP error: sets error message in Spanish, empty data, loading false', () => {
-    mockApiService.getCharacters.mockReturnValue(
-      throwError(
-        () =>
-          new HttpErrorResponse({
-            status: 500,
-            statusText: 'Internal Server Error',
-          }),
-      ),
-    );
+    vi.useFakeTimers();
+    try {
+      mockApiService.getCharacters.mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 500,
+              statusText: 'Internal Server Error',
+            }),
+        ),
+      );
 
-    const errorStore = TestBed.runInInjectionContext(() => new ExplorerStore());
-    TestBed.flushEffects();
+      const errorStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+      TestBed.flushEffects();
+      exhaustTransientRetries();
 
-    expect(errorStore.loading()).toBe(false);
-    expect(errorStore.error()).toContain('Error del servidor (500)');
-    expect(errorStore.characters().length).toBe(0);
-    expect(errorStore.isEmpty()).toBe(false);
+      expect(errorStore.loading()).toBe(false);
+      expect(errorStore.error()).toContain('Error del servidor (500)');
+      expect(errorStore.characters().length).toBe(0);
+      expect(errorStore.isEmpty()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('reports status 0 as an API contact problem without claiming there is no connection', () => {
-    mockApiService.getCharacters.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 0, statusText: 'Unknown Error' })),
-    );
+    vi.useFakeTimers();
+    try {
+      mockApiService.getCharacters.mockReturnValue(
+        throwError(() => new HttpErrorResponse({ status: 0, statusText: 'Unknown Error' })),
+      );
 
-    const errorStore = TestBed.runInInjectionContext(() => new ExplorerStore());
-    TestBed.flushEffects();
+      const errorStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+      TestBed.flushEffects();
+      exhaustTransientRetries();
 
-    expect(errorStore.error()).toBe(
-      'No se pudo contactar con la API. Revise su conexión o intente de nuevo en unos segundos.',
-    );
+      expect(errorStore.error()).toBe(
+        'No se pudo contactar con la API. Revise su conexión o intente de nuevo en unos segundos.',
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('reports status 429 as an API rate limit', () => {
-    mockApiService.getCharacters.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 429, statusText: 'Too Many Requests' })),
-    );
+    vi.useFakeTimers();
+    try {
+      mockApiService.getCharacters.mockReturnValue(
+        throwError(() => new HttpErrorResponse({ status: 429, statusText: 'Too Many Requests' })),
+      );
 
-    const errorStore = TestBed.runInInjectionContext(() => new ExplorerStore());
-    TestBed.flushEffects();
+      const errorStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+      TestBed.flushEffects();
+      exhaustTransientRetries();
 
-    expect(errorStore.error()).toBe(
-      'Se alcanzó el límite de peticiones de la API (429). Espere unos segundos e intente de nuevo.',
-    );
+      expect(errorStore.error()).toBe(
+        'Se alcanzó el límite de peticiones de la API (429). Espere unos segundos e intente de nuevo.',
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it('retry() refetches the exact failed query once without resetting page, search or counts', () => {
+  it('retry() refetches the exact failed query after transient retries without resetting page, search or counts', () => {
     vi.useFakeTimers();
     try {
       const pagedCharacters: ApiResponse<Character> = {
@@ -314,6 +338,7 @@ describe('ExplorerStore', () => {
 
       retryStore.retry();
       TestBed.flushEffects();
+      exhaustTransientRetries();
 
       expect(retryStore.error()).toContain('Error del servidor (500)');
       expect(mockApiService.getCharacters.mock.calls.length).toBe(callsBeforeError + 1);
@@ -346,33 +371,39 @@ describe('ExplorerStore', () => {
   });
 
   it('recovers from error: switching resource after HTTP error dispatches a new request and updates state', () => {
-    mockApiService.getCharacters.mockReturnValue(
-      throwError(
-        () =>
-          new HttpErrorResponse({
-            status: 500,
-            statusText: 'Internal Server Error',
-          }),
-      ),
-    );
+    vi.useFakeTimers();
+    try {
+      mockApiService.getCharacters.mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 500,
+              statusText: 'Internal Server Error',
+            }),
+        ),
+      );
 
-    const recoverStore = TestBed.runInInjectionContext(() => new ExplorerStore());
-    TestBed.flushEffects();
+      const recoverStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+      TestBed.flushEffects();
+      exhaustTransientRetries();
 
-    expect(recoverStore.error()).toContain('Error del servidor (500)');
-    expect(recoverStore.characters().length).toBe(0);
+      expect(recoverStore.error()).toContain('Error del servidor (500)');
+      expect(recoverStore.characters().length).toBe(0);
 
-    // Switch to episode
-    recoverStore.selectResource('episode');
-    TestBed.flushEffects();
+      // Switch to episode
+      recoverStore.selectResource('episode');
+      TestBed.flushEffects();
 
-    // 1 from initial store counts + 1 from recoverStore counts + 1 from selectResource = 3
-    expect(mockApiService.getEpisodes).toHaveBeenCalledTimes(3);
-    expect(recoverStore.resource()).toBe('episode');
-    expect(recoverStore.error()).toBeNull();
-    expect(recoverStore.episodes().length).toBe(1);
-    expect(recoverStore.episodes()[0].name).toBe('Pilot');
-    expect(recoverStore.loading()).toBe(false);
+      // 1 from initial store counts + 1 from recoverStore counts + 1 from selectResource = 3
+      expect(mockApiService.getEpisodes).toHaveBeenCalledTimes(3);
+      expect(recoverStore.resource()).toBe('episode');
+      expect(recoverStore.error()).toBeNull();
+      expect(recoverStore.episodes().length).toBe(1);
+      expect(recoverStore.episodes()[0].name).toBe('Pilot');
+      expect(recoverStore.loading()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('handles 404 empty response: data empty and error is null', () => {

@@ -1,7 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { catchError, debounceTime, forkJoin, map, Observable, of, switchMap, tap } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  forkJoin,
+  map,
+  Observable,
+  of,
+  retry,
+  switchMap,
+  tap,
+  throwError,
+  timer,
+} from 'rxjs';
 import { RickAndMortyApiService } from '../../core/api/rick-and-morty-api.service';
 import { ApiInfo, ListQuery, ResourceType, StatusFilter } from '../../core/models/api.model';
 import { Character } from '../../core/models/character.model';
@@ -249,11 +261,11 @@ export class ExplorerStore {
 
   private initGlobalCounts(): void {
     forkJoin({
-      episode: this.api.getEpisodes().pipe(
+      episode: this.withTransientRetry(this.api.getEpisodes()).pipe(
         map((res) => res.info.count),
         catchError(() => of(null)),
       ),
-      location: this.api.getLocations().pipe(
+      location: this.withTransientRetry(this.api.getLocations()).pipe(
         map((res) => res.info.count),
         catchError(() => of(null)),
       ),
@@ -337,7 +349,12 @@ export class ExplorerStore {
     this.goToPage(this._page() - 1);
   }
 
-  /** Repeats the current query once by incrementing the retry counter. */
+  /**
+   * Repeats the current query once by incrementing the retry counter.
+   *
+   * Transient HTTP failures (status 0, 429 or 5xx) are retried automatically
+   * at most twice with 800ms and 1600ms waits before the error is exposed.
+   */
   retry(): void {
     this._retryTick.update((tick) => tick + 1);
   }
@@ -384,6 +401,25 @@ export class ExplorerStore {
     }
   }
 
+  private withTransientRetry<T>(source: Observable<T>): Observable<T> {
+    return source.pipe(
+      retry({
+        count: 2,
+        delay: (error: unknown, retryCount: number) =>
+          this.isTransientHttpError(error)
+            ? timer(800 * 2 ** (retryCount - 1))
+            : throwError(() => error),
+      }),
+    );
+  }
+
+  private isTransientHttpError(error: unknown): boolean {
+    if (!(error instanceof HttpErrorResponse)) {
+      return false;
+    }
+    return error.status === 0 || error.status === 429 || (error.status >= 500 && error.status < 600);
+  }
+
   private fetchByQuery(q: QueryState): Observable<FetchResult> {
     const trimmedSearch = q.search.trim();
 
@@ -394,7 +430,7 @@ export class ExplorerStore {
         page: q.page,
       };
 
-      return this.api.getCharacters(query).pipe(
+      return this.withTransientRetry(this.api.getCharacters(query)).pipe(
         tap((res) => {
           if (q.status === null && trimmedSearch === '' && q.page === 1 && this._counts().character === null) {
             this._counts.update((prev) => ({
@@ -430,7 +466,7 @@ export class ExplorerStore {
     };
 
     if (q.resource === 'episode') {
-      return this.api.getEpisodes(query).pipe(
+      return this.withTransientRetry(this.api.getEpisodes(query)).pipe(
         map((res): FetchResult => {
           if (res.results.length === 0) {
             return { kind: 'empty', resource: 'episode' };
@@ -452,7 +488,7 @@ export class ExplorerStore {
       );
     }
 
-    return this.api.getLocations(query).pipe(
+    return this.withTransientRetry(this.api.getLocations(query)).pipe(
       map((res): FetchResult => {
         if (res.results.length === 0) {
           return { kind: 'empty', resource: 'location' };

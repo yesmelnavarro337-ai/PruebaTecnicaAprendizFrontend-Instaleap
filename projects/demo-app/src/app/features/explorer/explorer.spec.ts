@@ -31,6 +31,12 @@ describe('AppExplorer Component', () => {
       .find((heading) => heading.textContent?.includes('Personajes'))
       ?.closest('section') ?? undefined;
 
+  const exhaustTransientRetries = (): void => {
+    vi.advanceTimersByTime(800);
+    vi.advanceTimersByTime(1600);
+    TestBed.flushEffects();
+  };
+
   const counterCards = (root: HTMLElement): HTMLElement[] =>
     Array.from(
       root.querySelectorAll<HTMLElement>('[aria-label="Recurso y totales de la API"] > button'),
@@ -356,24 +362,30 @@ describe('AppExplorer Component', () => {
   });
 
   it('HTTP 500 error displays error banner with role="alert"', () => {
-    mockApiService.getCharacters.mockReturnValue(
-      throwError(
-        () =>
-          new HttpErrorResponse({
-            status: 500,
-            statusText: 'Internal Server Error',
-          }),
-      ),
-    );
+    vi.useFakeTimers();
+    try {
+      mockApiService.getCharacters.mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 500,
+              statusText: 'Internal Server Error',
+            }),
+        ),
+      );
 
-    const errorFixture = TestBed.createComponent(AppExplorer);
-    errorFixture.detectChanges();
-    TestBed.flushEffects();
-    errorFixture.detectChanges();
+      const errorFixture = TestBed.createComponent(AppExplorer);
+      errorFixture.detectChanges();
+      TestBed.flushEffects();
+      exhaustTransientRetries();
+      errorFixture.detectChanges();
 
-    const alert = errorFixture.nativeElement.querySelector('[role="alert"]');
-    expect(alert).not.toBeNull();
-    expect(alert?.textContent).toContain('Error del servidor (500)');
+      const alert = errorFixture.nativeElement.querySelector('[role="alert"]');
+      expect(alert).not.toBeNull();
+      expect(alert?.textContent).toContain('Error del servidor (500)');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('renders the three global counters outside the role="search" filters panel', () => {
@@ -993,124 +1005,139 @@ describe('AppExplorer Component', () => {
   });
 
   it('shows a Reintentar ui-button only while an error is present and retries the failed request', () => {
-    fixture.detectChanges();
-    TestBed.flushEffects();
-    fixture.detectChanges();
+    vi.useFakeTimers();
+    try {
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
 
-    const findRetryButton = (root: HTMLElement): HTMLButtonElement | undefined =>
-      Array.from(root.querySelectorAll('button')).find(
-        (button) => button.textContent?.trim() === 'Reintentar',
+      expect(findRetryButton(rootEl)).toBeUndefined();
+
+      mockApiService.getCharacters.mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 500,
+              statusText: 'Internal Server Error',
+            }),
+        ),
       );
 
-    expect(findRetryButton(rootEl)).toBeUndefined();
+      const errorFixture = TestBed.createComponent(AppExplorer);
+      errorFixture.detectChanges();
+      TestBed.flushEffects();
+      exhaustTransientRetries();
+      errorFixture.detectChanges();
+      const errorRoot: HTMLElement = errorFixture.nativeElement;
 
-    mockApiService.getCharacters.mockReturnValue(
-      throwError(
-        () =>
-          new HttpErrorResponse({
-            status: 500,
-            statusText: 'Internal Server Error',
-          }),
-      ),
-    );
+      const retryButton = findRetryButton(errorRoot);
+      expect(retryButton).toBeDefined();
+      expect(retryButton?.closest('ui-button')).not.toBeNull();
 
-    const errorFixture = TestBed.createComponent(AppExplorer);
-    errorFixture.detectChanges();
-    TestBed.flushEffects();
-    errorFixture.detectChanges();
-    const errorRoot: HTMLElement = errorFixture.nativeElement;
+      const callsBeforeClick = mockApiService.getCharacters.mock.calls.length;
+      retryButton?.click();
+      TestBed.flushEffects();
+      exhaustTransientRetries();
+      errorFixture.detectChanges();
 
-    const retryButton = findRetryButton(errorRoot);
-    expect(retryButton).toBeDefined();
-    expect(retryButton?.closest('ui-button')).not.toBeNull();
-
-    const callsBeforeClick = mockApiService.getCharacters.mock.calls.length;
-    retryButton?.click();
-    TestBed.flushEffects();
-    errorFixture.detectChanges();
-
-    expect(mockApiService.getCharacters.mock.calls.length).toBe(callsBeforeClick + 1);
-    expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ page: 1 });
+      expect(mockApiService.getCharacters.mock.calls.length).toBe(callsBeforeClick + 1);
+      expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ page: 1 });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps keyboard focus inside results after a successful retry', () => {
-    mockApiService.getCharacters.mockReturnValue(
-      throwError(
-        () =>
-          new HttpErrorResponse({
-            status: 500,
-            statusText: 'Internal Server Error',
-          }),
-      ),
-    );
+    vi.useFakeTimers();
+    try {
+      mockApiService.getCharacters.mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 500,
+              statusText: 'Internal Server Error',
+            }),
+        ),
+      );
 
-    const retryFixture = TestBed.createComponent(AppExplorer);
-    retryFixture.detectChanges();
-    TestBed.flushEffects();
-    retryFixture.detectChanges();
-    const retryRoot: HTMLElement = retryFixture.nativeElement;
+      const retryFixture = TestBed.createComponent(AppExplorer);
+      retryFixture.detectChanges();
+      TestBed.flushEffects();
+      exhaustTransientRetries();
+      retryFixture.detectChanges();
+      const retryRoot: HTMLElement = retryFixture.nativeElement;
 
-    const retryButton = findRetryButton(retryRoot);
-    const resultsSection = resultsSectionFor(retryRoot);
-    expect(retryButton).toBeDefined();
-    expect(resultsSection).not.toBeUndefined();
-    retryButton?.focus();
-    expect(document.activeElement).toBe(retryButton);
+      const retryButton = findRetryButton(retryRoot);
+      const resultsSection = resultsSectionFor(retryRoot);
+      expect(retryButton).toBeDefined();
+      expect(resultsSection).not.toBeUndefined();
+      retryButton?.focus();
+      expect(document.activeElement).toBe(retryButton);
 
-    mockApiService.getCharacters.mockReturnValue(of(mockCharacters));
-    retryButton?.click();
-    TestBed.flushEffects();
-    retryFixture.detectChanges();
-    TestBed.flushEffects();
-    retryFixture.detectChanges();
+      mockApiService.getCharacters.mockReturnValue(of(mockCharacters));
+      retryButton?.click();
+      TestBed.flushEffects();
+      retryFixture.detectChanges();
+      TestBed.flushEffects();
+      retryFixture.detectChanges();
 
-    expect(findRetryButton(retryRoot)).toBeUndefined();
-    expect(document.activeElement).not.toBe(document.body);
-    expect(resultsSection?.contains(document.activeElement)).toBe(true);
+      expect(findRetryButton(retryRoot)).toBeUndefined();
+      expect(document.activeElement).not.toBe(document.body);
+      expect(resultsSection?.contains(document.activeElement)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps keyboard focus inside results when retry fails again', () => {
-    mockApiService.getCharacters.mockReturnValue(
-      throwError(
-        () =>
-          new HttpErrorResponse({
-            status: 500,
-            statusText: 'Internal Server Error',
-          }),
-      ),
-    );
+    vi.useFakeTimers();
+    try {
+      mockApiService.getCharacters.mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 500,
+              statusText: 'Internal Server Error',
+            }),
+        ),
+      );
 
-    const retryFixture = TestBed.createComponent(AppExplorer);
-    retryFixture.detectChanges();
-    TestBed.flushEffects();
-    retryFixture.detectChanges();
-    const retryRoot: HTMLElement = retryFixture.nativeElement;
+      const retryFixture = TestBed.createComponent(AppExplorer);
+      retryFixture.detectChanges();
+      TestBed.flushEffects();
+      exhaustTransientRetries();
+      retryFixture.detectChanges();
+      const retryRoot: HTMLElement = retryFixture.nativeElement;
 
-    const retryButton = findRetryButton(retryRoot);
-    const resultsSection = resultsSectionFor(retryRoot);
-    expect(retryButton).toBeDefined();
-    expect(resultsSection).not.toBeUndefined();
-    retryButton?.focus();
-    expect(document.activeElement).toBe(retryButton);
+      const retryButton = findRetryButton(retryRoot);
+      const resultsSection = resultsSectionFor(retryRoot);
+      expect(retryButton).toBeDefined();
+      expect(resultsSection).not.toBeUndefined();
+      retryButton?.focus();
+      expect(document.activeElement).toBe(retryButton);
 
-    mockApiService.getCharacters.mockReturnValue(
-      throwError(
-        () =>
-          new HttpErrorResponse({
-            status: 500,
-            statusText: 'Internal Server Error',
-          }),
-      ),
-    );
-    retryButton?.click();
-    TestBed.flushEffects();
-    retryFixture.detectChanges();
-    TestBed.flushEffects();
-    retryFixture.detectChanges();
+      mockApiService.getCharacters.mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 500,
+              statusText: 'Internal Server Error',
+            }),
+        ),
+      );
+      retryButton?.click();
+      TestBed.flushEffects();
+      exhaustTransientRetries();
+      retryFixture.detectChanges();
+      TestBed.flushEffects();
+      retryFixture.detectChanges();
 
-    expect(findRetryButton(retryRoot)).toBeDefined();
-    expect(document.activeElement).not.toBe(document.body);
-    expect(resultsSection?.contains(document.activeElement)).toBe(true);
+      expect(findRetryButton(retryRoot)).toBeDefined();
+      expect(document.activeElement).not.toBe(document.body);
+      expect(resultsSection?.contains(document.activeElement)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('"view" action opens modal displaying all resource fields and close button closes it', () => {
@@ -2101,50 +2128,56 @@ describe('AppExplorer Component', () => {
     });
 
     it('loading, error, and empty states in grid view behave consistently with table', () => {
-      component.characterViewMode.set('grid');
+      vi.useFakeTimers();
+      try {
+        component.characterViewMode.set('grid');
 
-      // 1. Loading state: skeleton grid
-      mockApiService.getCharacters.mockReturnValue(NEVER);
-      component.store.selectStatus('alive');
-      fixture.detectChanges();
-      TestBed.flushEffects();
-      fixture.detectChanges();
+        // 1. Loading state: skeleton grid
+        mockApiService.getCharacters.mockReturnValue(NEVER);
+        component.store.selectStatus('alive');
+        fixture.detectChanges();
+        TestBed.flushEffects();
+        fixture.detectChanges();
 
-      expect(rootEl.querySelector('[aria-label="Cargando personajes"]')).not.toBeNull();
-      expect(rootEl.querySelector('.animate-pulse')).not.toBeNull();
+        expect(rootEl.querySelector('[aria-label="Cargando personajes"]')).not.toBeNull();
+        expect(rootEl.querySelector('.animate-pulse')).not.toBeNull();
 
-      // 2. Error state
-      mockApiService.getCharacters.mockReturnValue(
-        throwError(
-          () =>
-            new HttpErrorResponse({
-              status: 500,
-              statusText: 'Internal Server Error',
-            }),
-        ),
-      );
-      component.store.selectStatus('dead');
-      fixture.detectChanges();
-      TestBed.flushEffects();
-      fixture.detectChanges();
+        // 2. Error state
+        mockApiService.getCharacters.mockReturnValue(
+          throwError(
+            () =>
+              new HttpErrorResponse({
+                status: 500,
+                statusText: 'Internal Server Error',
+              }),
+          ),
+        );
+        component.store.selectStatus('dead');
+        fixture.detectChanges();
+        TestBed.flushEffects();
+        exhaustTransientRetries();
+        fixture.detectChanges();
 
-      const alertEl = rootEl.querySelector('[role="alert"]');
-      expect(alertEl).not.toBeNull();
-      expect(alertEl?.textContent).toContain('Error del servidor (500)');
+        const alertEl = rootEl.querySelector('[role="alert"]');
+        expect(alertEl).not.toBeNull();
+        expect(alertEl?.textContent).toContain('Error del servidor (500)');
 
-      // 3. Empty state
-      mockApiService.getCharacters.mockReturnValue(
-        of({
-          info: { count: 0, pages: 0, next: null, prev: null },
-          results: [],
-        }),
-      );
-      component.store.selectStatus('unknown');
-      fixture.detectChanges();
-      TestBed.flushEffects();
-      fixture.detectChanges();
+        // 3. Empty state
+        mockApiService.getCharacters.mockReturnValue(
+          of({
+            info: { count: 0, pages: 0, next: null, prev: null },
+            results: [],
+          }),
+        );
+        component.store.selectStatus('unknown');
+        fixture.detectChanges();
+        TestBed.flushEffects();
+        fixture.detectChanges();
 
-      expect(rootEl.textContent).toContain('No hay personajes con estado "unknown".');
+        expect(rootEl.textContent).toContain('No hay personajes con estado "unknown".');
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     describe('Viewport-responsive default view mode (<640px)', () => {
