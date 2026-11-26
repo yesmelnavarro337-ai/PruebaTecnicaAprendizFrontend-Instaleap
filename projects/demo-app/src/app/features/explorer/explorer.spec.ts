@@ -23,10 +23,21 @@ describe('AppExplorer Component', () => {
       .find((heading) => heading.textContent?.includes('Personajes'))
       ?.closest('section') ?? undefined;
 
-  const counterChipTexts = (root: HTMLElement): string[] =>
+  const counterCards = (root: HTMLElement): HTMLElement[] =>
     Array.from(
-      root.querySelectorAll('[aria-label="Totales de la API"] > div'),
-    ).map((chip) => (chip.textContent ?? '').replace(/\s+/g, ' ').trim());
+      root.querySelectorAll<HTMLElement>('[aria-label="Totales de la API"] > div'),
+    );
+
+  const counterCardData = (
+    root: HTMLElement,
+  ): { number: string; label: string }[] =>
+    counterCards(root).map((card) => {
+      const spans = card.querySelectorAll('span');
+      return {
+        number: spans[0]?.textContent?.trim() ?? '',
+        label: spans[1]?.textContent?.trim() ?? '',
+      };
+    });
 
   let mockApiService: {
     getCharacters: ReturnType<typeof vi.fn>;
@@ -267,6 +278,37 @@ describe('AppExplorer Component', () => {
     }
   });
 
+  it('renders global counter cards with aria-hidden SVG and separate number/label spans using readable typography', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const cards = counterCards(rootEl);
+
+    expect(cards.length).toBe(3);
+    for (const card of cards) {
+      expect(card.classList.contains('rounded-xl')).toBe(true);
+      expect(card.classList.contains('border')).toBe(true);
+      expect(card.classList.contains('border-border')).toBe(true);
+      expect(card.classList.contains('bg-surface-muted/60')).toBe(true);
+      expect(card.classList.contains('px-4')).toBe(true);
+      expect(card.classList.contains('py-3')).toBe(true);
+      expect(card.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+
+      const spans = card.querySelectorAll('span');
+      expect(spans.length).toBe(2);
+      expect(spans[0]?.classList.contains('font-display')).toBe(true);
+      expect(spans[0]?.classList.contains('text-2xl')).toBe(true);
+      expect(spans[0]?.classList.contains('text-on-surface')).toBe(true);
+      expect(spans[1]?.classList.contains('text-xs')).toBe(true);
+      expect(spans[1]?.classList.contains('uppercase')).toBe(true);
+      expect(spans[1]?.classList.contains('tracking-wide')).toBe(true);
+      expect(spans[1]?.classList.contains('text-on-surface-muted')).toBe(true);
+      expect(spans[1]?.classList.contains('text-[9px]')).toBe(false);
+      expect(spans[1]?.classList.contains('text-[10px]')).toBe(false);
+    }
+  });
+
   it('shows 826 Personajes, 51 Episodios and 126 Ubicaciones from store.counts()', () => {
     mockApiService.getCharacters.mockReturnValue(
       of({
@@ -293,10 +335,10 @@ describe('AppExplorer Component', () => {
     totalsFixture.detectChanges();
     const totalsRoot: HTMLElement = totalsFixture.nativeElement;
 
-    expect(counterChipTexts(totalsRoot)).toEqual([
-      '826 Personajes',
-      '51 Episodios',
-      '126 Ubicaciones',
+    expect(counterCardData(totalsRoot)).toEqual([
+      { number: '826', label: 'Personajes' },
+      { number: '51', label: 'Episodios' },
+      { number: '126', label: 'Ubicaciones' },
     ]);
   });
 
@@ -311,10 +353,10 @@ describe('AppExplorer Component', () => {
     pendingFixture.detectChanges();
     const pendingRoot: HTMLElement = pendingFixture.nativeElement;
 
-    expect(counterChipTexts(pendingRoot)).toEqual([
-      '— Personajes',
-      '— Episodios',
-      '— Ubicaciones',
+    expect(counterCardData(pendingRoot)).toEqual([
+      { number: '—', label: 'Personajes' },
+      { number: '—', label: 'Episodios' },
+      { number: '—', label: 'Ubicaciones' },
     ]);
   });
 
@@ -345,12 +387,12 @@ describe('AppExplorer Component', () => {
       TestBed.flushEffects();
       totalsFixture.detectChanges();
       const totalsRoot: HTMLElement = totalsFixture.nativeElement;
-      const beforeSearch = counterChipTexts(totalsRoot);
+      const beforeSearch = counterCardData(totalsRoot);
 
       expect(beforeSearch).toEqual([
-        '826 Personajes',
-        '51 Episodios',
-        '126 Ubicaciones',
+        { number: '826', label: 'Personajes' },
+        { number: '51', label: 'Episodios' },
+        { number: '126', label: 'Ubicaciones' },
       ]);
 
       mockApiService.getCharacters.mockReturnValue(
@@ -366,7 +408,7 @@ describe('AppExplorer Component', () => {
       TestBed.flushEffects();
       totalsFixture.detectChanges();
 
-      expect(counterChipTexts(totalsRoot)).toEqual(beforeSearch);
+      expect(counterCardData(totalsRoot)).toEqual(beforeSearch);
     } finally {
       vi.useRealTimers();
     }

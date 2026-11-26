@@ -95,7 +95,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
     <div class="space-y-6">
       <!-- Global API totals: shown just below the hero subtitle -->
       <div class="flex flex-wrap justify-center gap-3" role="group" aria-label="Totales de la API">
-        <div class="flex items-center gap-2 rounded-full border border-border bg-surface-muted/60 px-3 py-1.5 text-on-surface">
+        <div class="flex items-start gap-3 rounded-xl border border-border bg-surface-muted/60 px-4 py-3">
           <svg
             class="h-4 w-4 shrink-0 text-primary"
             xmlns="http://www.w3.org/2000/svg"
@@ -107,9 +107,12 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
           >
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.25a7.5 7.5 0 0 1 15 0" />
           </svg>
-          <span class="font-display text-sm sm:text-base font-bold text-primary">{{ store.counts().character !== null ? store.counts().character : '—' }}</span>&nbsp;<span class="text-xs text-on-surface-muted">Personajes</span>
+          <div class="flex flex-col">
+            <span class="font-display text-2xl text-on-surface">{{ store.counts().character !== null ? store.counts().character : '—' }}</span>
+            <span class="text-xs uppercase tracking-wide text-on-surface-muted">Personajes</span>
+          </div>
         </div>
-        <div class="flex items-center gap-2 rounded-full border border-border bg-surface-muted/60 px-3 py-1.5 text-on-surface">
+        <div class="flex items-start gap-3 rounded-xl border border-border bg-surface-muted/60 px-4 py-3">
           <svg
             class="h-4 w-4 shrink-0 text-primary"
             xmlns="http://www.w3.org/2000/svg"
@@ -122,9 +125,12 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
             <rect x="3" y="5.25" width="18" height="13.5" rx="2.25" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 9h18M8.25 5.25 10.5 9m5.25-3.75L18 9" />
           </svg>
-          <span class="font-display text-sm sm:text-base font-bold text-primary">{{ store.counts().episode !== null ? store.counts().episode : '—' }}</span>&nbsp;<span class="text-xs text-on-surface-muted">Episodios</span>
+          <div class="flex flex-col">
+            <span class="font-display text-2xl text-on-surface">{{ store.counts().episode !== null ? store.counts().episode : '—' }}</span>
+            <span class="text-xs uppercase tracking-wide text-on-surface-muted">Episodios</span>
+          </div>
         </div>
-        <div class="flex items-center gap-2 rounded-full border border-border bg-surface-muted/60 px-3 py-1.5 text-on-surface">
+        <div class="flex items-start gap-3 rounded-xl border border-border bg-surface-muted/60 px-4 py-3">
           <svg
             class="h-4 w-4 shrink-0 text-primary"
             xmlns="http://www.w3.org/2000/svg"
@@ -136,7 +142,10 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
           >
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM12 21s6.75-5.25 6.75-10.5a6.75 6.75 0 1 0-13.5 0C5.25 15.75 12 21 12 21Z" />
           </svg>
-          <span class="font-display text-sm sm:text-base font-bold text-primary">{{ store.counts().location !== null ? store.counts().location : '—' }}</span>&nbsp;<span class="text-xs text-on-surface-muted">Ubicaciones</span>
+          <div class="flex flex-col">
+            <span class="font-display text-2xl text-on-surface">{{ store.counts().location !== null ? store.counts().location : '—' }}</span>
+            <span class="text-xs uppercase tracking-wide text-on-surface-muted">Ubicaciones</span>
+          </div>
         </div>
       </div>
 
