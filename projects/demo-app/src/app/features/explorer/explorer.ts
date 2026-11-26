@@ -97,34 +97,67 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
   template: `
     <div class="space-y-6">
       <!-- Global API totals: shown just below the hero subtitle -->
-      <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-3" role="group" aria-label="Totales de la API">
-        <div class="flex flex-col items-center gap-1 rounded-xl border border-border bg-surface-muted/60 px-2 py-3 text-center sm:flex-row sm:gap-3 sm:px-4 sm:text-left">
-          <div class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+      <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-3" role="group" aria-label="Recurso y totales de la API">
+        <button
+          type="button"
+          [attr.aria-pressed]="store.resource() === 'character'"
+          (click)="onResourceChange({ label: 'Personajes', value: 'character' })"
+          class="flex min-h-[44px] flex-col items-center gap-1 rounded-xl border border-border px-2 py-3 text-center transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface sm:flex-row sm:gap-3 sm:px-4 sm:text-left"
+          [class]="store.resource() === 'character'
+            ? 'bg-primary text-on-primary shadow hover:bg-primary-hover'
+            : 'bg-surface-muted/60 text-on-surface-muted hover:bg-primary/10 hover:text-primary'"
+        >
+          <div
+            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+            [class]="store.resource() === 'character' ? 'bg-primary text-on-primary' : 'bg-primary/10 text-primary'"
+          >
             <app-resource-icon [resource]="'character'" />
           </div>
           <div class="flex flex-col">
-            <span class="font-display text-xl text-on-surface sm:text-2xl">{{ store.counts().character !== null ? store.counts().character : '—' }}</span>
-            <span class="text-xs text-on-surface-muted sm:uppercase sm:tracking-wide">Personajes</span>
+            <span class="font-display text-xl sm:text-2xl" [class]="store.resource() === 'character' ? 'text-on-primary' : 'text-on-surface'">{{ store.counts().character !== null ? store.counts().character : '—' }}</span>
+            <span class="text-xs sm:uppercase sm:tracking-wide" [class]="store.resource() === 'character' ? 'text-on-primary' : 'text-on-surface-muted'">Personajes</span>
           </div>
-        </div>
-        <div class="flex flex-col items-center gap-1 rounded-xl border border-border bg-surface-muted/60 px-2 py-3 text-center sm:flex-row sm:gap-3 sm:px-4 sm:text-left">
-          <div class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="store.resource() === 'episode'"
+          (click)="onResourceChange({ label: 'Episodios', value: 'episode' })"
+          class="flex min-h-[44px] flex-col items-center gap-1 rounded-xl border border-border px-2 py-3 text-center transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface sm:flex-row sm:gap-3 sm:px-4 sm:text-left"
+          [class]="store.resource() === 'episode'
+            ? 'bg-primary text-on-primary shadow hover:bg-primary-hover'
+            : 'bg-surface-muted/60 text-on-surface-muted hover:bg-primary/10 hover:text-primary'"
+        >
+          <div
+            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+            [class]="store.resource() === 'episode' ? 'bg-primary text-on-primary' : 'bg-primary/10 text-primary'"
+          >
             <app-resource-icon [resource]="'episode'" />
           </div>
           <div class="flex flex-col">
-            <span class="font-display text-xl text-on-surface sm:text-2xl">{{ store.counts().episode !== null ? store.counts().episode : '—' }}</span>
-            <span class="text-xs text-on-surface-muted sm:uppercase sm:tracking-wide">Episodios</span>
+            <span class="font-display text-xl sm:text-2xl" [class]="store.resource() === 'episode' ? 'text-on-primary' : 'text-on-surface'">{{ store.counts().episode !== null ? store.counts().episode : '—' }}</span>
+            <span class="text-xs sm:uppercase sm:tracking-wide" [class]="store.resource() === 'episode' ? 'text-on-primary' : 'text-on-surface-muted'">Episodios</span>
           </div>
-        </div>
-        <div class="flex flex-col items-center gap-1 rounded-xl border border-border bg-surface-muted/60 px-2 py-3 text-center sm:flex-row sm:gap-3 sm:px-4 sm:text-left">
-          <div class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="store.resource() === 'location'"
+          (click)="onResourceChange({ label: 'Ubicaciones', value: 'location' })"
+          class="flex min-h-[44px] flex-col items-center gap-1 rounded-xl border border-border px-2 py-3 text-center transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface sm:flex-row sm:gap-3 sm:px-4 sm:text-left"
+          [class]="store.resource() === 'location'
+            ? 'bg-primary text-on-primary shadow hover:bg-primary-hover'
+            : 'bg-surface-muted/60 text-on-surface-muted hover:bg-primary/10 hover:text-primary'"
+        >
+          <div
+            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+            [class]="store.resource() === 'location' ? 'bg-primary text-on-primary' : 'bg-primary/10 text-primary'"
+          >
             <app-resource-icon [resource]="'location'" />
           </div>
           <div class="flex flex-col">
-            <span class="font-display text-xl text-on-surface sm:text-2xl">{{ store.counts().location !== null ? store.counts().location : '—' }}</span>
-            <span class="text-xs text-on-surface-muted sm:uppercase sm:tracking-wide">Ubicaciones</span>
+            <span class="font-display text-xl sm:text-2xl" [class]="store.resource() === 'location' ? 'text-on-primary' : 'text-on-surface'">{{ store.counts().location !== null ? store.counts().location : '—' }}</span>
+            <span class="text-xs sm:uppercase sm:tracking-wide" [class]="store.resource() === 'location' ? 'text-on-primary' : 'text-on-surface-muted'">Ubicaciones</span>
           </div>
-        </div>
+        </button>
       </div>
 
       <!-- Controls bar: glass panel with alpha >= 0.92, backdrop blur and strong border -->
@@ -1050,11 +1083,12 @@ export class AppExplorer {
   }
 
   protected onResourceChange(option: SelectOption): void {
-    if (isResourceType(option.value)) {
-      this.dismissToast();
-      this.characterViewMode.set(this.initialCharacterViewMode());
-      this.store.selectResource(option.value);
+    if (!isResourceType(option.value) || option.value === this.store.resource()) {
+      return;
     }
+    this.dismissToast();
+    this.characterViewMode.set(this.initialCharacterViewMode());
+    this.store.selectResource(option.value);
   }
 
   protected onStatusChange(option: SelectOption): void {
