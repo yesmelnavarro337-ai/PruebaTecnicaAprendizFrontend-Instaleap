@@ -247,6 +247,32 @@ describe('ExplorerStore', () => {
     expect(errorStore.isEmpty()).toBe(false);
   });
 
+  it('reports status 0 as an API contact problem without claiming there is no connection', () => {
+    mockApiService.getCharacters.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 0, statusText: 'Unknown Error' })),
+    );
+
+    const errorStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+    TestBed.flushEffects();
+
+    expect(errorStore.error()).toBe(
+      'No se pudo contactar con la API. Revise su conexión o intente de nuevo en unos segundos.',
+    );
+  });
+
+  it('reports status 429 as an API rate limit', () => {
+    mockApiService.getCharacters.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 429, statusText: 'Too Many Requests' })),
+    );
+
+    const errorStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+    TestBed.flushEffects();
+
+    expect(errorStore.error()).toBe(
+      'Se alcanzó el límite de peticiones de la API (429). Espere unos segundos e intente de nuevo.',
+    );
+  });
+
   it('recovers from error: switching resource after HTTP error dispatches a new request and updates state', () => {
     mockApiService.getCharacters.mockReturnValue(
       throwError(

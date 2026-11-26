@@ -435,7 +435,10 @@ export class ExplorerStore {
   private mapErrorMessage(err: unknown): string {
     if (err instanceof HttpErrorResponse) {
       if (err.status === 0) {
-        return 'No hay conexión con el servidor. Verifique su conexión a internet.';
+        return 'No se pudo contactar con la API. Revise su conexión o intente de nuevo en unos segundos.';
+      }
+      if (err.status === 429) {
+        return 'Se alcanzó el límite de peticiones de la API (429). Espere unos segundos e intente de nuevo.';
       }
       if (err.status >= 500 && err.status < 600) {
         return `Error del servidor (${err.status}). Por favor intente más tarde.`;
