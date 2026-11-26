@@ -718,12 +718,11 @@ export class AppExplorer {
   private isToastFocused = false;
 
   /**
-   * Character list with localized status and gender labels for table presentation.
+   * Character list with localized gender labels for table presentation.
    */
   protected readonly displayCharacters = computed<readonly Character[]>(() => {
     return this.store.characters().map((char) => ({
       ...char,
-      status: this.translateStatus(char.status) as Character['status'],
       gender: this.translateGender(char.gender),
     }));
   });

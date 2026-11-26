@@ -35,6 +35,9 @@ describe('StatusBadge', () => {
     const badge = rootEl.querySelector('app-status-badge');
     expect(badge?.textContent).toContain('Vivo');
 
+    const container = badge?.querySelector('span');
+    expect(container?.className).toContain('text-primary');
+
     const dot = badge?.querySelector('[aria-hidden="true"]');
     expect(dot).not.toBeNull();
     expect(dot?.className).toContain('bg-primary');
@@ -47,6 +50,9 @@ describe('StatusBadge', () => {
     const badge = rootEl.querySelector('app-status-badge');
     expect(badge?.textContent).toContain('Muerto');
 
+    const container = badge?.querySelector('span');
+    expect(container?.className).toContain('text-danger-fg');
+
     const dot = badge?.querySelector('[aria-hidden="true"]');
     expect(dot).not.toBeNull();
     expect(dot?.className).toContain('bg-danger-fg');
@@ -58,6 +64,9 @@ describe('StatusBadge', () => {
 
     const badge = rootEl.querySelector('app-status-badge');
     expect(badge?.textContent).toContain('Desconocido');
+
+    const container = badge?.querySelector('span');
+    expect(container?.className).toContain('text-on-surface-muted');
 
     const dot = badge?.querySelector('[aria-hidden="true"]');
     expect(dot).not.toBeNull();

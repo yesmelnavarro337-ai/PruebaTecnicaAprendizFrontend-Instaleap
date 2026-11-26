@@ -1094,4 +1094,50 @@ describe('AppExplorer Component', () => {
       });
     });
   });
+
+  it('status badges use raw API status styles in table and grid views', () => {
+    const characters: Character[] = [
+      { ...mockCharacters.results[0], status: 'Alive' },
+      { ...mockCharacters.results[0], id: 2, name: 'Morty Smith', status: 'Dead' },
+      { ...mockCharacters.results[0], id: 3, name: 'Summer Smith', status: 'unknown' },
+    ];
+    mockApiService.getCharacters.mockReturnValue(
+      of({
+        info: { count: characters.length, pages: 1, next: null, prev: null },
+        results: characters,
+      }),
+    );
+
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const assertBadgeStyles = (scope: Element): void => {
+      const badges = scope.querySelectorAll('app-status-badge');
+      expect(badges.length).toBe(3);
+
+      const alive = badges[0];
+      const dead = badges[1];
+      const unknown = badges[2];
+
+      expect(alive.querySelector('span')?.className).toContain('text-primary');
+      expect(alive.querySelector('[aria-hidden="true"]')?.className).toContain('bg-primary');
+      expect(dead.querySelector('span')?.className).toContain('text-danger-fg');
+      expect(dead.querySelector('[aria-hidden="true"]')?.className).toContain('bg-danger-fg');
+      expect(unknown.querySelector('span')?.className).toContain('text-on-surface-muted');
+    };
+
+    const tableScope = rootEl.querySelector('ui-table');
+    expect(tableScope).not.toBeNull();
+    assertBadgeStyles(tableScope as Element);
+
+    component.characterViewMode.set('grid');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const gridScope = rootEl.querySelector('ul[role="list"]');
+    expect(gridScope).not.toBeNull();
+    assertBadgeStyles(gridScope as Element);
+  });
 });
