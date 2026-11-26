@@ -1,7 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { catchError, debounceTime, forkJoin, map, Observable, of, switchMap, tap } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  forkJoin,
+  map,
+  Observable,
+  of,
+  retry,
+  switchMap,
+  tap,
+  throwError,
+  timer,
+} from 'rxjs';
 import { RickAndMortyApiService } from '../../core/api/rick-and-morty-api.service';
 import { ApiInfo, ListQuery, ResourceType, StatusFilter } from '../../core/models/api.model';
 import { Character } from '../../core/models/character.model';
@@ -105,18 +117,34 @@ export class ExplorerStore {
     location: null,
   });
 
-  // Public readonly signals
+  /** Active resource selected in the explorer. */
   readonly resource = this._resource.asReadonly();
+
+  /** Active character status filter, or null when the filter is cleared. */
   readonly statusFilter = this._statusFilter.asReadonly();
+
+  /** Raw search text entered by the user before debouncing. */
   readonly searchInput = this._searchInput.asReadonly();
+
+  /** Confirmed search text that drives API requests after debouncing. */
   readonly searchQuery = this._searchQuery.asReadonly();
+
+  /** Current page requested from the API. */
   readonly page = this._page.asReadonly();
+
+  /** Latest loaded dataset together with the API pagination metadata. */
   readonly data = this._data.asReadonly();
+
+  /** True while a fetch request is in flight. */
   readonly loading = this._loading.asReadonly();
+
+  /** Spanish error message for the latest failed request, or null. */
   readonly error = this._error.asReadonly();
+
+  /** Global API item counts keyed by resource, or null while not loaded. */
   readonly counts = this._counts.asReadonly();
 
-  // Computed views (filtering out locally deleted IDs per resource)
+  /** Characters visible after locally deleted IDs are removed. */
   readonly characters = computed<readonly Character[]>(() => {
     const d = this._data();
     const deleted = this._deletedByResource().character;
@@ -125,6 +153,7 @@ export class ExplorerStore {
       : [];
   });
 
+  /** Episodes visible after locally deleted IDs are removed. */
   readonly episodes = computed<readonly Episode[]>(() => {
     const d = this._data();
     const deleted = this._deletedByResource().episode;
@@ -133,6 +162,7 @@ export class ExplorerStore {
       : [];
   });
 
+  /** Locations visible after locally deleted IDs are removed. */
   readonly locations = computed<readonly Location[]>(() => {
     const d = this._data();
     const deleted = this._deletedByResource().location;
@@ -141,14 +171,21 @@ export class ExplorerStore {
       : [];
   });
 
+  /** Number of pages reported by the latest API response. */
   readonly totalPages = computed<number>(() => this._data().info.pages);
+
+  /** Number of items reported by the latest API response. */
   readonly totalCount = computed<number>(() => this._data().info.count);
+
+  /** Count of locally deleted records for the active resource. */
   readonly hiddenCount = computed<number>(() => this._deletedByResource()[this._resource()].size);
 
+  /** True when the status filter applies to the active resource. */
   readonly statusFilterEnabled = computed<boolean>(
     () => this._resource() === 'character',
   );
 
+  /** True when the current request succeeded but returned no visible records. */
   readonly isEmpty = computed<boolean>(() => {
     if (this._loading() || this._error() !== null) {
       return false;
@@ -167,6 +204,7 @@ export class ExplorerStore {
     retryTick: this._retryTick(),
   }));
 
+  /** Starts the debounced search stream, the reactive fetch pipeline, and the global count requests. */
   constructor() {
     // Debounced search input stream (400ms)
     toObservable(this._searchInput)
@@ -223,11 +261,11 @@ export class ExplorerStore {
 
   private initGlobalCounts(): void {
     forkJoin({
-      episode: this.api.getEpisodes().pipe(
+      episode: this.withTransientRetry(this.api.getEpisodes()).pipe(
         map((res) => res.info.count),
         catchError(() => of(null)),
       ),
-      location: this.api.getLocations().pipe(
+      location: this.withTransientRetry(this.api.getLocations()).pipe(
         map((res) => res.info.count),
         catchError(() => of(null)),
       ),
@@ -246,6 +284,8 @@ export class ExplorerStore {
    * Switches the active resource. When changing resources, sets the new resource,
    * resets statusFilter to null, and synchronously resets searchInput and searchQuery
    * so no pending debounced term survives.
+   *
+   * @param newResource Resource type to activate.
    */
   selectResource(newResource: ResourceType): void {
     if (this._resource() !== newResource) {
@@ -260,6 +300,8 @@ export class ExplorerStore {
   /**
    * Updates the search input query. Emits immediately to searchInput signal,
    * which triggers the 400ms debounced searchQuery pipeline.
+   *
+   * @param term Raw text entered in the search field.
    */
   setSearch(term: string): void {
     this._searchInput.set(term);
@@ -268,6 +310,8 @@ export class ExplorerStore {
   /**
    * Changes the status filter for characters. Ignored if active resource is not 'character'.
    * Synchronously resets page to 1 in the same tick so exactly one request is triggered.
+   *
+   * @param newStatus Status filter to apply, or null to clear it.
    */
   selectStatus(newStatus: StatusFilter | null): void {
     if (this._resource() === 'character') {
@@ -280,7 +324,9 @@ export class ExplorerStore {
 
   /**
    * Navigates to a specific page within the valid range [1, totalPages].
-   * Out-of-bounds page requests do not trigger any state change or network call.
+   * Out-of-bounds page requests leave state unchanged and issue no network call.
+   *
+   * @param targetPage Page number to activate.
    */
   goToPage(targetPage: number): void {
     const total = this.totalPages();
@@ -303,6 +349,12 @@ export class ExplorerStore {
     this.goToPage(this._page() - 1);
   }
 
+  /**
+   * Repeats the current query once by incrementing the retry counter.
+   *
+   * Transient HTTP failures (status 0, 429 or 5xx) are retried automatically
+   * at most twice with 800ms and 1600ms waits before the error is exposed.
+   */
   retry(): void {
     this._retryTick.update((tick) => tick + 1);
   }
@@ -349,6 +401,25 @@ export class ExplorerStore {
     }
   }
 
+  private withTransientRetry<T>(source: Observable<T>): Observable<T> {
+    return source.pipe(
+      retry({
+        count: 2,
+        delay: (error: unknown, retryCount: number) =>
+          this.isTransientHttpError(error)
+            ? timer(800 * 2 ** (retryCount - 1))
+            : throwError(() => error),
+      }),
+    );
+  }
+
+  private isTransientHttpError(error: unknown): boolean {
+    if (!(error instanceof HttpErrorResponse)) {
+      return false;
+    }
+    return error.status === 0 || error.status === 429 || (error.status >= 500 && error.status < 600);
+  }
+
   private fetchByQuery(q: QueryState): Observable<FetchResult> {
     const trimmedSearch = q.search.trim();
 
@@ -359,7 +430,7 @@ export class ExplorerStore {
         page: q.page,
       };
 
-      return this.api.getCharacters(query).pipe(
+      return this.withTransientRetry(this.api.getCharacters(query)).pipe(
         tap((res) => {
           if (q.status === null && trimmedSearch === '' && q.page === 1 && this._counts().character === null) {
             this._counts.update((prev) => ({
@@ -395,7 +466,7 @@ export class ExplorerStore {
     };
 
     if (q.resource === 'episode') {
-      return this.api.getEpisodes(query).pipe(
+      return this.withTransientRetry(this.api.getEpisodes(query)).pipe(
         map((res): FetchResult => {
           if (res.results.length === 0) {
             return { kind: 'empty', resource: 'episode' };
@@ -417,7 +488,7 @@ export class ExplorerStore {
       );
     }
 
-    return this.api.getLocations(query).pipe(
+    return this.withTransientRetry(this.api.getLocations(query)).pipe(
       map((res): FetchResult => {
         if (res.results.length === 0) {
           return { kind: 'empty', resource: 'location' };

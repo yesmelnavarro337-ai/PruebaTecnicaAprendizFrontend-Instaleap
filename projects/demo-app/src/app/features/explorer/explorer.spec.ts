@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NEVER, of, throwError } from 'rxjs';
 import { RickAndMortyApiService } from '../../core/api/rick-and-morty-api.service';
-import { ApiResponse } from '../../core/models/api.model';
+import { ApiResponse, StatusFilter } from '../../core/models/api.model';
 import { Character } from '../../core/models/character.model';
 import { Episode } from '../../core/models/episode.model';
 import { Location } from '../../core/models/location.model';
@@ -12,6 +12,47 @@ describe('AppExplorer Component', () => {
   let fixture: ComponentFixture<AppExplorer>;
   let component: AppExplorer;
   let rootEl: HTMLElement;
+
+  const detailDialog = (): HTMLElement | null => rootEl.querySelector('dialog');
+
+  const detailField = (name: string): HTMLElement | undefined =>
+    detailDialog()?.querySelector<HTMLElement>(`[data-field="${name}"]`) ?? undefined;
+
+  const detailFieldText = (name: string): string =>
+    detailField(name)?.textContent?.trim() ?? '';
+
+  const findRetryButton = (root: HTMLElement): HTMLButtonElement | undefined =>
+    Array.from(root.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Reintentar',
+    );
+
+  const resultsSectionFor = (root: HTMLElement): HTMLElement | undefined =>
+    Array.from(root.querySelectorAll('h2'))
+      .find((heading) => heading.textContent?.includes('Personajes'))
+      ?.closest('section') ?? undefined;
+
+  const exhaustTransientRetries = (): void => {
+    vi.advanceTimersByTime(800);
+    vi.advanceTimersByTime(1600);
+    TestBed.flushEffects();
+  };
+
+  const counterCards = (root: HTMLElement): HTMLElement[] =>
+    Array.from(
+      root.querySelectorAll<HTMLElement>('[aria-label="Totales de la API"] > div'),
+    );
+
+  const counterCardData = (
+    root: HTMLElement,
+  ): { number: string; label: string }[] =>
+    counterCards(root).map((card) => {
+      const spans = card.querySelectorAll('span');
+      return {
+        number: spans[0]?.textContent?.trim() ?? '',
+        label: spans[1]?.textContent?.trim() ?? '',
+      };
+    });
+
   let mockApiService: {
     getCharacters: ReturnType<typeof vi.fn>;
     getEpisodes: ReturnType<typeof vi.fn>;
@@ -156,6 +197,100 @@ describe('AppExplorer Component', () => {
     );
   });
 
+  it('renders the status hint outside the filter row only when the filter is disabled', () => {
+    const filterRowFor = (): HTMLElement | null =>
+      Array.from(rootEl.querySelectorAll<HTMLElement>('ui-select')).find(
+        (select) =>
+          select.querySelector('label')?.textContent?.trim() === 'Recurso',
+      )?.parentElement?.parentElement ?? null;
+
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(rootEl.querySelector('#status-filter-hint')).toBeNull();
+    expect(filterRowFor()?.children.length).toBe(3);
+
+    component.store.selectResource('episode');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const hint = rootEl.querySelector<HTMLElement>('#status-filter-hint');
+    const filterRow = filterRowFor();
+    const statusSelect = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('ui-select'),
+    ).find(
+      (select) =>
+        select.querySelector('label')?.textContent?.trim() === 'Filtro de Estado',
+    );
+    const statusContainer =
+      statusSelect?.closest<HTMLElement>('div.shrink-0') ?? null;
+
+    expect(hint?.textContent?.trim()).toBe(
+      'El filtro de estado solo está disponible para Personajes.',
+    );
+    expect(hint?.getAttribute('role')).toBe('note');
+    expect(hint?.className.trim()).toBe('mt-2 text-xs text-on-surface-muted');
+    expect(filterRow?.contains(hint ?? null)).toBe(false);
+    expect(statusContainer?.contains(hint ?? null)).toBe(false);
+    expect(hint?.parentElement).toBe(filterRow?.parentElement);
+    expect(filterRow?.children.length).toBe(3);
+
+    component.store.selectResource('character');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(rootEl.querySelector('#status-filter-hint')).toBeNull();
+    expect(filterRowFor()?.children.length).toBe(3);
+  });
+
+  it('renders Recurso with a ui-select and visible aligned labels', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const selects = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('ui-select'),
+    );
+    const resourceSelect = selects.find(
+      (select) => select.querySelector('label')?.textContent?.trim() === 'Recurso',
+    );
+    const statusSelect = selects.find(
+      (select) =>
+        select.querySelector('label')?.textContent?.trim() === 'Filtro de Estado',
+    );
+    const searchRegion = rootEl.querySelector<HTMLElement>('[role="search"]');
+    const searchLabel = searchRegion?.querySelector<HTMLElement>('label');
+    const statusWrapper = statusSelect?.parentElement?.parentElement ?? null;
+    const filterRow = resourceSelect?.parentElement?.parentElement ?? null;
+
+    expect(resourceSelect).toBeDefined();
+    expect(statusSelect).toBeDefined();
+    expect(rootEl.querySelector('fieldset')).toBeNull();
+    expect(
+      rootEl.querySelector('input[type="radio"][name="resource"]'),
+    ).toBeNull();
+    expect(resourceSelect?.textContent).toContain('Seleccione recurso');
+    expect(searchLabel?.classList.contains('sr-only')).toBe(false);
+    expect(statusWrapper?.className).not.toContain('[&_label]:sr-only');
+    expect(filterRow?.classList.contains('flex')).toBe(true);
+    expect(filterRow?.classList.contains('lg:items-end')).toBe(true);
+
+    const resourceControl = resourceSelect?.querySelector<HTMLSelectElement>('select');
+    if (!resourceControl) {
+      throw new Error('Missing resource select');
+    }
+    resourceControl.value = 'episode';
+    resourceControl.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(component.store.resource()).toBe('episode');
+  });
+
   it('selecting Alive triggers request with status=alive query param', () => {
     fixture.detectChanges();
     TestBed.flushEffects();
@@ -174,7 +309,12 @@ describe('AppExplorer Component', () => {
     TestBed.flushEffects();
     fixture.detectChanges();
 
-    const statusSelect = rootEl.querySelectorAll('select')[1] as HTMLSelectElement;
+    const statusSelect = Array.from(
+      rootEl.querySelectorAll<HTMLSelectElement>('select'),
+    )[1];
+    if (!statusSelect) {
+      throw new Error('Missing status select');
+    }
     statusSelect.value = 'alive';
     statusSelect.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -215,65 +355,733 @@ describe('AppExplorer Component', () => {
   });
 
   it('HTTP 500 error displays error banner with role="alert"', () => {
+    vi.useFakeTimers();
+    try {
+      mockApiService.getCharacters.mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 500,
+              statusText: 'Internal Server Error',
+            }),
+        ),
+      );
+
+      const errorFixture = TestBed.createComponent(AppExplorer);
+      errorFixture.detectChanges();
+      TestBed.flushEffects();
+      exhaustTransientRetries();
+      errorFixture.detectChanges();
+
+      const alert = errorFixture.nativeElement.querySelector('[role="alert"]');
+      expect(alert).not.toBeNull();
+      expect(alert?.textContent).toContain('Error del servidor (500)');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('renders the three global counters outside the role="search" filters panel', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const counterGroup = rootEl.querySelector('[aria-label="Totales de la API"]');
+    const chips = counterGroup ? Array.from(counterGroup.children) : [];
+
+    expect(counterGroup).not.toBeNull();
+    expect(chips.length).toBe(3);
+    expect(counterGroup?.closest('[role="search"]')).toBeNull();
+    for (const chip of chips) {
+      expect(chip.closest('[role="search"]')).toBeNull();
+    }
+  });
+
+  it('renders global counter cards with aria-hidden SVG and separate number/label spans using readable typography', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const cards = counterCards(rootEl);
+
+    expect(cards.length).toBe(3);
+    for (const card of cards) {
+      expect(card.classList.contains('rounded-xl')).toBe(true);
+      expect(card.classList.contains('border')).toBe(true);
+      expect(card.classList.contains('border-border')).toBe(true);
+      expect(card.classList.contains('bg-surface-muted/60')).toBe(true);
+      expect(card.classList.contains('bg-primary')).toBe(false);
+      expect(card.classList.contains('px-2')).toBe(true);
+      expect(card.classList.contains('sm:px-4')).toBe(true);
+      expect(card.classList.contains('py-3')).toBe(true);
+      expect(card.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+
+      const spans = card.querySelectorAll('span');
+      expect(spans.length).toBe(2);
+      expect(spans[0]?.classList.contains('font-display')).toBe(true);
+      expect(spans[0]?.classList.contains('text-xl')).toBe(true);
+      expect(spans[0]?.classList.contains('sm:text-2xl')).toBe(true);
+      expect(spans[0]?.classList.contains('text-on-surface')).toBe(true);
+      expect(spans[0]?.classList.contains('text-on-primary')).toBe(false);
+      expect(spans[1]?.classList.contains('text-xs')).toBe(true);
+      expect(spans[1]?.classList.contains('sm:uppercase')).toBe(true);
+      expect(spans[1]?.classList.contains('sm:tracking-wide')).toBe(true);
+      expect(spans[1]?.classList.contains('text-on-surface-muted')).toBe(true);
+      expect(spans[1]?.classList.contains('text-on-primary')).toBe(false);
+      expect(spans[1]?.classList.contains('text-[9px]')).toBe(false);
+      expect(spans[1]?.classList.contains('text-[10px]')).toBe(false);
+    }
+  });
+
+  it('shows 826 Personajes, 51 Episodios and 126 Ubicaciones from store.counts()', () => {
     mockApiService.getCharacters.mockReturnValue(
-      throwError(
-        () =>
-          new HttpErrorResponse({
-            status: 500,
-            statusText: 'Internal Server Error',
-          }),
-      ),
+      of({
+        info: { count: 826, pages: 1, next: null, prev: null },
+        results: mockCharacters.results,
+      }),
+    );
+    mockApiService.getEpisodes.mockReturnValue(
+      of({
+        info: { count: 51, pages: 1, next: null, prev: null },
+        results: mockEpisodes.results,
+      }),
+    );
+    mockApiService.getLocations.mockReturnValue(
+      of({
+        info: { count: 126, pages: 1, next: null, prev: null },
+        results: mockLocations.results,
+      }),
     );
 
-    const errorFixture = TestBed.createComponent(AppExplorer);
-    errorFixture.detectChanges();
+    const totalsFixture = TestBed.createComponent(AppExplorer);
+    totalsFixture.detectChanges();
     TestBed.flushEffects();
-    errorFixture.detectChanges();
+    totalsFixture.detectChanges();
+    const totalsRoot: HTMLElement = totalsFixture.nativeElement;
 
-    const alert = errorFixture.nativeElement.querySelector('[role="alert"]');
-    expect(alert).not.toBeNull();
-    expect(alert?.textContent).toContain('Error del servidor (500)');
+    expect(counterCardData(totalsRoot)).toEqual([
+      { number: '826', label: 'Personajes' },
+      { number: '51', label: 'Episodios' },
+      { number: '126', label: 'Ubicaciones' },
+    ]);
+  });
+
+  it('shows an em dash for every global counter while counts() is null', () => {
+    mockApiService.getCharacters.mockReturnValue(NEVER);
+    mockApiService.getEpisodes.mockReturnValue(NEVER);
+    mockApiService.getLocations.mockReturnValue(NEVER);
+
+    const pendingFixture = TestBed.createComponent(AppExplorer);
+    pendingFixture.detectChanges();
+    TestBed.flushEffects();
+    pendingFixture.detectChanges();
+    const pendingRoot: HTMLElement = pendingFixture.nativeElement;
+
+    expect(counterCardData(pendingRoot)).toEqual([
+      { number: '—', label: 'Personajes' },
+      { number: '—', label: 'Episodios' },
+      { number: '—', label: 'Ubicaciones' },
+    ]);
+  });
+
+  it('does not change the global counters after a search', () => {
+    vi.useFakeTimers();
+    try {
+      mockApiService.getCharacters.mockReturnValue(
+        of({
+          info: { count: 826, pages: 1, next: null, prev: null },
+          results: mockCharacters.results,
+        }),
+      );
+      mockApiService.getEpisodes.mockReturnValue(
+        of({
+          info: { count: 51, pages: 1, next: null, prev: null },
+          results: mockEpisodes.results,
+        }),
+      );
+      mockApiService.getLocations.mockReturnValue(
+        of({
+          info: { count: 126, pages: 1, next: null, prev: null },
+          results: mockLocations.results,
+        }),
+      );
+
+      const totalsFixture = TestBed.createComponent(AppExplorer);
+      totalsFixture.detectChanges();
+      TestBed.flushEffects();
+      totalsFixture.detectChanges();
+      const totalsRoot: HTMLElement = totalsFixture.nativeElement;
+      const beforeSearch = counterCardData(totalsRoot);
+
+      expect(beforeSearch).toEqual([
+        { number: '826', label: 'Personajes' },
+        { number: '51', label: 'Episodios' },
+        { number: '126', label: 'Ubicaciones' },
+      ]);
+
+      mockApiService.getCharacters.mockReturnValue(
+        of({
+          info: { count: 0, pages: 0, next: null, prev: null },
+          results: [],
+        }),
+      );
+      totalsFixture.componentInstance.store.setSearch('xyz');
+      vi.advanceTimersByTime(400);
+      TestBed.flushEffects();
+      totalsFixture.detectChanges();
+      TestBed.flushEffects();
+      totalsFixture.detectChanges();
+
+      expect(counterCardData(totalsRoot)).toEqual(beforeSearch);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('renders Recurso with a ui-select, changing the store on selection', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const selects = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('ui-select'),
+    );
+    const resourceSelect = selects.find(
+      (select) => select.querySelector('label')?.textContent?.trim() === 'Recurso',
+    );
+    const statusSelect = selects.find(
+      (select) =>
+        select.querySelector('label')?.textContent?.trim() === 'Filtro de Estado',
+    );
+    const searchRegion = rootEl.querySelector<HTMLElement>('[role="search"]');
+    const controls = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('ui-select, [role="search"]'),
+    );
+    const resourceIndex = resourceSelect ? controls.indexOf(resourceSelect) : -1;
+    const statusIndex = statusSelect ? controls.indexOf(statusSelect) : -1;
+    const searchIndex = searchRegion ? controls.indexOf(searchRegion) : -1;
+    const resourceControl = resourceSelect?.querySelector<HTMLSelectElement>('select');
+
+    expect(resourceSelect?.querySelector('label')?.textContent?.trim()).toBe('Recurso');
+    expect(resourceSelect?.textContent).toContain('Seleccione recurso');
+    expect(rootEl.querySelector('fieldset')).toBeNull();
+    expect(
+      rootEl.querySelector('input[type="radio"][name="resource"]'),
+    ).toBeNull();
+    expect(resourceIndex).toBeLessThan(statusIndex);
+    expect(statusIndex).toBeLessThan(searchIndex);
+    expect(rootEl.querySelector('[role="tablist"]')).toBeNull();
+    if (!resourceControl) {
+      throw new Error('Missing resource select');
+    }
+    expect(resourceControl.value).toBe('character');
+
+    resourceControl.value = 'episode';
+    resourceControl.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(component.store.resource()).toBe('episode');
+  });
+
+  it('renders one shared resource icon in each totals card', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const icons = rootEl.querySelectorAll<HTMLElement>('app-resource-icon');
+    const cards = counterCards(rootEl);
+
+    expect(icons.length).toBe(3);
+    expect(cards.length).toBe(3);
+    for (const card of cards) {
+      expect(card.querySelectorAll('app-resource-icon').length).toBe(1);
+    }
+  });
+
+  it('hides the aria-hidden resource icon in every totals card on mobile and restores it from sm', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const cards = counterCards(rootEl);
+
+    expect(cards.length).toBe(3);
+    for (const card of cards) {
+      const icon = card.querySelector<HTMLElement>('app-resource-icon');
+      const svg = icon?.querySelector<SVGElement>('svg[aria-hidden="true"]');
+      const iconTile = icon?.parentElement;
+
+      expect(svg).not.toBeNull();
+      expect(svg?.getAttribute('aria-hidden')).toBe('true');
+      expect(iconTile?.classList.contains('hidden')).toBe(true);
+      expect(iconTile?.className).toContain('sm:inline-flex');
+      expect(iconTile?.classList.contains('h-9')).toBe(true);
+      expect(iconTile?.classList.contains('w-9')).toBe(true);
+      expect(icon?.classList.contains('hidden')).toBe(true);
+      expect(icon?.className).toContain('sm:block');
+    }
+  });
+
+  it('keeps the totals numbers and labels visible in a three-column mobile grid', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const totals = rootEl.querySelector('[role="group"][aria-label="Totales de la API"]');
+    const cards = counterCards(rootEl);
+
+    expect(totals?.classList.contains('grid-cols-3')).toBe(true);
+    expect(cards.length).toBe(3);
+    for (const card of cards) {
+      const spans = card.querySelectorAll<HTMLElement>('span');
+
+      expect(spans.length).toBe(2);
+      for (const span of spans) {
+        expect(span.className).not.toContain('hidden');
+        expect(span.className).not.toContain('invisible');
+      }
+      expect(spans[0]?.classList.contains('text-xs')).toBe(false);
+      expect(spans[1]?.classList.contains('text-xs')).toBe(true);
+    }
+  });
+
+  it('renders totals with a three-column grid on small screens', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const totals = rootEl.querySelector<HTMLElement>('[aria-label="Totales de la API"]');
+
+    expect(totals?.classList.contains('grid')).toBe(true);
+    expect(totals?.classList.contains('grid-cols-3')).toBe(true);
+    expect(totals?.classList.contains('gap-2')).toBe(true);
+    expect(totals?.classList.contains('sm:flex')).toBe(true);
+  });
+
+  it('keeps base total cards without flex-1', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const cards = counterCards(rootEl);
+
+    expect(cards.length).toBe(3);
+    for (const card of cards) {
+      expect(card.classList.contains('flex-1')).toBe(false);
+      expect(card.classList.contains('flex-col')).toBe(true);
+      expect(card.classList.contains('items-center')).toBe(true);
+      expect(card.classList.contains('text-center')).toBe(true);
+      expect(card.classList.contains('sm:flex-row')).toBe(true);
+    }
+  });
+
+  it('keeps exactly two ui-select controls after removing the totals shortcut', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const selects = rootEl.querySelectorAll('ui-select');
+    const labels = Array.from(selects).map(
+      (select) => select.querySelector('label')?.textContent?.trim() ?? '',
+    );
+
+    expect(selects.length).toBe(2);
+    expect(labels).toEqual(['Recurso', 'Filtro de Estado']);
+  });
+
+  it('renders totals cards as non-interactive containers without buttons or aria-pressed', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const group = rootEl.querySelector<HTMLElement>(
+      '[aria-label="Totales de la API"], [aria-label="Totales de la API"]',
+    );
+    const cards = Array.from(group?.children ?? []);
+
+    expect(group).not.toBeNull();
+    expect(cards.length).toBe(3);
+    for (const card of cards) {
+      expect(card.tagName.toLowerCase()).not.toBe('button');
+      expect(card.querySelector('button')).toBeNull();
+      expect(card.hasAttribute('aria-pressed')).toBe(false);
+      expect(card.querySelector('[aria-pressed]')).toBeNull();
+      expect(card.className).not.toContain('cursor-pointer');
+      expect(card.className).not.toContain('hover:');
+      expect(card.className).not.toContain('focus-visible:');
+    }
+  });
+
+  it('does not change the resource or issue a request when a totals card is clicked', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const group = rootEl.querySelector<HTMLElement>(
+      '[aria-label="Totales de la API"], [aria-label="Totales de la API"]',
+    );
+    const cards = Array.from(group?.children ?? []);
+    const requestCountBefore = mockApiService.getEpisodes.mock.calls.length;
+
+    cards[1]?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(component.store.resource()).toBe('character');
+    expect(mockApiService.getEpisodes.mock.calls.length).toBe(requestCountBefore);
+  });
+
+  it('labels the totals group as Totales de la API', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(rootEl.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe(
+      'Totales de la API',
+    );
+  });
+
+  it('keeps the Recurso ui-select as the only resource control that changes the store', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const selects = rootEl.querySelectorAll('ui-select');
+    const resourceSelect = Array.from(selects).find(
+      (select) => select.querySelector('label')?.textContent?.trim() === 'Recurso',
+    );
+    const nativeResourceSelect = resourceSelect?.querySelector<HTMLSelectElement>('select');
+
+    expect(selects.length).toBe(2);
+    expect(resourceSelect).toBeDefined();
+
+    if (nativeResourceSelect) {
+      nativeResourceSelect.value = 'episode';
+    }
+    nativeResourceSelect?.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(component.store.resource()).toBe('episode');
+  });
+
+  it('keeps visible labels aligned in the responsive filter bar', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const selects = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('ui-select'),
+    );
+    const resourceSelect = selects.find(
+      (select) => select.querySelector('label')?.textContent?.trim() === 'Recurso',
+    );
+    const statusSelect = selects.find(
+      (select) =>
+        select.querySelector('label')?.textContent?.trim() === 'Filtro de Estado',
+    );
+    const searchRegion = rootEl.querySelector<HTMLElement>('[role="search"]');
+    const searchLabel = searchRegion?.querySelector<HTMLElement>('label');
+    const filterRow = resourceSelect?.parentElement?.parentElement ?? null;
+    const statusWrapper = statusSelect?.parentElement?.parentElement ?? null;
+
+    expect(resourceSelect?.querySelector('label')?.classList.contains('sr-only')).toBe(false);
+    expect(statusSelect?.querySelector('label')?.classList.contains('sr-only')).toBe(false);
+    expect(searchLabel?.classList.contains('sr-only')).toBe(false);
+    expect(searchLabel?.classList.contains('block')).toBe(true);
+    expect(searchLabel?.classList.contains('font-semibold')).toBe(true);
+    expect(filterRow?.classList.contains('flex')).toBe(true);
+    expect(filterRow?.classList.contains('flex-col')).toBe(true);
+    expect(filterRow?.classList.contains('lg:flex-row')).toBe(true);
+    expect(filterRow?.classList.contains('lg:items-end')).toBe(true);
+    expect(statusWrapper?.className).not.toContain('[&_label]:sr-only');
+  });
+
+  it('pads the status select so the dot does not overlap the value', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const statusSelect = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('ui-select'),
+    ).find(
+      (select) =>
+        select.querySelector('label')?.textContent?.trim() === 'Filtro de Estado',
+    );
+    const statusInner = statusSelect?.parentElement ?? null;
+
+    expect(statusInner?.classList.contains('[&_select]:pl-9')).toBe(true);
+    expect(statusInner?.classList.contains('[&_select]:h-10')).toBe(true);
+    expect(statusInner?.classList.contains('lg:' + '[&_select]:h-10')).toBe(false);
+  });
+
+  it('anchors the status dot to the select bottom at every breakpoint', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const statusSelect = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('ui-select'),
+    ).find(
+      (select) =>
+        select.querySelector('label')?.textContent?.trim() === 'Filtro de Estado',
+    );
+    const dot = statusSelect?.parentElement?.querySelector<HTMLElement>(
+      'span[aria-hidden="true"]',
+    );
+
+    expect(dot?.classList.contains('top-1/2')).toBe(false);
+    expect(dot?.classList.contains('-translate-y-1/2')).toBe(false);
+    expect(dot?.classList.contains('bottom-5')).toBe(true);
+    expect(dot?.classList.contains('translate-y-1/2')).toBe(true);
+    expect(dot?.classList.contains('left-3')).toBe(true);
+    expect(dot?.classList.contains('z-10')).toBe(true);
+    expect(dot?.classList.contains('pointer-events-none')).toBe(true);
+  });
+
+  it('places the status dot after the select with z-10 so it stays visible', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const statusSelect = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('ui-select'),
+    ).find(
+      (select) =>
+        select.querySelector('label')?.textContent?.trim() === 'Filtro de Estado',
+    );
+    const dot = statusSelect?.parentElement?.querySelector<HTMLElement>(
+      'span[aria-hidden="true"]',
+    );
+
+    expect(statusSelect?.nextElementSibling).toBe(dot);
+    expect(dot?.classList.contains('z-10')).toBe(true);
+  });
+
+  it('uses a responsive flex filter bar without a four-column grid', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const resourceSelect = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('ui-select'),
+    ).find(
+      (select) => select.querySelector('label')?.textContent?.trim() === 'Recurso',
+    );
+    const filterBar = resourceSelect?.parentElement?.parentElement ?? null;
+
+    expect(filterBar?.classList.contains('flex')).toBe(true);
+    expect(filterBar?.classList.contains('flex-col')).toBe(true);
+    expect(filterBar?.classList.contains('lg:flex-row')).toBe(true);
+    expect(filterBar?.classList.contains('lg:items-end')).toBe(true);
+    expect(filterBar?.classList.contains('grid')).toBe(false);
+  });
+
+  it('shows the status filter dot classes for every status and dims it when disabled', () => {
+    const statusDot = (): HTMLElement | null => {
+      const statusSelect = Array.from(
+        rootEl.querySelectorAll<HTMLElement>('ui-select'),
+      ).find(
+        (select) =>
+          select.querySelector('label')?.textContent?.trim() === 'Filtro de Estado',
+      );
+      return (
+        statusSelect?.parentElement?.querySelector<HTMLElement>(
+          'span[aria-hidden="true"]',
+        ) ?? null
+      );
+    };
+
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(statusDot()?.classList.contains('border')).toBe(true);
+    expect(statusDot()?.classList.contains('border-on-surface-muted')).toBe(true);
+    expect(statusDot()?.classList.contains('bg-primary')).toBe(false);
+
+    const statuses: StatusFilter[] = ['alive', 'dead', 'unknown'];
+    for (const status of statuses) {
+      component.store.selectStatus(status);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+      const expected =
+        status === 'alive'
+          ? 'bg-primary'
+          : status === 'dead'
+            ? 'bg-danger-fg'
+            : 'bg-on-surface-muted';
+      expect(statusDot()?.classList.contains(expected)).toBe(true);
+    }
+
+    component.store.selectResource('episode');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(statusDot()?.classList.contains('opacity-50')).toBe(true);
+  });
+
+  it('updates the search placeholder with the selected resource', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const input = rootEl.querySelector<HTMLInputElement>('input[type="search"]');
+    expect(input?.getAttribute('placeholder')).toBe('Buscar personajes…');
+
+    component.store.selectResource('episode');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(input?.getAttribute('placeholder')).toBe('Buscar episodios…');
+
+    component.store.selectResource('location');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(input?.getAttribute('placeholder')).toBe('Buscar ubicaciones…');
   });
 
   it('shows a Reintentar ui-button only while an error is present and retries the failed request', () => {
-    fixture.detectChanges();
-    TestBed.flushEffects();
-    fixture.detectChanges();
+    vi.useFakeTimers();
+    try {
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
 
-    const findRetryButton = (root: HTMLElement): HTMLButtonElement | undefined =>
-      Array.from(root.querySelectorAll('button')).find(
-        (button) => button.textContent?.trim() === 'Reintentar',
+      expect(findRetryButton(rootEl)).toBeUndefined();
+
+      mockApiService.getCharacters.mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 500,
+              statusText: 'Internal Server Error',
+            }),
+        ),
       );
 
-    expect(findRetryButton(rootEl)).toBeUndefined();
+      const errorFixture = TestBed.createComponent(AppExplorer);
+      errorFixture.detectChanges();
+      TestBed.flushEffects();
+      exhaustTransientRetries();
+      errorFixture.detectChanges();
+      const errorRoot: HTMLElement = errorFixture.nativeElement;
 
-    mockApiService.getCharacters.mockReturnValue(
-      throwError(
-        () =>
-          new HttpErrorResponse({
-            status: 500,
-            statusText: 'Internal Server Error',
-          }),
-      ),
-    );
+      const retryButton = findRetryButton(errorRoot);
+      expect(retryButton).toBeDefined();
+      expect(retryButton?.closest('ui-button')).not.toBeNull();
 
-    const errorFixture = TestBed.createComponent(AppExplorer);
-    errorFixture.detectChanges();
-    TestBed.flushEffects();
-    errorFixture.detectChanges();
-    const errorRoot: HTMLElement = errorFixture.nativeElement;
+      const callsBeforeClick = mockApiService.getCharacters.mock.calls.length;
+      retryButton?.click();
+      TestBed.flushEffects();
+      exhaustTransientRetries();
+      errorFixture.detectChanges();
 
-    const retryButton = findRetryButton(errorRoot);
-    expect(retryButton).toBeDefined();
-    expect(retryButton?.closest('ui-button')).not.toBeNull();
+      expect(mockApiService.getCharacters.mock.calls.length).toBe(callsBeforeClick + 1);
+      expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ page: 1 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
-    const callsBeforeClick = mockApiService.getCharacters.mock.calls.length;
-    retryButton?.click();
-    TestBed.flushEffects();
-    errorFixture.detectChanges();
+  it('keeps keyboard focus inside results after a successful retry', () => {
+    vi.useFakeTimers();
+    try {
+      mockApiService.getCharacters.mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 500,
+              statusText: 'Internal Server Error',
+            }),
+        ),
+      );
 
-    expect(mockApiService.getCharacters.mock.calls.length).toBe(callsBeforeClick + 1);
-    expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ page: 1 });
+      const retryFixture = TestBed.createComponent(AppExplorer);
+      retryFixture.detectChanges();
+      TestBed.flushEffects();
+      exhaustTransientRetries();
+      retryFixture.detectChanges();
+      const retryRoot: HTMLElement = retryFixture.nativeElement;
+
+      const retryButton = findRetryButton(retryRoot);
+      const resultsSection = resultsSectionFor(retryRoot);
+      expect(retryButton).toBeDefined();
+      expect(resultsSection).not.toBeUndefined();
+      retryButton?.focus();
+      expect(document.activeElement).toBe(retryButton);
+
+      mockApiService.getCharacters.mockReturnValue(of(mockCharacters));
+      retryButton?.click();
+      TestBed.flushEffects();
+      retryFixture.detectChanges();
+      TestBed.flushEffects();
+      retryFixture.detectChanges();
+
+      expect(findRetryButton(retryRoot)).toBeUndefined();
+      expect(document.activeElement).not.toBe(document.body);
+      expect(resultsSection?.contains(document.activeElement)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps keyboard focus inside results when retry fails again', () => {
+    vi.useFakeTimers();
+    try {
+      mockApiService.getCharacters.mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 500,
+              statusText: 'Internal Server Error',
+            }),
+        ),
+      );
+
+      const retryFixture = TestBed.createComponent(AppExplorer);
+      retryFixture.detectChanges();
+      TestBed.flushEffects();
+      exhaustTransientRetries();
+      retryFixture.detectChanges();
+      const retryRoot: HTMLElement = retryFixture.nativeElement;
+
+      const retryButton = findRetryButton(retryRoot);
+      const resultsSection = resultsSectionFor(retryRoot);
+      expect(retryButton).toBeDefined();
+      expect(resultsSection).not.toBeUndefined();
+      retryButton?.focus();
+      expect(document.activeElement).toBe(retryButton);
+
+      mockApiService.getCharacters.mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 500,
+              statusText: 'Internal Server Error',
+            }),
+        ),
+      );
+      retryButton?.click();
+      TestBed.flushEffects();
+      exhaustTransientRetries();
+      retryFixture.detectChanges();
+      TestBed.flushEffects();
+      retryFixture.detectChanges();
+
+      expect(findRetryButton(retryRoot)).toBeDefined();
+      expect(document.activeElement).not.toBe(document.body);
+      expect(resultsSection?.contains(document.activeElement)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('"view" action opens modal displaying all resource fields and close button closes it', () => {
@@ -311,6 +1119,207 @@ describe('AppExplorer Component', () => {
     fixture.detectChanges();
 
     expect(component.activeDetail()).toBeNull();
+  });
+
+  it('shows every character field with links and episode IDs in the detail modal', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const record = {
+      ...mockCharacters.results[0],
+      type: '',
+      origin: {
+        name: 'Earth (C-137)',
+        url: 'https://rickandmortyapi.com/api/location/1',
+      },
+      location: {
+        name: 'Citadel of Ricks',
+        url: 'https://rickandmortyapi.com/api/location/3',
+      },
+      episode: [
+        'https://rickandmortyapi.com/api/episode/1',
+        'https://rickandmortyapi.com/api/episode/25',
+      ],
+    };
+    component.activeDetail.set({ resource: 'character', record });
+    fixture.detectChanges();
+
+    expect(detailFieldText('character-id')).toBe('1');
+    expect(detailFieldText('character-name')).toBe('Rick Sanchez');
+    expect(detailFieldText('character-status')).toBe('Vivo');
+    expect(detailFieldText('character-species')).toBe('Human');
+    expect(detailFieldText('character-type')).toBe('—');
+    expect(detailFieldText('character-gender')).toBe('Masculino');
+    expect(detailFieldText('character-origin')).toContain('Earth (C-137)');
+    expect(detailFieldText('character-location')).toContain('Citadel of Ricks');
+    expect(
+      detailDialog()
+        ?.querySelector<HTMLImageElement>('img[data-field="character-image"]')
+        ?.getAttribute('src'),
+    ).toBe(record.image);
+    expect(detailFieldText('character-episodes')).toContain('2 apariciones');
+    expect(detailFieldText('character-episode-ids')).toContain('1, 25');
+    expect(detailFieldText('character-url')).toContain(record.url);
+    expect(detailFieldText('character-created')).not.toBe('');
+
+    const links = Array.from(
+      detailDialog()?.querySelectorAll<HTMLAnchorElement>('a[data-field-role="link"]') ?? [],
+    );
+    expect(links.length).toBe(3);
+    for (const link of links) {
+      expect(link.target).toBe('_blank');
+      expect(link.rel).toBe('noopener noreferrer');
+    }
+  });
+
+  it('shows every episode field with character IDs in the detail modal', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const record = {
+      ...mockEpisodes.results[0],
+      characters: [
+        'https://rickandmortyapi.com/api/character/1',
+        'https://rickandmortyapi.com/api/character/25',
+      ],
+    };
+    component.activeDetail.set({ resource: 'episode', record });
+    fixture.detectChanges();
+
+    expect(detailFieldText('episode-id')).toBe('1');
+    expect(detailFieldText('episode-name')).toBe('Pilot');
+    expect(detailFieldText('episode-air-date')).toBe('December 2, 2013');
+    expect(detailFieldText('episode-code')).toBe('S01E01');
+    expect(detailFieldText('episode-characters')).toContain('2 personajes');
+    expect(detailFieldText('episode-character-ids')).toContain('1, 25');
+    expect(detailFieldText('episode-url')).toContain(record.url);
+    expect(detailFieldText('episode-created')).not.toBe('');
+
+    const link = detailDialog()?.querySelector<HTMLAnchorElement>(
+      'a[data-field-role="link"]',
+    );
+    expect(link?.target).toBe('_blank');
+    expect(link?.rel).toBe('noopener noreferrer');
+  });
+
+  it('shows every location field with resident IDs in the detail modal', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const record = {
+      ...mockLocations.results[0],
+      residents: [
+        'https://rickandmortyapi.com/api/character/1',
+        'https://rickandmortyapi.com/api/character/25',
+      ],
+      url: 'https://rickandmortyapi.com/api/location/1',
+    };
+    component.activeDetail.set({ resource: 'location', record });
+    fixture.detectChanges();
+
+    expect(detailFieldText('location-id')).toBe('1');
+    expect(detailFieldText('location-name')).toBe('Earth (C-137)');
+    expect(detailFieldText('location-type')).toBe('Planet');
+    expect(detailFieldText('location-dimension')).toBe('Dimension C-137');
+    expect(detailFieldText('location-residents')).toContain('2 residentes');
+    expect(detailFieldText('location-resident-ids')).toContain('1, 25');
+    expect(detailFieldText('location-url')).toContain(record.url);
+    expect(detailFieldText('location-created')).not.toBe('');
+
+    const link = detailDialog()?.querySelector<HTMLAnchorElement>(
+      'a[data-field-role="link"]',
+    );
+    expect(link?.target).toBe('_blank');
+    expect(link?.rel).toBe('noopener noreferrer');
+  });
+
+  it('wraps every detail URL value and keeps its container shrinkable', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const expectWrappedLinks = (expected: number): void => {
+      const links = Array.from(
+        detailDialog()?.querySelectorAll<HTMLAnchorElement>('a[data-field-role="link"]') ?? [],
+      );
+      expect(links.length).toBe(expected);
+      for (const link of links) {
+        expect(link.classList.contains('[overflow-wrap:anywhere]')).toBe(true);
+        expect(link.classList.contains('truncate')).toBe(false);
+        expect(link.classList.contains('whitespace-nowrap')).toBe(false);
+
+        const valueContainer = link.closest('dd');
+        expect(valueContainer?.classList.contains('min-w-0')).toBe(true);
+        expect(valueContainer?.classList.contains('truncate')).toBe(false);
+        expect(valueContainer?.classList.contains('whitespace-nowrap')).toBe(false);
+        expect(valueContainer?.closest('dl')?.classList.contains('min-w-0')).toBe(true);
+
+        expect(link.getAttribute('target')).toBe('_blank');
+        expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+        expect(link.classList.contains('focus-visible:ring-2')).toBe(true);
+      }
+    };
+
+    component.activeDetail.set({
+      resource: 'character',
+      record: {
+        ...mockCharacters.results[0],
+        origin: {
+          name: 'Earth (C-137)',
+          url: 'https://rickandmortyapi.com/api/location/1',
+        },
+        location: {
+          name: 'Citadel of Ricks',
+          url: 'https://rickandmortyapi.com/api/location/3',
+        },
+      },
+    });
+    fixture.detectChanges();
+    expectWrappedLinks(3);
+
+    component.activeDetail.set({
+      resource: 'episode',
+      record: mockEpisodes.results[0],
+    });
+    fixture.detectChanges();
+    expectWrappedLinks(1);
+
+    component.activeDetail.set({
+      resource: 'location',
+      record: {
+        ...mockLocations.results[0],
+        url: 'https://rickandmortyapi.com/api/location/1',
+      },
+    });
+    fixture.detectChanges();
+    expectWrappedLinks(1);
+  });
+
+  it('renders dashes for empty fields and no links for empty URLs', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    component.activeDetail.set({
+      resource: 'location',
+      record: {
+        ...mockLocations.results[0],
+        type: '',
+        dimension: '',
+        created: '',
+      },
+    });
+    fixture.detectChanges();
+
+    expect(detailFieldText('location-type')).toBe('—');
+    expect(detailFieldText('location-dimension')).toBe('—');
+    expect(detailFieldText('location-created')).toBe('—');
+    expect(
+      detailDialog()?.querySelector('a[data-field-role="link"]') ?? null,
+    ).toBeNull();
   });
 
   it('"delete" action opens confirmation modal and confirming removes record locally and shows summary', () => {
@@ -550,6 +1559,73 @@ describe('AppExplorer Component', () => {
     fixture.detectChanges();
 
     expect(component.activeToast()).toBeNull();
+  });
+
+  it('places Recurso, Filtro de Estado and Buscar por nombre in one responsive filter bar', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const selects = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('ui-select'),
+    );
+    const resourceSelect = selects.find(
+      (select) => select.querySelector('label')?.textContent?.trim() === 'Recurso',
+    );
+    const statusSelect = selects.find(
+      (select) =>
+        select.querySelector('label')?.textContent?.trim() === 'Filtro de Estado',
+    );
+    const searchRegion = rootEl.querySelector<HTMLElement>('[role="search"]');
+    const filterBar = resourceSelect?.parentElement?.parentElement ?? null;
+
+    expect(resourceSelect).toBeDefined();
+    expect(statusSelect).toBeDefined();
+    expect(searchRegion).not.toBeNull();
+    expect(filterBar?.contains(resourceSelect ?? null)).toBe(true);
+    expect(filterBar?.contains(statusSelect ?? null)).toBe(true);
+    expect(filterBar?.contains(searchRegion ?? null)).toBe(true);
+    expect(filterBar?.classList.contains('flex')).toBe(true);
+    expect(filterBar?.classList.contains('flex-col')).toBe(true);
+    expect(filterBar?.classList.contains('gap-3')).toBe(true);
+    expect(filterBar?.classList.contains('lg:flex-row')).toBe(true);
+    expect(filterBar?.classList.contains('lg:items-end')).toBe(true);
+    expect(searchRegion?.classList.contains('min-w-0')).toBe(true);
+    expect(searchRegion?.classList.contains('flex-1')).toBe(true);
+  });
+
+  it('focuses Recurso, Filtro de Estado and Buscar por nombre in DOM order', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const controls = Array.from(
+      rootEl.querySelectorAll<HTMLElement>('select, input[type="search"]'),
+    );
+    const labels = controls.map(
+      (control) =>
+        rootEl.querySelector<HTMLElement>(`label[for="${control.id}"]`)?.textContent?.trim(),
+    );
+
+    expect(labels).toEqual([
+      'Recurso',
+      'Filtro de Estado',
+      'Buscar por nombre',
+    ]);
+  });
+
+  it('shows an aria-hidden magnifier inside the search field', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const searchRegion = rootEl.querySelector('[role="search"]');
+    const magnifier = searchRegion?.querySelector('svg[aria-hidden="true"]');
+    const input = searchRegion?.querySelector('input[type="search"]');
+
+    expect(magnifier).not.toBeNull();
+    expect(magnifier?.getAttribute('aria-hidden')).toBe('true');
+    expect(input?.classList.contains('pl-10')).toBe(true);
   });
 
   it('renders native search input inside role="search" and displays contextual empty message when no results found', () => {
@@ -996,50 +2072,56 @@ describe('AppExplorer Component', () => {
     });
 
     it('loading, error, and empty states in grid view behave consistently with table', () => {
-      component.characterViewMode.set('grid');
+      vi.useFakeTimers();
+      try {
+        component.characterViewMode.set('grid');
 
-      // 1. Loading state: skeleton grid
-      mockApiService.getCharacters.mockReturnValue(NEVER);
-      component.store.selectStatus('alive');
-      fixture.detectChanges();
-      TestBed.flushEffects();
-      fixture.detectChanges();
+        // 1. Loading state: skeleton grid
+        mockApiService.getCharacters.mockReturnValue(NEVER);
+        component.store.selectStatus('alive');
+        fixture.detectChanges();
+        TestBed.flushEffects();
+        fixture.detectChanges();
 
-      expect(rootEl.querySelector('[aria-label="Cargando personajes"]')).not.toBeNull();
-      expect(rootEl.querySelector('.animate-pulse')).not.toBeNull();
+        expect(rootEl.querySelector('[aria-label="Cargando personajes"]')).not.toBeNull();
+        expect(rootEl.querySelector('.animate-pulse')).not.toBeNull();
 
-      // 2. Error state
-      mockApiService.getCharacters.mockReturnValue(
-        throwError(
-          () =>
-            new HttpErrorResponse({
-              status: 500,
-              statusText: 'Internal Server Error',
-            }),
-        ),
-      );
-      component.store.selectStatus('dead');
-      fixture.detectChanges();
-      TestBed.flushEffects();
-      fixture.detectChanges();
+        // 2. Error state
+        mockApiService.getCharacters.mockReturnValue(
+          throwError(
+            () =>
+              new HttpErrorResponse({
+                status: 500,
+                statusText: 'Internal Server Error',
+              }),
+          ),
+        );
+        component.store.selectStatus('dead');
+        fixture.detectChanges();
+        TestBed.flushEffects();
+        exhaustTransientRetries();
+        fixture.detectChanges();
 
-      const alertEl = rootEl.querySelector('[role="alert"]');
-      expect(alertEl).not.toBeNull();
-      expect(alertEl?.textContent).toContain('Error del servidor (500)');
+        const alertEl = rootEl.querySelector('[role="alert"]');
+        expect(alertEl).not.toBeNull();
+        expect(alertEl?.textContent).toContain('Error del servidor (500)');
 
-      // 3. Empty state
-      mockApiService.getCharacters.mockReturnValue(
-        of({
-          info: { count: 0, pages: 0, next: null, prev: null },
-          results: [],
-        }),
-      );
-      component.store.selectStatus('unknown');
-      fixture.detectChanges();
-      TestBed.flushEffects();
-      fixture.detectChanges();
+        // 3. Empty state
+        mockApiService.getCharacters.mockReturnValue(
+          of({
+            info: { count: 0, pages: 0, next: null, prev: null },
+            results: [],
+          }),
+        );
+        component.store.selectStatus('unknown');
+        fixture.detectChanges();
+        TestBed.flushEffects();
+        fixture.detectChanges();
 
-      expect(rootEl.textContent).toContain('No hay personajes con estado "unknown".');
+        expect(rootEl.textContent).toContain('No hay personajes con estado "unknown".');
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     describe('Viewport-responsive default view mode (<640px)', () => {
@@ -1180,5 +2262,191 @@ describe('AppExplorer Component', () => {
     const gridScope = rootEl.querySelector('ul[role="list"]');
     expect(gridScope).not.toBeNull();
     assertBadgeStyles(gridScope as Element);
+  });
+
+  it('table avatars use ring classes from the raw character status', () => {
+    const characters: Character[] = [
+      { ...mockCharacters.results[0], status: 'Alive' },
+      { ...mockCharacters.results[0], id: 2, name: 'Morty Smith', status: 'Dead' },
+      { ...mockCharacters.results[0], id: 3, name: 'Summer Smith', status: 'unknown' },
+    ];
+    mockApiService.getCharacters.mockReturnValue(
+      of({
+        info: { count: characters.length, pages: 1, next: null, prev: null },
+        results: characters,
+      }),
+    );
+
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const images = rootEl.querySelectorAll('ui-table img');
+    expect(images.length).toBe(3);
+    expect(images[0].classList.contains('ring-primary')).toBe(true);
+    expect(images[1].classList.contains('ring-danger-fg')).toBe(true);
+    expect(images[2].classList.contains('ring-on-surface-muted')).toBe(true);
+    expect(images[0].classList.contains('ring-2')).toBe(true);
+    expect(images[0].classList.contains('ring-offset-2')).toBe(true);
+    expect(images[0].classList.contains('ring-offset-surface')).toBe(true);
+  });
+
+  it('grid avatars use ring classes from the raw character status', () => {
+    const characters: Character[] = [
+      { ...mockCharacters.results[0], status: 'Alive' },
+      { ...mockCharacters.results[0], id: 2, name: 'Morty Smith', status: 'Dead' },
+      { ...mockCharacters.results[0], id: 3, name: 'Summer Smith', status: 'unknown' },
+    ];
+    mockApiService.getCharacters.mockReturnValue(
+      of({
+        info: { count: characters.length, pages: 1, next: null, prev: null },
+        results: characters,
+      }),
+    );
+
+    component.characterViewMode.set('grid');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const images = rootEl.querySelectorAll('ul[role="list"] img');
+    expect(images.length).toBe(3);
+    expect(images[0].classList.contains('ring-primary')).toBe(true);
+    expect(images[1].classList.contains('ring-danger-fg')).toBe(true);
+    expect(images[2].classList.contains('ring-on-surface-muted')).toBe(true);
+    expect(images[0].classList.contains('ring-2')).toBe(true);
+    expect(images[0].classList.contains('ring-offset-2')).toBe(true);
+    expect(images[0].classList.contains('ring-offset-surface')).toBe(true);
+  });
+
+  it('detail modal avatar uses the ring class from the raw character status', () => {
+    const characters: Character[] = [
+      { ...mockCharacters.results[0], status: 'Alive' },
+      { ...mockCharacters.results[0], id: 2, name: 'Morty Smith', status: 'Dead' },
+      { ...mockCharacters.results[0], id: 3, name: 'Summer Smith', status: 'unknown' },
+    ];
+    const expectedClasses = ['ring-primary', 'ring-danger-fg', 'ring-on-surface-muted'];
+
+    characters.forEach((character, index) => {
+      component.activeDetail.set({ resource: 'character', record: character });
+      fixture.detectChanges();
+
+      const dialog = rootEl.querySelector('dialog');
+      expect(dialog).not.toBeNull();
+      const img = dialog?.querySelector('img');
+      expect(img?.classList.contains(expectedClasses[index])).toBe(true);
+      expect(img?.classList.contains('ring-2')).toBe(true);
+      expect(img?.classList.contains('ring-offset-2')).toBe(true);
+      expect(img?.classList.contains('ring-offset-surface')).toBe(true);
+
+      const closeButton = dialog?.querySelector('ui-button button');
+      expect(closeButton).not.toBeNull();
+      closeButton?.dispatchEvent(new Event('click'));
+      fixture.detectChanges();
+    });
+  });
+
+  it('shows the live response total next to the results heading', () => {
+    mockApiService.getCharacters.mockReturnValue(
+      of({
+        info: { count: 107, pages: 2, next: null, prev: null },
+        results: mockCharacters.results,
+      }),
+    );
+
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const heading = rootEl.querySelectorAll('h2')[0];
+    expect(heading.textContent).toContain('Personajes');
+    expect(heading.textContent).toContain('107');
+    expect(heading.querySelector('.sr-only')?.textContent?.trim()).toBe('resultados');
+  });
+
+  it('shows 0 next to the heading after an empty search', () => {
+    vi.useFakeTimers();
+    try {
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      mockApiService.getCharacters.mockReturnValue(
+        of({
+          info: { count: 0, pages: 0, next: null, prev: null },
+          results: [],
+        }),
+      );
+      component.store.setSearch('xyz');
+      vi.advanceTimersByTime(400);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+
+      const heading = rootEl.querySelectorAll('h2')[0];
+      expect(heading.textContent).toContain('Personajes');
+      expect(heading.textContent).toContain('0');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not show a number in the heading while the response is in error', () => {
+    mockApiService.getCharacters.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 500,
+            statusText: 'Internal Server Error',
+          }),
+      ),
+    );
+
+    const errorFixture = TestBed.createComponent(AppExplorer);
+    errorFixture.detectChanges();
+    TestBed.flushEffects();
+    errorFixture.detectChanges();
+
+    const errorRoot: HTMLElement = errorFixture.nativeElement;
+    const heading = errorRoot.querySelectorAll('h2')[0];
+    expect(heading.textContent).not.toMatch(/\d/);
+  });
+
+  it('updates the heading title and total when the resource changes', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const initialHeading = rootEl.querySelectorAll('h2')[0];
+    expect(initialHeading.textContent).toContain('Personajes');
+    expect(initialHeading.textContent).toMatch(/Personajes\s*1\b/);
+
+    mockApiService.getEpisodes.mockReturnValue(
+      of({
+        info: { count: 51, pages: 1, next: null, prev: null },
+        results: mockEpisodes.results,
+      }),
+    );
+    component['onResourceChange']({ label: 'Episodios', value: 'episode' });
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const heading = rootEl.querySelectorAll('h2')[0];
+    expect(heading.textContent).toContain('Episodios');
+    expect(heading.textContent).toMatch(/Episodios\s*51\b/);
+    expect(heading.textContent).not.toContain('Personajes');
+  });
+
+  it('does not show a number in the heading while the response has not emitted', () => {
+    mockApiService.getCharacters.mockReturnValue(NEVER);
+
+    const loadingFixture = TestBed.createComponent(AppExplorer);
+    loadingFixture.detectChanges();
+    TestBed.flushEffects();
+    loadingFixture.detectChanges();
+
+    const loadingRoot: HTMLElement = loadingFixture.nativeElement;
+    expect(loadingRoot.querySelectorAll('h2')[0].textContent).not.toMatch(/\d/);
   });
 });

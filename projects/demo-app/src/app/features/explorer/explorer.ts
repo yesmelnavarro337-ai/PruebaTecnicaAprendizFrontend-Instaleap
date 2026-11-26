@@ -24,8 +24,14 @@ import { Character, CharacterStatus } from '../../core/models/character.model';
 import { Episode } from '../../core/models/episode.model';
 import { Location } from '../../core/models/location.model';
 import { ResourceType } from '../../core/models/api.model';
+import { idFromUrl } from '../../core/utils/resource-id';
 import { AppModal } from '../../shared/modal/modal';
-import { StatusBadge } from '../../shared/status-badge/status-badge';
+import { ResourceIcon } from '../../shared/resource-icon/resource-icon';
+import {
+  StatusBadge,
+  statusFilterDotClasses,
+  statusRingClasses,
+} from '../../shared/status-badge/status-badge';
 import { ExplorerStore } from './explorer.store';
 import {
   CHARACTER_COLUMNS,
@@ -87,14 +93,46 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ExplorerStore],
-  imports: [UiSelect, UiTable, UiCard, UiButton, AppModal, StatusBadge],
+  imports: [UiSelect, UiTable, UiCard, UiButton, AppModal, StatusBadge, ResourceIcon],
   template: `
     <div class="space-y-6">
+      <!-- Global API totals: shown just below the hero subtitle -->
+      <!-- Los iconos son decorativos; el SVG conserva aria-hidden. -->
+      <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-3" role="group" aria-label="Totales de la API">
+        <div class="flex flex-col items-center gap-1 rounded-xl border border-border bg-surface-muted/60 px-2 py-3 text-center sm:flex-row sm:gap-3 sm:px-4 sm:text-left">
+          <div class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary sm:inline-flex">
+            <app-resource-icon class="hidden sm:block" [resource]="'character'" />
+          </div>
+          <div class="flex flex-col">
+            <span class="font-display text-xl text-on-surface sm:text-2xl">{{ store.counts().character !== null ? store.counts().character : '—' }}</span>
+            <span class="text-xs text-on-surface-muted sm:uppercase sm:tracking-wide">Personajes</span>
+          </div>
+        </div>
+        <div class="flex flex-col items-center gap-1 rounded-xl border border-border bg-surface-muted/60 px-2 py-3 text-center sm:flex-row sm:gap-3 sm:px-4 sm:text-left">
+          <div class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary sm:inline-flex">
+            <app-resource-icon class="hidden sm:block" [resource]="'episode'" />
+          </div>
+          <div class="flex flex-col">
+            <span class="font-display text-xl text-on-surface sm:text-2xl">{{ store.counts().episode !== null ? store.counts().episode : '—' }}</span>
+            <span class="text-xs text-on-surface-muted sm:uppercase sm:tracking-wide">Episodios</span>
+          </div>
+        </div>
+        <div class="flex flex-col items-center gap-1 rounded-xl border border-border bg-surface-muted/60 px-2 py-3 text-center sm:flex-row sm:gap-3 sm:px-4 sm:text-left">
+          <div class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary sm:inline-flex">
+            <app-resource-icon class="hidden sm:block" [resource]="'location'" />
+          </div>
+          <div class="flex flex-col">
+            <span class="font-display text-xl text-on-surface sm:text-2xl">{{ store.counts().location !== null ? store.counts().location : '—' }}</span>
+            <span class="text-xs text-on-surface-muted sm:uppercase sm:tracking-wide">Ubicaciones</span>
+          </div>
+        </div>
+      </div>
+
       <!-- Controls bar: glass panel with alpha >= 0.92, backdrop blur and strong border -->
       <section class="rounded-2xl border border-border bg-surface-muted/[0.92] p-5 sm:p-6 shadow-2xl backdrop-blur-xl">
-        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-end">
           <!-- Resource selection -->
-          <div>
+          <div class="min-w-0 lg:w-56">
             <ui-select
               label="Recurso"
               placeholder="Seleccione recurso"
@@ -105,65 +143,58 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
           </div>
 
           <!-- Status filter -->
-          <div>
-            <ui-select
-              label="Filtro de Estado"
-              placeholder="Todos los estados"
-              [options]="statusFilterOptions"
-              [value]="store.statusFilter()"
-              [disabled]="!store.statusFilterEnabled()"
-              (selectionChange)="onStatusChange($event)"
-            />
+          <div class="relative min-w-0 shrink-0 lg:w-56">
+            <div class="relative [&_select]:h-10 [&_select]:pl-9">
+              <ui-select
+                label="Filtro de Estado"
+                placeholder="Todos los estados"
+                [options]="statusFilterOptions"
+                [value]="store.statusFilter()"
+                [disabled]="!store.statusFilterEnabled()"
+                (selectionChange)="onStatusChange($event)"
+              />
+              <span
+                aria-hidden="true"
+                class="pointer-events-none absolute bottom-5 left-3 z-10 h-2.5 w-2.5 translate-y-1/2 rounded-full {{ statusFilterDotClasses(store.statusFilter()) }}"
+                [class.opacity-50]="!store.statusFilterEnabled()"
+              ></span>
+            </div>
+          </div>
 
-            @if (!store.statusFilterEnabled()) {
-              <p class="mt-2 text-xs font-medium text-on-surface-muted">
-                El filtro de estado solo está disponible para Personajes.
-              </p>
-            }
+          <!-- Search by name: Accessible native search input within role="search" -->
+          <div role="search" class="min-w-0 flex-1">
+            <label for="search-input" class="block text-xs font-semibold text-on-surface mb-1.5 font-sans">
+              Buscar por nombre
+            </label>
+            <div class="relative w-full">
+              <svg
+                class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-muted"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke-width="2"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" d="m20.25 20.25-4.7-4.7m2.45-6.05a8.25 8.25 0 1 1-16.5 0 8.25 8.25 0 0 1 16.5 0Z" />
+              </svg>
+              <input
+                id="search-input"
+                type="search"
+                [placeholder]="searchPlaceholder()"
+                [value]="store.searchInput()"
+                (input)="onSearchInput($event)"
+                class="h-10 w-full rounded-xl border border-border-strong bg-surface pl-10 pr-4 py-2 text-sm text-on-surface placeholder:text-on-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-transparent"
+              />
+            </div>
           </div>
         </div>
 
-        <!-- Search by name: Accessible native search input within role="search" -->
-        <div role="search" class="mt-5 border-t border-border/60 pt-4">
-          <label for="search-input" class="block text-xs font-semibold text-on-surface mb-1.5 font-sans">
-            Buscar por nombre
-          </label>
-          <div class="relative w-full">
-            <input
-              id="search-input"
-              type="search"
-              placeholder="Escriba para filtrar por nombre..."
-              [value]="store.searchInput()"
-              (input)="onSearchInput($event)"
-              class="w-full rounded-xl border border-border-strong bg-surface px-4 py-2.5 text-base sm:text-base text-on-surface placeholder:text-on-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-transparent"
-            />
-          </div>
-        </div>
-
-        <!-- Global Resource Counters (Extra 3: info.count en la API) -->
-        <div class="mt-5 grid grid-cols-3 gap-3 border-t border-border/60 pt-4" aria-label="Totales globales de la API">
-          <div class="flex flex-col items-center justify-center rounded-xl border border-border bg-surface/60 p-2.5 text-center">
-            <span class="text-xs text-on-surface-muted">Personajes</span>
-            <span class="font-mono text-sm sm:text-base font-bold text-primary">
-              {{ store.counts().character !== null ? store.counts().character : '—' }}
-            </span>
-            <span class="text-xs text-on-surface-muted">en la API</span>
-          </div>
-          <div class="flex flex-col items-center justify-center rounded-xl border border-border bg-surface/60 p-2.5 text-center">
-            <span class="text-xs text-on-surface-muted">Episodios</span>
-            <span class="font-mono text-sm sm:text-base font-bold text-accent">
-              {{ store.counts().episode !== null ? store.counts().episode : '—' }}
-            </span>
-            <span class="text-xs text-on-surface-muted">en la API</span>
-          </div>
-          <div class="flex flex-col items-center justify-center rounded-xl border border-border bg-surface/60 p-2.5 text-center">
-            <span class="text-xs text-on-surface-muted">Ubicaciones</span>
-            <span class="font-mono text-sm sm:text-base font-bold text-on-surface">
-              {{ store.counts().location !== null ? store.counts().location : '—' }}
-            </span>
-            <span class="text-xs text-on-surface-muted">en la API</span>
-          </div>
-        </div>
+        @if (!store.statusFilterEnabled()) {
+          <p id="status-filter-hint" role="note" class="mt-2 text-xs text-on-surface-muted">
+            El filtro de estado solo está disponible para Personajes.
+          </p>
+        }
       </section>
 
       <!-- Accessible Toast Region: role="status" always mounted in DOM before content -->
@@ -210,8 +241,15 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
             <span class="font-mono text-xs font-semibold tracking-wider text-accent uppercase">
               RESULTADOS DE EXPLORACIÓN
             </span>
-            <h2 class="text-base sm:text-lg font-bold text-on-surface font-sans">
+            <h2
+              #resultsHeading
+              tabindex="-1"
+              class="text-base sm:text-lg font-bold text-on-surface font-sans"
+            >
               {{ currentResourceTitle() }}
+              @if (!store.loading() && !store.error()) {
+                <span class="text-sm font-semibold text-primary">{{ store.totalCount() }}</span><span class="sr-only"> resultados</span>
+              }
             </h2>
           </div>
           <div class="flex items-center gap-3">
@@ -267,6 +305,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                     height="32"
                     loading="lazy"
                     alt=""
+                    [class]="ringClassesFor(char.status)"
                     class="h-8 w-8 shrink-0 rounded-full object-cover border border-border"
                   />
                   <span class="font-medium text-on-surface">{{ char.name }}</span>
@@ -379,6 +418,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                               height="300"
                               loading="lazy"
                               alt=""
+                              [class]="ringClassesFor(char.status)"
                               class="w-full aspect-square object-cover rounded-md border border-border"
                             />
                             <div class="flex items-center justify-between">
@@ -438,7 +478,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
               label="Reintentar"
               variant="secondary"
               size="sm"
-              (clicked)="store.retry()"
+              (clicked)="onRetry()"
             />
           </div>
         }
@@ -554,74 +594,172 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
                 @case ('character') {
                   <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
                     <img
+                      data-field="character-image"
                       [src]="detail.record.image"
                       [alt]="detail.record.name"
+                      [class]="ringClassesFor(detail.record.status)"
                       class="h-32 w-32 rounded-lg border border-border-strong object-cover shadow-sm"
                     />
-                    <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                    <dl class="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-xs">
                       <dt class="font-bold text-on-surface">ID:</dt>
-                      <dd class="text-on-surface-muted">{{ detail.record.id }}</dd>
+                      <dd data-field="character-id" class="text-on-surface-muted">{{ detail.record.id }}</dd>
+
+                      <dt class="font-bold text-on-surface">Nombre:</dt>
+                      <dd data-field="character-name" class="text-on-surface-muted">{{ detail.record.name }}</dd>
 
                       <dt class="font-bold text-on-surface">Estado:</dt>
-                      <dd class="text-on-surface-muted">{{ translateStatus(detail.record.status) }}</dd>
+                      <dd data-field="character-status" class="text-on-surface-muted">{{ translateStatus(detail.record.status) }}</dd>
 
                       <dt class="font-bold text-on-surface">Especie:</dt>
-                      <dd class="text-on-surface-muted">{{ detail.record.species || '—' }}</dd>
-
-                      <dt class="font-bold text-on-surface">Género:</dt>
-                      <dd class="text-on-surface-muted">{{ translateGender(detail.record.gender) }}</dd>
+                      <dd data-field="character-species" class="text-on-surface-muted">{{ detail.record.species || '—' }}</dd>
 
                       <dt class="font-bold text-on-surface">Tipo:</dt>
-                      <dd class="text-on-surface-muted">{{ detail.record.type || '—' }}</dd>
+                      <dd data-field="character-type" class="text-on-surface-muted">{{ detail.record.type || '—' }}</dd>
+
+                      <dt class="font-bold text-on-surface">Género:</dt>
+                      <dd data-field="character-gender" class="text-on-surface-muted">{{ translateGender(detail.record.gender) }}</dd>
 
                       <dt class="font-bold text-on-surface">Origen:</dt>
-                      <dd class="text-on-surface-muted">{{ detail.record.origin.name || '—' }}</dd>
+                      <dd data-field="character-origin" class="min-w-0 text-on-surface-muted">
+                        @if (detail.record.origin.url !== '') {
+                          <a
+                            data-field-role="link"
+                            [href]="detail.record.origin.url"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="[overflow-wrap:anywhere] text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
+                          >{{ detail.record.origin.name || '—' }}</a>
+                        } @else {
+                          {{ detail.record.origin.name || '—' }}
+                        }
+                      </dd>
 
                       <dt class="font-bold text-on-surface">Ubicación:</dt>
-                      <dd class="text-on-surface-muted">{{ detail.record.location.name || '—' }}</dd>
+                      <dd data-field="character-location" class="min-w-0 text-on-surface-muted">
+                        @if (detail.record.location.url !== '') {
+                          <a
+                            data-field-role="link"
+                            [href]="detail.record.location.url"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="[overflow-wrap:anywhere] text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
+                          >{{ detail.record.location.name || '—' }}</a>
+                        } @else {
+                          {{ detail.record.location.name || '—' }}
+                        }
+                      </dd>
 
                       <dt class="font-bold text-on-surface">Episodios:</dt>
-                      <dd class="text-on-surface-muted">{{ detail.record.episode.length }} apariciones</dd>
+                      <dd data-field="character-episodes" class="text-on-surface-muted">
+                        {{ detail.record.episode.length }} apariciones
+                        <details class="text-xs">
+                          <summary class="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">Ver IDs</summary>
+                          <span data-field="character-episode-ids" class="font-mono">{{ detailIds(detail.record.episode).join(', ') }}</span>
+                        </details>
+                      </dd>
+
+                      <dt class="font-bold text-on-surface">URL:</dt>
+                      <dd data-field="character-url" class="min-w-0 text-on-surface-muted">
+                        @if (detail.record.url !== '') {
+                          <a
+                            data-field-role="link"
+                            [href]="detail.record.url"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="[overflow-wrap:anywhere] text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
+                          >{{ detail.record.url }}</a>
+                        } @else {
+                          —
+                        }
+                      </dd>
 
                       <dt class="font-bold text-on-surface">Fecha creación:</dt>
-                      <dd class="text-on-surface-muted">{{ formatDate(detail.record.created) }}</dd>
+                      <dd data-field="character-created" class="text-on-surface-muted">{{ formatDate(detail.record.created) }}</dd>
                     </dl>
                   </div>
                 }
                 @case ('episode') {
-                  <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                  <dl class="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-xs">
                     <dt class="font-bold text-on-surface">ID:</dt>
-                    <dd class="text-on-surface-muted">{{ detail.record.id }}</dd>
+                    <dd data-field="episode-id" class="text-on-surface-muted">{{ detail.record.id }}</dd>
+
+                    <dt class="font-bold text-on-surface">Nombre:</dt>
+                    <dd data-field="episode-name" class="text-on-surface-muted">{{ detail.record.name }}</dd>
 
                     <dt class="font-bold text-on-surface">Código Episodio:</dt>
-                    <dd class="text-on-surface-muted">{{ detail.record.episode }}</dd>
+                    <dd data-field="episode-code" class="text-on-surface-muted">{{ detail.record.episode }}</dd>
 
                     <dt class="font-bold text-on-surface">Fecha de emisión:</dt>
-                    <dd class="text-on-surface-muted">{{ detail.record.air_date }}</dd>
+                    <dd data-field="episode-air-date" class="text-on-surface-muted">{{ detail.record.air_date || '—' }}</dd>
 
                     <dt class="font-bold text-on-surface">Personajes:</dt>
-                    <dd class="text-on-surface-muted">{{ detail.record.characters.length }} personajes</dd>
+                    <dd data-field="episode-characters" class="text-on-surface-muted">
+                      {{ detail.record.characters.length }} personajes
+                      <details class="text-xs">
+                        <summary class="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">Ver IDs</summary>
+                        <span data-field="episode-character-ids" class="font-mono">{{ detailIds(detail.record.characters).join(', ') }}</span>
+                      </details>
+                    </dd>
+
+                    <dt class="font-bold text-on-surface">URL:</dt>
+                    <dd data-field="episode-url" class="min-w-0 text-on-surface-muted">
+                      @if (detail.record.url !== '') {
+                        <a
+                          data-field-role="link"
+                          [href]="detail.record.url"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="[overflow-wrap:anywhere] text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
+                        >{{ detail.record.url }}</a>
+                      } @else {
+                        —
+                      }
+                    </dd>
 
                     <dt class="font-bold text-on-surface">Fecha creación:</dt>
-                    <dd class="text-on-surface-muted">{{ formatDate(detail.record.created) }}</dd>
+                    <dd data-field="episode-created" class="text-on-surface-muted">{{ formatDate(detail.record.created) }}</dd>
                   </dl>
                 }
                 @case ('location') {
-                  <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                  <dl class="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 text-xs">
                     <dt class="font-bold text-on-surface">ID:</dt>
-                    <dd class="text-on-surface-muted">{{ detail.record.id }}</dd>
+                    <dd data-field="location-id" class="text-on-surface-muted">{{ detail.record.id }}</dd>
+
+                    <dt class="font-bold text-on-surface">Nombre:</dt>
+                    <dd data-field="location-name" class="text-on-surface-muted">{{ detail.record.name }}</dd>
 
                     <dt class="font-bold text-on-surface">Tipo:</dt>
-                    <dd class="text-on-surface-muted">{{ detail.record.type || '—' }}</dd>
+                    <dd data-field="location-type" class="text-on-surface-muted">{{ detail.record.type || '—' }}</dd>
 
                     <dt class="font-bold text-on-surface">Dimensión:</dt>
-                    <dd class="text-on-surface-muted">{{ detail.record.dimension || '—' }}</dd>
+                    <dd data-field="location-dimension" class="text-on-surface-muted">{{ detail.record.dimension || '—' }}</dd>
 
                     <dt class="font-bold text-on-surface">Residentes:</dt>
-                    <dd class="text-on-surface-muted">{{ detail.record.residents.length }} residentes</dd>
+                    <dd data-field="location-residents" class="text-on-surface-muted">
+                      {{ detail.record.residents.length }} residentes
+                      <details class="text-xs">
+                        <summary class="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">Ver IDs</summary>
+                        <span data-field="location-resident-ids" class="font-mono">{{ detailIds(detail.record.residents).join(', ') }}</span>
+                      </details>
+                    </dd>
+
+                    <dt class="font-bold text-on-surface">URL:</dt>
+                    <dd data-field="location-url" class="min-w-0 text-on-surface-muted">
+                      @if (detail.record.url !== '') {
+                        <a
+                          data-field-role="link"
+                          [href]="detail.record.url"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="[overflow-wrap:anywhere] text-xs font-semibold text-primary underline hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1"
+                        >{{ detail.record.url }}</a>
+                      } @else {
+                        —
+                      }
+                    </dd>
 
                     <dt class="font-bold text-on-surface">Fecha creación:</dt>
-                    <dd class="text-on-surface-muted">{{ formatDate(detail.record.created) }}</dd>
+                    <dd data-field="location-created" class="text-on-surface-muted">{{ formatDate(detail.record.created) }}</dd>
                   </dl>
                 }
               }
@@ -680,11 +818,13 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
   `,
 })
 export class AppExplorer {
+  /** Feature store that supplies the explorer state and actions. */
   readonly store = inject(ExplorerStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
   // Configuration options
+  protected readonly statusFilterDotClasses = statusFilterDotClasses;
   protected readonly resourceOptions = RESOURCE_OPTIONS;
   protected readonly resourceSingularLabels = RESOURCE_SINGULAR_LABELS;
   protected readonly statusFilterOptions = STATUS_FILTER_OPTIONS;
@@ -692,7 +832,10 @@ export class AppExplorer {
   protected readonly locationColumns = LOCATION_COLUMNS;
 
   // Custom cell templates (Extra 6)
+  /** Optional template used to render character names in the table. */
   readonly nameCell = viewChild<TemplateRef<{ readonly $implicit: Character }>>('nameCell');
+
+  /** Optional template used to render character statuses in the table. */
   readonly statusCell = viewChild<TemplateRef<{ readonly $implicit: Character }>>('statusCell');
 
   /**
@@ -714,13 +857,29 @@ export class AppExplorer {
   });
 
   // Active interaction modals
+  /** Current character presentation mode: table or grid. */
   readonly characterViewMode = signal<'table' | 'grid'>(this.initialCharacterViewMode());
+
+  /** Record currently shown in the detail modal, or null. */
   readonly activeDetail = signal<ActiveDetail | null>(null);
+
+  /** Record currently shown in the delete confirmation modal, or null. */
   readonly recordToDelete = signal<ActiveDetail | null>(null);
+
+  /** Visible deletion toast state, or null. */
   readonly activeToast = signal<DeleteToastState | null>(null);
+
+  /** Most recent user actions recorded for the explorer. */
   readonly eventLog = signal<readonly ExplorerEventLogEntry[]>([]);
+
+  /** Element reference for the previous-page control wrapper. */
   readonly prevBtnWrapper = viewChild<ElementRef<HTMLElement>>('prevBtnWrapper');
+
+  /** Element reference for the next-page control wrapper. */
   readonly nextBtnWrapper = viewChild<ElementRef<HTMLElement>>('nextBtnWrapper');
+
+  /** Element reference for the results heading focus target. */
+  readonly resultsHeading = viewChild<ElementRef<HTMLElement>>('resultsHeading');
   private nextLogId = 1;
   private toastTimerId: ReturnType<typeof setTimeout> | null = null;
   private toastDeadline = 0;
@@ -743,6 +902,16 @@ export class AppExplorer {
       return STATUS_LABELS[status as keyof typeof STATUS_LABELS];
     }
     return status;
+  }
+
+  protected ringClassesFor(status: CharacterStatus | string): string {
+    return statusRingClasses(status);
+  }
+
+  protected detailIds(urls: readonly string[]): readonly string[] {
+    return urls
+      .map((url) => idFromUrl(url))
+      .filter((id): id is string => id !== null);
   }
 
   protected translateGender(gender: string): string {
@@ -775,13 +944,29 @@ export class AppExplorer {
   protected readonly currentResourceTitle = computed<string>(() => {
     switch (this.store.resource()) {
       case 'character':
-        return 'Personajes Multiversales';
+        return 'Personajes';
       case 'episode':
-        return 'Episodios y Transmisiones';
+        return 'Episodios';
       case 'location':
-        return 'Ubicaciones y Dimensiones';
+        return 'Ubicaciones';
       default:
         return 'Explorador';
+    }
+  });
+
+  /**
+   * Placeholder for the search input, contextual to the active resource.
+   */
+  protected readonly searchPlaceholder = computed<string>(() => {
+    switch (this.store.resource()) {
+      case 'character':
+        return 'Buscar personajes…';
+      case 'episode':
+        return 'Buscar episodios…';
+      case 'location':
+        return 'Buscar ubicaciones…';
+      default:
+        return 'Buscar personajes…';
     }
   });
 
@@ -812,6 +997,11 @@ export class AppExplorer {
     return 'No hay resultados.';
   });
 
+  /**
+   * Sends the current search field value to the store.
+   *
+   * @param event Input event raised by the native search field.
+   */
   onSearchInput(event: Event): void {
     const target = event.target as HTMLInputElement | null;
     if (target) {
@@ -819,6 +1009,18 @@ export class AppExplorer {
     }
   }
 
+  /** Retries the failed request and restores focus to the results heading. */
+  onRetry(): void {
+    this.store.retry();
+    afterNextRender(
+      () => {
+        this.resultsHeading()?.nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** Moves to the previous page and handles focus at the first-page boundary. */
   onPrevPage(): void {
     const willBeFirst = this.store.page() - 1 <= 1;
     this.store.prevPage();
@@ -833,6 +1035,7 @@ export class AppExplorer {
     }
   }
 
+  /** Moves to the next page and handles focus at the last-page boundary. */
   onNextPage(): void {
     const willBeLast = this.store.page() + 1 >= this.store.totalPages();
     this.store.nextPage();

@@ -1,10 +1,11 @@
-import { Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { StatusBadge } from './status-badge';
 import { CharacterStatus } from '../../core/models/character.model';
 
 @Component({
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [StatusBadge],
   template: `<app-status-badge [status]="status()" />`,
 })
