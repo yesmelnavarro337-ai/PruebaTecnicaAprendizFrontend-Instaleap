@@ -719,6 +719,7 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
   `,
 })
 export class AppExplorer {
+  /** Feature store that supplies the explorer state and actions. */
   readonly store = inject(ExplorerStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
@@ -732,7 +733,10 @@ export class AppExplorer {
   protected readonly locationColumns = LOCATION_COLUMNS;
 
   // Custom cell templates (Extra 6)
+  /** Optional template used to render character names in the table. */
   readonly nameCell = viewChild<TemplateRef<{ readonly $implicit: Character }>>('nameCell');
+
+  /** Optional template used to render character statuses in the table. */
   readonly statusCell = viewChild<TemplateRef<{ readonly $implicit: Character }>>('statusCell');
 
   /**
@@ -754,13 +758,28 @@ export class AppExplorer {
   });
 
   // Active interaction modals
+  /** Current character presentation mode: table or grid. */
   readonly characterViewMode = signal<'table' | 'grid'>(this.initialCharacterViewMode());
+
+  /** Record currently shown in the detail modal, or null. */
   readonly activeDetail = signal<ActiveDetail | null>(null);
+
+  /** Record currently shown in the delete confirmation modal, or null. */
   readonly recordToDelete = signal<ActiveDetail | null>(null);
+
+  /** Visible deletion toast state, or null. */
   readonly activeToast = signal<DeleteToastState | null>(null);
+
+  /** Most recent user actions recorded for the explorer. */
   readonly eventLog = signal<readonly ExplorerEventLogEntry[]>([]);
+
+  /** Element reference for the previous-page control wrapper. */
   readonly prevBtnWrapper = viewChild<ElementRef<HTMLElement>>('prevBtnWrapper');
+
+  /** Element reference for the next-page control wrapper. */
   readonly nextBtnWrapper = viewChild<ElementRef<HTMLElement>>('nextBtnWrapper');
+
+  /** Element reference for the results heading focus target. */
   readonly resultsHeading = viewChild<ElementRef<HTMLElement>>('resultsHeading');
   private nextLogId = 1;
   private toastTimerId: ReturnType<typeof setTimeout> | null = null;
@@ -873,6 +892,11 @@ export class AppExplorer {
     return 'No hay resultados.';
   });
 
+  /**
+   * Sends the current search field value to the store.
+   *
+   * @param event Input event raised by the native search field.
+   */
   onSearchInput(event: Event): void {
     const target = event.target as HTMLInputElement | null;
     if (target) {
@@ -880,6 +904,7 @@ export class AppExplorer {
     }
   }
 
+  /** Retries the failed request and restores focus to the results heading. */
   onRetry(): void {
     this.store.retry();
     afterNextRender(
@@ -890,6 +915,7 @@ export class AppExplorer {
     );
   }
 
+  /** Moves to the previous page and handles focus at the first-page boundary. */
   onPrevPage(): void {
     const willBeFirst = this.store.page() - 1 <= 1;
     this.store.prevPage();
@@ -904,6 +930,7 @@ export class AppExplorer {
     }
   }
 
+  /** Moves to the next page and handles focus at the last-page boundary. */
   onNextPage(): void {
     const willBeLast = this.store.page() + 1 >= this.store.totalPages();
     this.store.nextPage();
