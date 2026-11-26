@@ -39,14 +39,7 @@ describe('AppExplorer Component', () => {
 
   const counterCards = (root: HTMLElement): HTMLElement[] =>
     Array.from(
-      root.querySelectorAll<HTMLElement>('[aria-label="Recurso y totales de la API"] > button'),
-    );
-
-  const totalsButtons = (root: HTMLElement): HTMLButtonElement[] =>
-    Array.from(
-      root.querySelectorAll<HTMLButtonElement>(
-        '[aria-label="Recurso y totales de la API"] > button',
-      ),
+      root.querySelectorAll<HTMLElement>('[aria-label="Totales de la API"] > div'),
     );
 
   const counterCardData = (
@@ -393,7 +386,7 @@ describe('AppExplorer Component', () => {
     TestBed.flushEffects();
     fixture.detectChanges();
 
-    const counterGroup = rootEl.querySelector('[aria-label="Recurso y totales de la API"]');
+    const counterGroup = rootEl.querySelector('[aria-label="Totales de la API"]');
     const chips = counterGroup ? Array.from(counterGroup.children) : [];
 
     expect(counterGroup).not.toBeNull();
@@ -416,10 +409,8 @@ describe('AppExplorer Component', () => {
       expect(card.classList.contains('rounded-xl')).toBe(true);
       expect(card.classList.contains('border')).toBe(true);
       expect(card.classList.contains('border-border')).toBe(true);
-      expect(
-        card.classList.contains('bg-surface-muted/60') ||
-          card.classList.contains('bg-primary'),
-      ).toBe(true);
+      expect(card.classList.contains('bg-surface-muted/60')).toBe(true);
+      expect(card.classList.contains('bg-primary')).toBe(false);
       expect(card.classList.contains('px-2')).toBe(true);
       expect(card.classList.contains('sm:px-4')).toBe(true);
       expect(card.classList.contains('py-3')).toBe(true);
@@ -430,17 +421,13 @@ describe('AppExplorer Component', () => {
       expect(spans[0]?.classList.contains('font-display')).toBe(true);
       expect(spans[0]?.classList.contains('text-xl')).toBe(true);
       expect(spans[0]?.classList.contains('sm:text-2xl')).toBe(true);
-      expect(
-        spans[0]?.classList.contains('text-on-surface') ||
-          spans[0]?.classList.contains('text-on-primary'),
-      ).toBe(true);
+      expect(spans[0]?.classList.contains('text-on-surface')).toBe(true);
+      expect(spans[0]?.classList.contains('text-on-primary')).toBe(false);
       expect(spans[1]?.classList.contains('text-xs')).toBe(true);
       expect(spans[1]?.classList.contains('sm:uppercase')).toBe(true);
       expect(spans[1]?.classList.contains('sm:tracking-wide')).toBe(true);
-      expect(
-        spans[1]?.classList.contains('text-on-surface-muted') ||
-          spans[1]?.classList.contains('text-on-primary'),
-      ).toBe(true);
+      expect(spans[1]?.classList.contains('text-on-surface-muted')).toBe(true);
+      expect(spans[1]?.classList.contains('text-on-primary')).toBe(false);
       expect(spans[1]?.classList.contains('text-[9px]')).toBe(false);
       expect(spans[1]?.classList.contains('text-[10px]')).toBe(false);
     }
@@ -643,7 +630,7 @@ describe('AppExplorer Component', () => {
     TestBed.flushEffects();
     fixture.detectChanges();
 
-    const totals = rootEl.querySelector<HTMLElement>('[aria-label="Recurso y totales de la API"]');
+    const totals = rootEl.querySelector<HTMLElement>('[aria-label="Totales de la API"]');
 
     expect(totals?.classList.contains('grid')).toBe(true);
     expect(totals?.classList.contains('grid-cols-3')).toBe(true);
@@ -656,9 +643,7 @@ describe('AppExplorer Component', () => {
     TestBed.flushEffects();
     fixture.detectChanges();
 
-    const cards = Array.from(
-      rootEl.querySelectorAll<HTMLElement>('[aria-label="Recurso y totales de la API"] > button'),
-    );
+    const cards = counterCards(rootEl);
 
     expect(cards.length).toBe(3);
     for (const card of cards) {
@@ -670,148 +655,7 @@ describe('AppExplorer Component', () => {
     }
   });
 
-  it('exposes the totals as pressed-state resource buttons', () => {
-    fixture.detectChanges();
-    TestBed.flushEffects();
-    fixture.detectChanges();
-
-    const group = rootEl.querySelector('[role="group"][aria-label="Recurso y totales de la API"]');
-    const buttons = totalsButtons(rootEl);
-
-    expect(group).not.toBeNull();
-    expect(buttons.length).toBe(3);
-    expect(buttons.map((button) => button.type)).toEqual(['button', 'button', 'button']);
-    expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toEqual([
-      'true',
-      'false',
-      'false',
-    ]);
-  });
-
-  it('uses the existing selected and unselected classes on totals buttons', () => {
-    fixture.detectChanges();
-    TestBed.flushEffects();
-    fixture.detectChanges();
-
-    const [active, inactive] = totalsButtons(rootEl);
-
-    expect(active?.classList.contains('bg-primary')).toBe(true);
-    expect(active?.classList.contains('text-on-primary')).toBe(true);
-    expect(active?.classList.contains('shadow')).toBe(true);
-    expect(inactive?.classList.contains('text-on-surface-muted')).toBe(true);
-    expect(inactive?.classList.contains('hover:bg-primary/10')).toBe(true);
-    expect(inactive?.classList.contains('hover:text-primary')).toBe(true);
-
-    for (const button of totalsButtons(rootEl)) {
-      expect(button.classList.contains('min-h-[44px]')).toBe(true);
-      expect(button.classList.contains('focus-visible:ring-2')).toBe(true);
-      expect(button.classList.contains('focus-visible:ring-ring')).toBe(true);
-      expect(button.classList.contains('focus-visible:ring-offset-2')).toBe(true);
-      expect(button.classList.contains('focus-visible:ring-offset-surface')).toBe(true);
-      expect(button.querySelectorAll('span')[1]?.classList.contains('text-xs')).toBe(true);
-    }
-  });
-
-  it('selects the clicked totals resource through the same resource handler', () => {
-    fixture.detectChanges();
-    TestBed.flushEffects();
-    fixture.detectChanges();
-
-    const resourceSelect = Array.from(
-      rootEl.querySelectorAll<HTMLElement>('ui-select'),
-    ).find((select) => select.querySelector('label')?.textContent?.trim() === 'Recurso');
-    const nativeResourceSelect = resourceSelect?.querySelector<HTMLSelectElement>('select');
-    const requestCountBefore = mockApiService.getEpisodes.mock.calls.length;
-
-    totalsButtons(rootEl)[1]?.click();
-    fixture.detectChanges();
-    TestBed.flushEffects();
-    fixture.detectChanges();
-
-    expect(component.store.resource()).toBe('episode');
-    expect(nativeResourceSelect?.value).toBe('episode');
-    expect(totalsButtons(rootEl).map((button) => button.getAttribute('aria-pressed'))).toEqual([
-      'false',
-      'true',
-      'false',
-    ]);
-    expect(mockApiService.getEpisodes.mock.calls.length).toBe(requestCountBefore + 1);
-  });
-
-  it('updates totals aria-pressed when the resource select changes', () => {
-    fixture.detectChanges();
-    TestBed.flushEffects();
-    fixture.detectChanges();
-
-    const resourceSelect = Array.from(
-      rootEl.querySelectorAll<HTMLElement>('ui-select'),
-    ).find((select) => select.querySelector('label')?.textContent?.trim() === 'Recurso');
-    const nativeResourceSelect = resourceSelect?.querySelector<HTMLSelectElement>('select');
-
-    if (nativeResourceSelect) {
-      nativeResourceSelect.value = 'location';
-    }
-    nativeResourceSelect?.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-    TestBed.flushEffects();
-    fixture.detectChanges();
-
-    expect(component.store.resource()).toBe('location');
-    expect(totalsButtons(rootEl).map((button) => button.getAttribute('aria-pressed'))).toEqual([
-      'false',
-      'false',
-      'true',
-    ]);
-  });
-
-  it('does not request again when the already active totals card is clicked', () => {
-    fixture.detectChanges();
-    TestBed.flushEffects();
-    fixture.detectChanges();
-
-    const requestCountBefore = mockApiService.getCharacters.mock.calls.length;
-
-    totalsButtons(rootEl)[0]?.click();
-    fixture.detectChanges();
-    TestBed.flushEffects();
-    fixture.detectChanges();
-
-    expect(component.store.resource()).toBe('character');
-    expect(mockApiService.getCharacters.mock.calls.length).toBe(requestCountBefore);
-  });
-
-  it('resets the status filter and pagination when a totals card changes the resource', () => {
-    mockApiService.getCharacters.mockReturnValue(
-      of({
-        ...mockCharacters,
-        info: { ...mockCharacters.info, pages: 2 },
-      }),
-    );
-
-    fixture.detectChanges();
-    TestBed.flushEffects();
-    fixture.detectChanges();
-
-    component.store.selectStatus('alive');
-    component.store.nextPage();
-    fixture.detectChanges();
-    TestBed.flushEffects();
-    fixture.detectChanges();
-
-    expect(component.store.statusFilter()).toBe('alive');
-    expect(component.store.page()).toBe(2);
-
-    totalsButtons(rootEl)[2]?.click();
-    fixture.detectChanges();
-    TestBed.flushEffects();
-    fixture.detectChanges();
-
-    expect(component.store.resource()).toBe('location');
-    expect(component.store.statusFilter()).toBeNull();
-    expect(component.store.page()).toBe(1);
-  });
-
-  it('keeps exactly two ui-select controls after converting totals to buttons', () => {
+  it('keeps exactly two ui-select controls after removing the totals shortcut', () => {
     fixture.detectChanges();
     TestBed.flushEffects();
     fixture.detectChanges();
@@ -823,6 +667,84 @@ describe('AppExplorer Component', () => {
 
     expect(selects.length).toBe(2);
     expect(labels).toEqual(['Recurso', 'Filtro de Estado']);
+  });
+
+  it('renders totals cards as non-interactive containers without buttons or aria-pressed', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const group = rootEl.querySelector<HTMLElement>(
+      '[aria-label="Totales de la API"], [aria-label="Totales de la API"]',
+    );
+    const cards = Array.from(group?.children ?? []);
+
+    expect(group).not.toBeNull();
+    expect(cards.length).toBe(3);
+    for (const card of cards) {
+      expect(card.tagName.toLowerCase()).not.toBe('button');
+      expect(card.querySelector('button')).toBeNull();
+      expect(card.hasAttribute('aria-pressed')).toBe(false);
+      expect(card.querySelector('[aria-pressed]')).toBeNull();
+      expect(card.className).not.toContain('cursor-pointer');
+      expect(card.className).not.toContain('hover:');
+      expect(card.className).not.toContain('focus-visible:');
+    }
+  });
+
+  it('does not change the resource or issue a request when a totals card is clicked', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const group = rootEl.querySelector<HTMLElement>(
+      '[aria-label="Totales de la API"], [aria-label="Totales de la API"]',
+    );
+    const cards = Array.from(group?.children ?? []);
+    const requestCountBefore = mockApiService.getEpisodes.mock.calls.length;
+
+    cards[1]?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(component.store.resource()).toBe('character');
+    expect(mockApiService.getEpisodes.mock.calls.length).toBe(requestCountBefore);
+  });
+
+  it('labels the totals group as Totales de la API', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(rootEl.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe(
+      'Totales de la API',
+    );
+  });
+
+  it('keeps the Recurso ui-select as the only resource control that changes the store', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const selects = rootEl.querySelectorAll('ui-select');
+    const resourceSelect = Array.from(selects).find(
+      (select) => select.querySelector('label')?.textContent?.trim() === 'Recurso',
+    );
+    const nativeResourceSelect = resourceSelect?.querySelector<HTMLSelectElement>('select');
+
+    expect(selects.length).toBe(2);
+    expect(resourceSelect).toBeDefined();
+
+    if (nativeResourceSelect) {
+      nativeResourceSelect.value = 'episode';
+    }
+    nativeResourceSelect?.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(component.store.resource()).toBe('episode');
   });
 
   it('keeps visible labels aligned in the responsive filter bar', () => {
