@@ -432,6 +432,17 @@ const RESOURCE_SINGULAR_LABELS: Readonly<Record<ResourceType, string>> = {
           }
         }
 
+        @if (store.error()) {
+          <div class="mt-4 flex justify-end">
+            <ui-button
+              label="Reintentar"
+              variant="secondary"
+              size="sm"
+              (clicked)="store.retry()"
+            />
+          </div>
+        }
+
         <!-- Locally Hidden Records Notification (Extra 5) -->
         @if (store.hiddenCount() > 0) {
           <div

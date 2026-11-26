@@ -31,6 +31,7 @@ interface QueryState {
   readonly status: StatusFilter | null;
   readonly search: string;
   readonly page: number;
+  readonly retryTick: number;
 }
 
 /**
@@ -85,6 +86,7 @@ export class ExplorerStore {
   private readonly _searchInput = signal<string>('');
   private readonly _searchQuery = signal<string>('');
   private readonly _page = signal<number>(1);
+  private readonly _retryTick = signal<number>(0);
   private readonly _data = signal<ExplorerData>({
     resource: 'character',
     items: [],
@@ -162,6 +164,7 @@ export class ExplorerStore {
     status: this._resource() === 'character' ? this._statusFilter() : null,
     search: this._searchQuery(),
     page: this._page(),
+    retryTick: this._retryTick(),
   }));
 
   constructor() {
@@ -298,6 +301,10 @@ export class ExplorerStore {
    */
   prevPage(): void {
     this.goToPage(this._page() - 1);
+  }
+
+  retry(): void {
+    this._retryTick.update((tick) => tick + 1);
   }
 
   /**

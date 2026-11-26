@@ -235,6 +235,47 @@ describe('AppExplorer Component', () => {
     expect(alert?.textContent).toContain('Error del servidor (500)');
   });
 
+  it('shows a Reintentar ui-button only while an error is present and retries the failed request', () => {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    const findRetryButton = (root: HTMLElement): HTMLButtonElement | undefined =>
+      Array.from(root.querySelectorAll('button')).find(
+        (button) => button.textContent?.trim() === 'Reintentar',
+      );
+
+    expect(findRetryButton(rootEl)).toBeUndefined();
+
+    mockApiService.getCharacters.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 500,
+            statusText: 'Internal Server Error',
+          }),
+      ),
+    );
+
+    const errorFixture = TestBed.createComponent(AppExplorer);
+    errorFixture.detectChanges();
+    TestBed.flushEffects();
+    errorFixture.detectChanges();
+    const errorRoot: HTMLElement = errorFixture.nativeElement;
+
+    const retryButton = findRetryButton(errorRoot);
+    expect(retryButton).toBeDefined();
+    expect(retryButton?.closest('ui-button')).not.toBeNull();
+
+    const callsBeforeClick = mockApiService.getCharacters.mock.calls.length;
+    retryButton?.click();
+    TestBed.flushEffects();
+    errorFixture.detectChanges();
+
+    expect(mockApiService.getCharacters.mock.calls.length).toBe(callsBeforeClick + 1);
+    expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({ page: 1 });
+  });
+
   it('"view" action opens modal displaying all resource fields and close button closes it', () => {
     fixture.detectChanges();
     TestBed.flushEffects();

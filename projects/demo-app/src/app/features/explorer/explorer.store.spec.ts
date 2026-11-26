@@ -273,6 +273,78 @@ describe('ExplorerStore', () => {
     );
   });
 
+  it('retry() refetches the exact failed query once without resetting page, search or counts', () => {
+    vi.useFakeTimers();
+    try {
+      const pagedCharacters: ApiResponse<Character> = {
+        info: { count: 100, pages: 5, next: null, prev: null },
+        results: [mockCharacters.results[0]],
+      };
+      mockApiService.getCharacters.mockReturnValue(of(pagedCharacters));
+
+      const retryStore = TestBed.runInInjectionContext(() => new ExplorerStore());
+      TestBed.flushEffects();
+
+      retryStore.selectStatus('alive');
+      TestBed.flushEffects();
+      retryStore.setSearch('rick');
+      TestBed.flushEffects();
+      vi.advanceTimersByTime(400);
+      TestBed.flushEffects();
+      retryStore.goToPage(2);
+      TestBed.flushEffects();
+
+      const resourceBefore = retryStore.resource();
+      const statusBefore = retryStore.statusFilter();
+      const searchInputBefore = retryStore.searchInput();
+      const searchQueryBefore = retryStore.searchQuery();
+      const pageBefore = retryStore.page();
+      const countsBefore = retryStore.counts();
+      const callsBeforeError = mockApiService.getCharacters.mock.calls.length;
+
+      mockApiService.getCharacters.mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 500,
+              statusText: 'Internal Server Error',
+            }),
+        ),
+      );
+
+      retryStore.retry();
+      TestBed.flushEffects();
+
+      expect(retryStore.error()).toContain('Error del servidor (500)');
+      expect(mockApiService.getCharacters.mock.calls.length).toBe(callsBeforeError + 1);
+      expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({
+        status: 'alive',
+        name: 'rick',
+        page: 2,
+      });
+
+      mockApiService.getCharacters.mockReturnValue(of(pagedCharacters));
+      retryStore.retry();
+      TestBed.flushEffects();
+
+      expect(mockApiService.getCharacters.mock.calls.length).toBe(callsBeforeError + 2);
+      expect(mockApiService.getCharacters).toHaveBeenLastCalledWith({
+        status: 'alive',
+        name: 'rick',
+        page: 2,
+      });
+      expect(retryStore.error()).toBeNull();
+      expect(retryStore.resource()).toBe(resourceBefore);
+      expect(retryStore.statusFilter()).toBe(statusBefore);
+      expect(retryStore.searchInput()).toBe(searchInputBefore);
+      expect(retryStore.searchQuery()).toBe(searchQueryBefore);
+      expect(retryStore.page()).toBe(pageBefore);
+      expect(retryStore.counts()).toEqual(countsBefore);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('recovers from error: switching resource after HTTP error dispatches a new request and updates state', () => {
     mockApiService.getCharacters.mockReturnValue(
       throwError(
