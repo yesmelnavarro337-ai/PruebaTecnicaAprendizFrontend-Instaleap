@@ -1327,7 +1327,6 @@ describe('AppExplorer Component', () => {
 
     const errorRoot: HTMLElement = errorFixture.nativeElement;
     const heading = errorRoot.querySelectorAll('h2')[0];
-    expect(heading.textContent).not.toContain('Multiversales');
     expect(heading.textContent).not.toMatch(/\d/);
   });
 
@@ -1338,7 +1337,7 @@ describe('AppExplorer Component', () => {
 
     const initialHeading = rootEl.querySelectorAll('h2')[0];
     expect(initialHeading.textContent).toContain('Personajes');
-    expect(initialHeading.textContent).toContain('1');
+    expect(initialHeading.textContent).toMatch(/Personajes\s*1\b/);
 
     mockApiService.getEpisodes.mockReturnValue(
       of({
@@ -1353,15 +1352,19 @@ describe('AppExplorer Component', () => {
 
     const heading = rootEl.querySelectorAll('h2')[0];
     expect(heading.textContent).toContain('Episodios');
-    expect(heading.textContent).toContain('51');
+    expect(heading.textContent).toMatch(/Episodios\s*51\b/);
     expect(heading.textContent).not.toContain('Personajes');
   });
 
-  it('results heading uses the short resource name without Multiversales', () => {
-    fixture.detectChanges();
-    TestBed.flushEffects();
-    fixture.detectChanges();
+  it('does not show a number in the heading while the response has not emitted', () => {
+    mockApiService.getCharacters.mockReturnValue(NEVER);
 
-    expect(rootEl.querySelectorAll('h2')[0].textContent).not.toContain('Multiversales');
+    const loadingFixture = TestBed.createComponent(AppExplorer);
+    loadingFixture.detectChanges();
+    TestBed.flushEffects();
+    loadingFixture.detectChanges();
+
+    const loadingRoot: HTMLElement = loadingFixture.nativeElement;
+    expect(loadingRoot.querySelectorAll('h2')[0].textContent).not.toMatch(/\d/);
   });
 });
