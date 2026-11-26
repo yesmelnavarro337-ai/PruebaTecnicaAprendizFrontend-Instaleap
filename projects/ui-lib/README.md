@@ -17,9 +17,10 @@ Los requisitos derivan de `peerDependencies` en `projects/ui-lib/package.json`:
 
 ### Instalación
 
-- **Dentro de este monorepo** no hace falta instalar nada: el `tsconfig.json` raíz mapea `@instaleap/ui-lib` a `projects/ui-lib/src/public-api.ts`.
-- **Empaquetado:** `npx ng build ui-lib` genera `dist/ui-lib` (`fesm2022/instaleap-ui-lib.mjs`, `types/instaleap-ui-lib.d.ts`, `tailwind-preset.cjs`, `README.md` y `package.json`). Con `npm pack --dry-run` dentro de `dist/ui-lib` se ven 6 archivos (19,4 kB).
-- **Instalación como paquete:** `npm install @instaleap/ui-lib` solo funcionará si se publica; hoy **no está publicado** (ver §5). Para probarlo en otro proyecto se puede generar un tarball con `npm pack` en `dist/ui-lib` e instalarlo con `npm install ./instaleap-ui-lib-0.0.1.tgz`. Esa instalación en un proyecto externo no se ha probado todavía.
+- **Dentro de este monorepo** no hace falta instalar nada: el `tsconfig.json` raíz mapea `@instaleap/ui-lib` a `projects/ui-lib/src/public-api.ts` y el demo importa de ese alias.
+- **Paquete publicado:** `@yesmelnavarro337-ai/ui-lib@0.1.0` está en GitHub Packages (`https://npm.pkg.github.com`) bajo licencia MIT. Para usarlo desde otro proyecto, crea un `.npmrc` con `@yesmelnavarro337-ai:registry=https://npm.pkg.github.com` y autentícate con un token de GitHub que tenga permiso `read:packages`; después instala con `npm install @yesmelnavarro337-ai/ui-lib`.
+- **Importaciones del consumidor:** `import { ... } from '@yesmelnavarro337-ai/ui-lib';` y `require('@yesmelnavarro337-ai/ui-lib/preset')`. En este monorepo se mantiene el alias `@instaleap/ui-lib`.
+- **Empaquetado:** `npx ng build ui-lib` genera `dist/ui-lib` con `LICENSE`, `README.md`, `tailwind-preset.cjs`, `fesm2022/yesmelnavarro337-ai-ui-lib.mjs`, `fesm2022/yesmelnavarro337-ai-ui-lib.mjs.map` y `types/yesmelnavarro337-ai-ui-lib.d.ts`. `npm pack --dry-run` lista 7 archivos (21,8 kB).
 
 ### Importación de Componentes
 Los 4 componentes principales son **Standalone** y deben importarse directamente en los metadatos `imports` de sus componentes consumidores:
@@ -34,7 +35,7 @@ import {
   TableColumn,
   TableAction,
   TableActionType,
-} from '@instaleap/ui-lib';
+} from '@yesmelnavarro337-ai/ui-lib';
 ```
 
 ---
@@ -50,10 +51,10 @@ En el archivo `tailwind.config.js` del proyecto consumidor:
 
 ```javascript
 module.exports = {
-  presets: [require('@instaleap/ui-lib/preset')],
+  presets: [require('@yesmelnavarro337-ai/ui-lib/preset')],
   content: [
     './src/**/*.{html,ts}',
-    './node_modules/@instaleap/ui-lib/**/*.{html,ts,mjs,js}',
+    './node_modules/@yesmelnavarro337-ai/ui-lib/**/*.{html,ts,mjs,js}',
   ],
 };
 ```
@@ -210,7 +211,7 @@ export interface SelectOption {
 En el componente TypeScript:
 ```typescript
 import { Component, signal } from '@angular/core';
-import { UiSelect, SelectOption } from '@instaleap/ui-lib';
+import { UiSelect, SelectOption } from '@yesmelnavarro337-ai/ui-lib';
 
 @Component({
   selector: 'app-filter-example',
@@ -339,4 +340,4 @@ npx ng test ui-lib --watch=false
 - **Tabla responsive:** el contenedor de `UiTable` tiene `overflow-x-auto`, así que en pantallas estrechas la tabla se desplaza dentro de su caja, no la página.
 - **Genéricos:** `UiTable<T extends object>` valida las claves de las columnas con `keyof T & string`.
 - **Sin dependencias del dominio:** la librería no conoce la API de Rick and Morty; solo exporta `UiButton`, `UiCard`, `UiSelect`, `UiTable` y sus tipos.
-- **Publicación:** el paquete se genera y se empaqueta correctamente, pero **no está publicado**. El nombre `@instaleap/ui-lib` lo pide el enunciado y su scope no corresponde al usuario de GitHub del autor, así que no se publicó. Los pasos para hacerlo bajo un scope propio (GitHub Packages o npm) están en el [README raíz](../../README.md#9-publicación-del-paquete-y-storybook-estado).
+- **Publicación:** **publicado** en GitHub Packages como `@yesmelnavarro337-ai/ui-lib@0.1.0` (`https://npm.pkg.github.com`, MIT, tag `v0.1.0`). Desde otro proyecto se instala con un `.npmrc` de scope y un token con permiso `read:packages`; se importa de `@yesmelnavarro337-ai/ui-lib` y el preset de `@yesmelnavarro337-ai/ui-lib/preset`. En el monorepo el alias de desarrollo sigue siendo `@instaleap/ui-lib`.
