@@ -121,6 +121,11 @@ Esta bitácora resume, de forma breve, **qué se decidió, qué problemas aparec
 
 **16. Publicación en GitHub Packages.** El scope `@instaleap` del enunciado no corresponde al propietario del repositorio (`yesmelnavarro337-ai`), que es obligatorio en GitHub Packages; por eso se publicó como `@yesmelnavarro337-ai/ui-lib@0.1.0` y se mantuvo el alias `@instaleap/ui-lib` del monorepo en `tsconfig.json` para no tocar los imports del demo. Hubo dos intentos fallidos de `npm login`: uno cancelado y otro con `403` por usuario mal escrito; el tercer intento funcionó. Durante la publicación npm avisó de que normalizó `repository.url`; en `projects/ui-lib/package.json` quedó escrito como `git+https://github.com/yesmelnavarro337-ai/PruebaTecnicaAprendizFrontend-Instaleap.git`. El resultado fue un tarball de 7 archivos (21,8 kB) con `LICENSE`, `README.md`, `fesm2022/yesmelnavarro337-ai-ui-lib.mjs`, su `.map`, `package.json`, `tailwind-preset.cjs` y `types/yesmelnavarro337-ai-ui-lib.d.ts`; el tag de GitHub es `v0.1.0` (`f9f56e7`, `2bd25df`).
 
+**17. Despliegue de la demo.** Se desplegó en Vercel como aplicación estática; la URL pública es https://demo-app-red-three.vercel.app/.
+- Install command: `npm ci`.
+- Build command: `npx ng build demo-app`.
+- Output directory: `dist/demo-app/browser`.
+
 ---
 
 ## 6. Prototipo de Figma Make: qué se adoptó y qué no
