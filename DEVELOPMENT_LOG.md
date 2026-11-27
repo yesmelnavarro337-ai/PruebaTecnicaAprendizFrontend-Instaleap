@@ -129,6 +129,7 @@ Esta bitácora resume, de forma breve, **qué se decidió, qué problemas aparec
 ---
 
 ## 6. Prototipo de Figma Make: qué se adoptó y qué no
+**Prototipo de referencia (Figma Make):** https://said-skip-67339501.figma.site/
 
 La prueba pide un `ui-select` de Recurso, un `ui-select` de Estado y componentes propios; el prototipo aportó el aspecto.
 
