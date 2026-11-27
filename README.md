@@ -8,7 +8,7 @@ Monorepo Angular 22 con dos proyectos:
 Documentación de la librería y tabla de su API: [projects/ui-lib/README.md](projects/ui-lib/README.md).  
 Decisiones, retos y uso de IA: [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md).
 
-> **Paquete publicado:** `@yesmelnavarro337-ai/ui-lib@0.1.0` en GitHub Packages (`https://npm.pkg.github.com`); ver [§9](#9-publicación-del-paquete-y-storybook-estado).
+> **Paquete publicado:** `@yesmelnavarro337-ai/ui-lib@0.1.2` en GitHub Packages (`https://npm.pkg.github.com`); ver [§9](#9-publicación-del-paquete-y-storybook-estado).
 
 > **Demo pública (Vercel):** https://demo-app-red-three.vercel.app/
 
