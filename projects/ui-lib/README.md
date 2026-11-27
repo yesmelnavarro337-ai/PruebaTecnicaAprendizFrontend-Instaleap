@@ -1,4 +1,5 @@
-# @instaleap/ui-lib
+# @yesmelnavarro337-ai/ui-lib
+En el monorepo se importa mediante el alias `@instaleap/ui-lib`; el paquete publicado se llama `@yesmelnavarro337-ai/ui-lib`.
 
 Librería de componentes UI reutilizables y accesibles desarrollada como parte de la prueba técnica de Instaleap. Diseñada para operar de forma completamente agnóstica y desacoplada del dominio de cualquier aplicación consumidora.
 
