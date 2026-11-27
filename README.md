@@ -12,6 +12,8 @@ Decisiones, retos y uso de IA: [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md).
 
 > **Demo pública (Vercel):** https://demo-app-red-three.vercel.app/
 
+> **Prototipo de referencia (Figma Make):** https://said-skip-67339501.figma.site/
+
 ---
 
 ## 1. Inicio rápido
@@ -152,7 +154,7 @@ Pasos: importar el repositorio de GitHub en Vercel, aplicar los valores anterior
 
 ## 9. Publicación del paquete y Storybook (estado)
 
-**Publicado:** `@yesmelnavarro337-ai/ui-lib@0.1.0` en GitHub Packages (`https://npm.pkg.github.com`), licencia MIT, tag `v0.1.0`. El tarball tiene 7 archivos (21,8 kB): `LICENSE`, `README.md`, `fesm2022/yesmelnavarro337-ai-ui-lib.mjs`, `fesm2022/yesmelnavarro337-ai-ui-lib.mjs.map`, `package.json`, `tailwind-preset.cjs` y `types/yesmelnavarro337-ai-ui-lib.d.ts`. El `package.json` del repositorio ya está en `0.1.1`; la versión publicada es `0.1.0`.
+**Publicado:** `@yesmelnavarro337-ai/ui-lib@0.1.2` en GitHub Packages (`https://npm.pkg.github.com`), licencia MIT, tag `v0.1.0`. El tarball tiene 7 archivos (21,8 kB): `LICENSE`, `README.md`, `fesm2022/yesmelnavarro337-ai-ui-lib.mjs`, `fesm2022/yesmelnavarro337-ai-ui-lib.mjs.map`, `package.json`, `tailwind-preset.cjs` y `types/yesmelnavarro337-ai-ui-lib.d.ts`. El `package.json` del repositorio ya está en `0.1.1`; la versión publicada es `0.1.2`.
 
 Para instalarlo desde otro proyecto hace falta un `.npmrc` con:
 

@@ -19,7 +19,7 @@ Los requisitos derivan de `peerDependencies` en `projects/ui-lib/package.json`:
 ### Instalación
 
 - **Dentro de este monorepo** no hace falta instalar nada: el `tsconfig.json` raíz mapea `@instaleap/ui-lib` a `projects/ui-lib/src/public-api.ts` y el demo importa de ese alias.
-- **Paquete publicado:** `@yesmelnavarro337-ai/ui-lib@0.1.0` está en GitHub Packages (`https://npm.pkg.github.com`) bajo licencia MIT. Para usarlo desde otro proyecto, crea un `.npmrc` con `@yesmelnavarro337-ai:registry=https://npm.pkg.github.com` y autentícate con un token de GitHub que tenga permiso `read:packages`; después instala con `npm install @yesmelnavarro337-ai/ui-lib`.
+- **Paquete publicado:** `@yesmelnavarro337-ai/ui-lib@0.1.2` está en GitHub Packages (`https://npm.pkg.github.com`) bajo licencia MIT. Para usarlo desde otro proyecto, crea un `.npmrc` con `@yesmelnavarro337-ai:registry=https://npm.pkg.github.com` y autentícate con un token de GitHub que tenga permiso `read:packages`; después instala con `npm install @yesmelnavarro337-ai/ui-lib`.
 - **Importaciones del consumidor:** `import { ... } from '@yesmelnavarro337-ai/ui-lib';` y `require('@yesmelnavarro337-ai/ui-lib/preset')`. En este monorepo se mantiene el alias `@instaleap/ui-lib`.
 - **Empaquetado:** `npx ng build ui-lib` genera `dist/ui-lib` con `LICENSE`, `README.md`, `tailwind-preset.cjs`, `fesm2022/yesmelnavarro337-ai-ui-lib.mjs`, `fesm2022/yesmelnavarro337-ai-ui-lib.mjs.map` y `types/yesmelnavarro337-ai-ui-lib.d.ts`. `npm pack --dry-run` lista 7 archivos (21,8 kB).
 
@@ -341,4 +341,4 @@ npx ng test ui-lib --watch=false
 - **Tabla responsive:** el contenedor de `UiTable` tiene `overflow-x-auto`, así que en pantallas estrechas la tabla se desplaza dentro de su caja, no la página.
 - **Genéricos:** `UiTable<T extends object>` valida las claves de las columnas con `keyof T & string`.
 - **Sin dependencias del dominio:** la librería no conoce la API de Rick and Morty; solo exporta `UiButton`, `UiCard`, `UiSelect`, `UiTable` y sus tipos.
-- **Publicación:** **publicado** en GitHub Packages como `@yesmelnavarro337-ai/ui-lib@0.1.0` (`https://npm.pkg.github.com`, MIT, tag `v0.1.0`). Desde otro proyecto se instala con un `.npmrc` de scope y un token con permiso `read:packages`; se importa de `@yesmelnavarro337-ai/ui-lib` y el preset de `@yesmelnavarro337-ai/ui-lib/preset`. En el monorepo el alias de desarrollo sigue siendo `@instaleap/ui-lib`.
+- **Publicación:** **publicado** en GitHub Packages como `@yesmelnavarro337-ai/ui-lib@0.1.2` (`https://npm.pkg.github.com`, MIT, tag `v0.1.0`). Desde otro proyecto se instala con un `.npmrc` de scope y un token con permiso `read:packages`; se importa de `@yesmelnavarro337-ai/ui-lib` y el preset de `@yesmelnavarro337-ai/ui-lib/preset`. En el monorepo el alias de desarrollo sigue siendo `@instaleap/ui-lib`.
